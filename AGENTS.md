@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Multi-tenant: every app table carries studio_id; RLS uses public.is_studio_owner(studio_id). Why: each owner sees only their own studio.
+- One studio per owner (studios.owner_id unique); _authenticated layout redirects to /setup until it exists.
+- Signed-in data access goes through the browser Supabase client under RLS, with query options in src/lib/studio.ts. Why: all app pages are ssr:false and RLS already scopes data.
+- Appointments store their own duration_minutes, copied from the service at booking. Why: editing a service must not reshape past bookings.
