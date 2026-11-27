@@ -203,6 +203,8 @@ export type Database = {
           name: string
           opening_hours: Json
           owner_id: string
+          slug: string
+          timezone: string
           updated_at: string
         }
         Insert: {
@@ -212,6 +214,8 @@ export type Database = {
           name: string
           opening_hours?: Json
           owner_id: string
+          slug?: string
+          timezone?: string
           updated_at?: string
         }
         Update: {
@@ -221,6 +225,8 @@ export type Database = {
           name?: string
           opening_hours?: Json
           owner_id?: string
+          slug?: string
+          timezone?: string
           updated_at?: string
         }
         Relationships: []

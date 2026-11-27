@@ -36,3 +36,5 @@ use the editor.
 - Trainer invites use Supabase admin inviteUserByEmail in src/lib/team.functions.ts, landing on public /set-password. Why: the invited trainer sets a password and joins without creating a studio.
 - Signed-in data access goes through the browser Supabase client under RLS, with query options in src/lib/studio.ts. Why: all app pages are ssr:false and RLS already scopes data.
 - Appointments store their own duration_minutes, copied from the service at booking. Why: editing a service must not reshape past bookings.
+- Public booking (/book/$slug) runs only through public server functions in src/lib/booking.functions.ts using the admin client, returning only public studio fields; no anon RLS policies. Why: visitors book without accounts and must never read other client data.
+- Free slots are computed server-side in the studio's timezone (src/lib/slots.ts) and rechecked at booking. Why: never trust a slot sent by the browser.

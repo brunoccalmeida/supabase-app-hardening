@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { DAYS, type OpeningHours } from "@/lib/studio";
 
-export type StudioValues = { name: string; address: string; hours: OpeningHours };
+export type StudioValues = { name: string; address: string; hours: OpeningHours; timezone: string };
 
 export function StudioForm({ initial, submitLabel, onSubmit, pending }: {
   initial: StudioValues; submitLabel: string; pending: boolean; onSubmit: (v: StudioValues) => void;
@@ -13,8 +13,10 @@ export function StudioForm({ initial, submitLabel, onSubmit, pending }: {
   const [name, setName] = useState(initial.name);
   const [address, setAddress] = useState(initial.address);
   const [hours, setHours] = useState(initial.hours);
+  const [timezone, setTimezone] = useState(initial.timezone);
+  const zones = Intl.supportedValuesOf("timeZone");
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); onSubmit({ name: name.trim(), address: address.trim(), hours }); }}>
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); onSubmit({ name: name.trim(), address: address.trim(), hours, timezone }); }}>
       <div className="space-y-2">
         <Label htmlFor="studio-name">Studio name</Label>
         <Input id="studio-name" required value={name} onChange={(e) => setName(e.target.value)} />
@@ -22,6 +24,13 @@ export function StudioForm({ initial, submitLabel, onSubmit, pending }: {
       <div className="space-y-2">
         <Label htmlFor="studio-address">Address</Label>
         <Input id="studio-address" value={address} onChange={(e) => setAddress(e.target.value)} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="studio-tz">Time zone</Label>
+        <select id="studio-tz" value={timezone} onChange={(e) => setTimezone(e.target.value)}
+          className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+          {(zones.includes(timezone) ? zones : [timezone, ...zones]).map((z) => <option key={z} value={z}>{z}</option>)}
+        </select>
       </div>
       <div className="space-y-3">
         <p className="text-sm font-medium">Opening hours</p>
