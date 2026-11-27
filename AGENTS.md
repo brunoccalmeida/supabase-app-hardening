@@ -30,7 +30,9 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Multi-tenant: every app table carries studio_id; RLS uses public.is_studio_owner(studio_id). Why: each owner sees only their own studio.
-- One studio per owner (studios.owner_id unique); _authenticated layout redirects to /setup until it exists.
+- Multi-tenant: every app table carries studio_id; RLS uses is_studio_owner / is_studio_member. Why: each studio sees only its own data.
+- Membership and roles live in public.studio_members (owner|trainer, one studio per user); studioQuery resolves the user's studio from it; _authenticated redirects to /setup when there is none. Why: roles must not sit on user-editable rows.
+- Trainers see only appointments with trainer_id = self and clients they have appointments with; a DB trigger limits trainer edits to status (booked/completed) and notes. Why: enforce rules server-side, not only in UI.
+- Trainer invites use Supabase admin inviteUserByEmail in src/lib/team.functions.ts, landing on public /set-password. Why: the invited trainer sets a password and joins without creating a studio.
 - Signed-in data access goes through the browser Supabase client under RLS, with query options in src/lib/studio.ts. Why: all app pages are ssr:false and RLS already scopes data.
 - Appointments store their own duration_minutes, copied from the service at booking. Why: editing a service must not reshape past bookings.

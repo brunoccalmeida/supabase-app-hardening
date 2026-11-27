@@ -40,7 +40,7 @@ function SetPassword() {
     setPending(true);
     const { error } = await supabase.auth.updateUser({ password });
     setPending(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Welcome to the team!");
     navigate({ to: "/calendar", replace: true });
   }

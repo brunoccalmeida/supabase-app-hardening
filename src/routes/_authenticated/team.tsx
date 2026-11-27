@@ -34,7 +34,7 @@ function Team() {
   const send = useMutation({
     mutationFn: () => invite({ data: { email, name, redirectTo: window.location.origin } }),
     onSuccess: (r) => {
-      if (!r.ok) return toast.error(r.error);
+      if (!r.ok) { toast.error(r.error); return; }
       toast.success(`Invitation sent to ${email}`);
       qc.invalidateQueries({ queryKey: ["members", studio.id] });
       setOpen(false); setEmail(""); setName("");
