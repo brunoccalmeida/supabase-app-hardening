@@ -25,6 +25,7 @@ export type Database = {
           starts_at: string
           status: string
           studio_id: string
+          trainer_id: string
           updated_at: string
         }
         Insert: {
@@ -37,6 +38,7 @@ export type Database = {
           starts_at: string
           status?: string
           studio_id: string
+          trainer_id: string
           updated_at?: string
         }
         Update: {
@@ -49,6 +51,7 @@ export type Database = {
           starts_at?: string
           status?: string
           studio_id?: string
+          trainer_id?: string
           updated_at?: string
         }
         Relationships: [
@@ -151,6 +154,47 @@ export type Database = {
           },
         ]
       }
+      studio_members: {
+        Row: {
+          created_at: string
+          display_name: string
+          email: string
+          id: string
+          role: string
+          studio_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string
+          email?: string
+          id?: string
+          role: string
+          studio_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          email?: string
+          id?: string
+          role?: string
+          studio_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "studio_members_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       studios: {
         Row: {
           address: string
@@ -186,7 +230,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      is_studio_member: { Args: { _studio_id: string }; Returns: boolean }
       is_studio_owner: { Args: { _studio_id: string }; Returns: boolean }
+      trainer_has_client: { Args: { _client_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { clientsQuery, useStudio, type Client } from "@/lib/studio";
+import { clientsQuery, useStudioCtx, type Client } from "@/lib/studio";
 
 export const Route = createFileRoute("/_authenticated/clients")({
   head: () => ({ meta: [{ title: "Clients — Studiobook" }] }),
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/clients")({
 type ClientValues = { name: string; email: string; phone: string; notes: string };
 
 function Clients() {
-  const studio = useStudio();
+  const { studio, isOwner } = useStudioCtx();
   const qc = useQueryClient();
   const { data = [], isLoading } = useQuery(clientsQuery(studio.id));
   const [editing, setEditing] = useState<Partial<Client> | null>(null);
@@ -51,19 +51,19 @@ function Clients() {
     <div className="max-w-3xl">
       <div className="mb-4 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Clients</h1>
-        <Button onClick={() => setEditing({})}><Plus className="size-4" /> Add client</Button>
+        {isOwner && <Button onClick={() => setEditing({})}><Plus className="size-4" /> Add client</Button>}
       </div>
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input aria-label="Search clients" placeholder="Search clients" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : list.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{data.length ? "No clients match." : "No clients yet."}</p>
+        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{data.length ? "No clients match." : isOwner ? "No clients yet." : "You have no clients yet. They appear here once the owner books you a session with them."}</p>
       ) : (
         <ul className="divide-y rounded-lg border bg-card">
           {list.map((c) => (
             <li key={c.id}>
-              <button className="w-full p-3 text-left hover:bg-muted/50" onClick={() => setEditing(c)}>
+              <button className="w-full p-3 text-left hover:bg-muted/50 disabled:hover:bg-transparent" disabled={!isOwner} onClick={() => setEditing(c)}>
                 <p className="font-medium">{c.name}</p>
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   {c.email && <span className="inline-flex min-w-0 items-center gap-1"><Mail className="size-3.5 shrink-0" /><span className="truncate">{c.email}</span></span>}

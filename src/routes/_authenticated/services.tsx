@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -8,9 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { servicesQuery, useStudio, type Service } from "@/lib/studio";
+import { servicesQuery, studioQuery, useStudio, type Service } from "@/lib/studio";
 
 export const Route = createFileRoute("/_authenticated/services")({
+  beforeLoad: async ({ context }) => {
+    const ctx = await context.queryClient.ensureQueryData(studioQuery);
+    if (ctx?.role !== "owner") throw redirect({ to: "/calendar" });
+  },
   head: () => ({ meta: [{ title: "Services — Studiobook" }] }),
   component: Services,
 });

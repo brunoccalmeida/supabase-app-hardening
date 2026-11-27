@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,12 +6,17 @@ import { StudioForm, type StudioValues } from "@/components/studio/StudioForm";
 import { parseHours, studioQuery } from "@/lib/studio";
 
 export const Route = createFileRoute("/_authenticated/settings")({
+  beforeLoad: async ({ context }) => {
+    const ctx = await context.queryClient.ensureQueryData(studioQuery);
+    if (ctx?.role !== "owner") throw redirect({ to: "/calendar" });
+  },
   head: () => ({ meta: [{ title: "Studio — Studiobook" }] }),
   component: Settings,
 });
 
 function Settings() {
-  const { data: studio } = useSuspenseQuery(studioQuery);
+  const { data: ctx } = useSuspenseQuery(studioQuery);
+  const studio = ctx?.studio;
   const qc = useQueryClient();
   const m = useMutation({
     mutationFn: async (v: StudioValues) => {
