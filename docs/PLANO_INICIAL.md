@@ -530,6 +530,36 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - Cada teste da matriz foi visto falhando numa sonda local (RLS desligada nas 5 tabelas e
     `UNIQUE (user_id)` de `studio_members` removido), rodada por ator num banco recém-semeado,
     porque o delete de um ator contaminaria o do outro.
+- **2026-11-28 (M3c, [#40]):** o servidor do app nos testes de server function sobe pelo
+  **`globalSetup` do Vitest**, com o `createServer` + `listen()` da API JavaScript do Vite no
+  próprio processo, não pelo `webServer` do Playwright. Fontes: o `globalSetup` roda antes dos
+  workers, devolve o teardown e passa a URL por `provide`/`inject`
+  (<https://vitest.dev/config/globalsetup.md>); o `createServer` lê o `vite.config.ts` do
+  projeto (<https://vite.dev/guide/api-javascript.md>); o `webServer` roda um comando, espera a
+  URL e mata o processo, e a doc avisa que o Windows ignora SIGTERM/SIGINT
+  (<https://playwright.dev/docs/test-webserver>). Motivo (julgamento, YAGNI): nenhuma
+  dependência nova, nenhum processo filho para matar no Windows, e o teardown é o
+  `server.close()`. Decorrências, observadas na M3c:
+  - Os testes ficam no projeto `isolation` (mesmas convenções, mesmo comando); a suíte passa a
+    exigir a porta 8080 livre (o config do gerador usa `strictPort`).
+  - O processo principal do Vitest não tinha as variáveis do `.env.local` (observado: o
+    primeiro run parou em "Missing environment variable(s)"); o `globalSetup` as carrega com o
+    `loadEnv` do Vite, em que o shell vence (código do `loadEnv` no Vite 8.1.7: o `process.env`
+    é copiado por último), e recusa `SUPABASE_URL` fora do stack local antes de subir o servidor.
+  - Num servidor de dev recém-iniciado, o ID do `inviteTrainer` é recusado ("Invalid server
+    function ID", também no `bun run dev`) até o navegador carregar o `team.functions.ts`; o
+    `globalSetup` carrega os módulos de cliente dos arquivos testados, como o navegador. Causa
+    interna no compilador do TanStack Start não investigada: só afeta o servidor de dev e não
+    muda o achado, que qualquer visitante dispara ao abrir o app.
+  - A chamada de server function no corpo de um `knownIssue` nunca lança: chamada quebrada não
+    grava nada, o teste passa e o `test.fails` estrito reprova a execução. Visto no primeiro
+    RED do F-5, que passou por causa do ID recusado. Lançar a faria contar como `expected fail`.
+    Só vale quando "nada gravado" faz a asserção passar; no F-7 ("exatamente um") zero linhas
+    também reprova, e a rajada foi para o `beforeAll`, que exige ao menos um agendamento
+    (achado do reviewer).
+  - F-8 é provado num dia de um trainer (30 slots), não na janela de 60 dias do relatório: o
+    mesmo defeito (nenhum limite) em cerca de 1 s. F-7 usa 10 pedidos paralelos (o relatório
+    viu 3 de 5 vencerem) para que uma corrida perdida por acaso seja improvável.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5

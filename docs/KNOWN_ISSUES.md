@@ -26,6 +26,39 @@ Entries are numbered in the order they were found and never renumbered. A fixed 
 - **Impact:** none today, since they only answer about the caller; any later change to them runs with elevated privileges for every signed-in user.
 - **Test:** [`tests/isolation/f2-definer-helpers.test.ts`](../tests/isolation/f2-definer-helpers.test.ts), one test per function.
 
+## KI-3: an invite binds any e-mail address to the inviter's studio
+
+- **Where:** server function `inviteTrainer`, `src/lib/team.functions.ts` ([F-5](AUDIT_REPORT.md#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio)).
+- **Expected:** an invited address is not a member of the inviter's studio until the person who owns it accepts, as the invite form presents it ("invite") and as the report's fix direction asks.
+- **Actual:** owner A's `inviteTrainer` call for a new address answers `{"ok":true}`, and the database holds a `studio_members` row binding that address to studio A as `trainer`, before anyone opens the e-mail.
+- **Impact:** the address is locked into the inviter's studio; its owner cannot leave, create a studio, or be invited by another one.
+- **Depends on our local Auth settings:** the local stack delivers the invite to Mailpit for any address; on the hosted project the built-in e-mail service refuses addresses outside the project's team, so the invite fails there until custom SMTP is configured ([O-5](AUDIT_REPORT.md#observations)).
+- **Test:** [`tests/isolation/f5-invite-binds-any-email.test.ts`](../tests/isolation/f5-invite-binds-any-email.test.ts).
+
+## KI-4: a public booking is filed under an existing client by e-mail alone
+
+- **Where:** server function `createBooking`, `src/lib/booking.functions.ts` ([F-6](AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone)).
+- **Expected:** an anonymous booking does not write into an existing client's record, since nothing proves the visitor owns the address.
+- **Actual:** an anonymous booking with `CASEY.A@example.com`, name "Not Casey", creates an active appointment whose `client_id` is Casey Client's.
+- **Impact:** appointments appear under a real client's name and contact details, booked by someone else, with nothing kept about who booked.
+- **Test:** [`tests/isolation/f6-booking-existing-client.test.ts`](../tests/isolation/f6-booking-existing-client.test.ts).
+
+## KI-5: concurrent public bookings double-book a trainer
+
+- **Where:** `createBooking` and `freeSlots`, `src/lib/booking.server.ts`, with no database constraint against overlapping appointments ([F-7](AUDIT_REPORT.md#f-7-concurrent-public-bookings-can-double-book-a-trainer)).
+- **Expected:** of several bookings sent at the same moment for one free slot, exactly one becomes an active appointment.
+- **Actual:** 10 parallel bookings for one slot of trainer A left 6, 10 and 10 active appointments at that time in three runs.
+- **Impact:** overlapping appointments for one trainer; the studio has to cancel all but one.
+- **Test:** [`tests/isolation/f7-concurrent-double-booking.test.ts`](../tests/isolation/f7-concurrent-double-booking.test.ts). It relies on the race being won at least twice in 10 requests; a run where it is not would pass and fail the suite, so an unexpected pass is re-run before it is read as a fix.
+
+## KI-6: one anonymous visitor can book every free slot
+
+- **Where:** server functions `getFreeSlots` and `createBooking`, `src/lib/booking.functions.ts` ([F-8](AUDIT_REPORT.md#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar)).
+- **Expected:** a burst of anonymous bookings from one visitor is limited before it fills a trainer's day, as the report's fix direction asks (confirmation, caps, rate limit).
+- **Actual:** booking each of the 30 free slots of trainer A's day, one request at a time with a new e-mail each, took all 30 in under a second.
+- **Impact:** one visitor can fill a studio's whole online calendar (the report filled the 60-day window in about a minute), and every fake booking looks like a real one.
+- **Test:** [`tests/isolation/f8-anonymous-booking-burst.test.ts`](../tests/isolation/f8-anonymous-booking-burst.test.ts).
+
 Each new entry follows this shape:
 
 ```markdown

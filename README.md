@@ -72,7 +72,9 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    freshly reset database.
 
    The isolation tests (what one studio can do to another, and what an anonymous visitor
-   can do, through the Data API) run against the same seeded stack:
+   can do, through the Data API and the app's server functions) run against the same seeded
+   stack. They start the app's dev server themselves, so port 8080 must be free (stop
+   `bun run dev` first):
 
    ```sh
    bun run test:isolation
