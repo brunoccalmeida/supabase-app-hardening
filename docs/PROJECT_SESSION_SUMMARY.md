@@ -11,7 +11,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | --- | --- |
 | Repositório | `brunoccalmeida/supabase-app-hardening`, **público** (ruleset exige; ver o plano) |
 | Projeto Supabase ao vivo | **Restaurado** em 2026-11-28 (16:14 UTC) só para leitura (M2a-c); pausar de novo depois da M2c (plano, registro de decisões). Postgres `17.12.0.002`, Auth `2.199.0`, PostgREST `17.1` |
-| Relatório de auditoria | `docs/AUDIT_REPORT.md`: camada de banco feita (M2a, [#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)): F-1 Low, F-2 Low, F-3 Medium, F-4 High, 2 observações; resumo executivo pendente até a M2c |
+| Relatório de auditoria | `docs/AUDIT_REPORT.md`: banco (M2a, [#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)) e chaves/servidor (M2b, [#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)) feitos: F-1 Low, F-2 Low, F-3 Medium, F-4 High, F-5 High, F-6 Medium, F-7 Low, 4 observações; resumo executivo pendente até a M2c |
 | Skill `audit-finding` | Avaliação adiada para [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35) (P2), com teste em 3 casos |
 | Linha de base | Tag anotada `generated-baseline` em `511b8c90`, no GitHub; nunca mover |
 | Núcleo do automation-template | v1.0.1 adotado na M0c-a ([#4](https://github.com/brunoccalmeida/supabase-app-hardening/issues/4)); `copier update` funciona |
@@ -29,12 +29,11 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Próxima missão
 
-1. **M2b, chaves e acesso pelo servidor** ([#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)):
-   acrescenta ao `docs/AUDIT_REPORT.md` a parte de chaves (secret key no servidor, `.env`
-   versionado). As chaves legadas já foram desligadas na geração ([GENERATION.md](GENERATION.md)).
-   Depois, M2c ([#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)), que fecha o resumo executivo;
-   nele, o F-4 (High) aparece como camada de defesa ausente, que só pesa se a senha do banco
-   vazar, não como acesso aberto.
+1. **M2c, Auth e abuso** ([#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)):
+   configuração da Auth (inclusive "Confirm email", que muda o efeito do F-5, e os limites de
+   e-mail), agendamentos falsos em volume, Storage e Edge Functions, invariante 6; fecha o resumo
+   executivo. Nele, o F-4 (High) aparece como camada de defesa ausente, que só pesa se a senha do
+   banco vazar, não como acesso aberto. Depois da M2c, pausar o projeto remoto.
 2. Pendente da M2a: conferir as regras `security-` da skill oficial
    `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
@@ -55,7 +54,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 - **O `.env` está versionado** pelo gerador (URL e publishable key); segredo local só em
   `.env.local`. As 2 publishable keys estão triadas no `.gitleaksignore`; qualquer outra
-  chave no `.env` reprova o secret-scan (sonda feita). Tirar o `.env` do Git é achado da M2.
+  chave no `.env` reprova o secret-scan (sonda feita). Tirar o `.env` do Git é a observação O-3 do relatório (M2b).
 - **Sonda de segredo nunca na branch do PR:** o secret-scan varre todos os commits do PR, e
   sem force push o segredo falso não sai mais. Sondar num clone local com o mesmo comando.
 - **bun local via winget** (1.4.5): o `bun` não entra no PATH do Git Bash sem reiniciar o
@@ -74,6 +73,10 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 - **O agente não lê nem grava `.env*`** (regra de permissão), nem o `.env.local`: o dono cria
   esse arquivo pelo modelo do README. Para rodar algo com outras variáveis, passe-as pelo
   shell, que vence o `.env.local` no bun e no Vite.
+- **Server function por HTTP** (M2b; base para os testes da M3): no `bun run dev`, `POST`/`GET`
+  em `/_serverFn/<id>`, com `id` = base64url de `{"file":"/src/lib/<arquivo>?tss-serverfn-split","export":"<nome>_createServerFn_handler"}`,
+  corpo `toJSONAsync({ data })` do `seroval`, header `x-tsr-serverFn: true` e `Origin` do app
+  (sem `Origin`, o CSRF responde 403). E-mails do stack local no Mailpit (`127.0.0.1:54324`).
 - **Seed só em banco recém-resetado:** rodar de novo sem reset falha ("already exists"); use
   `bun run smoke`, que reseta, semeia e confere.
 - **Volume do banco sobrevive ao `supabase stop`:** para provar um banco novo, `supabase stop
@@ -90,16 +93,12 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 - O `supabase/config.jsonc` é nosso (M1a), não do gerador: nunca é evidência da configuração
   do cliente.
 
-- O `SUPABASE_PROJECT_ID` do `.env` versionado aponta o CLI local para o projeto remoto (ver
-  as armadilhas); reforça o achado de tirar o `.env` do Git (#23).
-- Página pública acessa o banco pelo servidor: `client.server.ts` usa
-  `SUPABASE_SERVICE_ROLE_KEY` (ignora a RLS) (#23).
-- `/book/$slug` devolve a qualquer visitante o `id` dos serviços e o `user_id` (Auth) dos
-  membros; os IDs de serviço tornam o F-1 alcançável (#23).
-- Chaves JWT legadas `anon`/`service_role` e o JWT secret HS256: já desligados na geração,
-  antes da pausa ([GENERATION.md](GENERATION.md), linhas da linha do tempo ~00:19 e ~00:23) (#23).
-- Sem proteção contra agendamentos falsos (admitido pelo próprio Lovable) (#24).
+- Sem proteção contra agendamentos falsos (admitido pelo próprio Lovable) (#24); o volume
+  parte do F-6 e do F-7.
+- O efeito do F-5 depende do "Confirm email" remoto (comentário na #24).
 - Nome "Studiobook" inventado pelo gerador: conferir contra a invariante 6 (#24).
-- Scanner não acusou nada sobre isolamento entre estúdios nem sobre o acesso via servidor (comparação na M5a, #27).
+- Scanner do gerador: acusou o F-5 (convite), o F-6 (agendamento em nome de cliente) e o
+  `redirectTo` (O-4); não acusou isolamento entre estúdios (F-1) nem a plataforma (F-3, F-4)
+  (comparação na M5a, #27).
 - "Project rules" do `AGENTS.md` do gerador (`git show generated-baseline:AGENTS.md`) são
   alegações a conferir (ex.: "no anon RLS policies"), cada uma na sub-issue da sua superfície.
