@@ -43,14 +43,6 @@ Entries are numbered in the order they were found and never renumbered. A fixed 
 - **Impact:** appointments appear under a real client's name and contact details, booked by someone else, with nothing kept about who booked.
 - **Test:** [`tests/isolation/f6-booking-existing-client.test.ts`](../tests/isolation/f6-booking-existing-client.test.ts).
 
-## KI-5: concurrent public bookings double-book a trainer
-
-- **Where:** `createBooking` and `freeSlots`, `src/lib/booking.server.ts`, with no database constraint against overlapping appointments ([F-7](AUDIT_REPORT.md#f-7-concurrent-public-bookings-can-double-book-a-trainer)).
-- **Expected:** of several bookings sent at the same moment for one free slot, exactly one becomes an active appointment.
-- **Actual:** 10 parallel bookings for one slot of trainer A left 6, 10 and 10 active appointments at that time in three runs.
-- **Impact:** overlapping appointments for one trainer; the studio has to cancel all but one.
-- **Test:** [`tests/isolation/f7-concurrent-double-booking.test.ts`](../tests/isolation/f7-concurrent-double-booking.test.ts). It relies on the race being won at least twice in 10 requests; a run where it is not would pass and fail the suite, so an unexpected pass is re-run before it is read as a fix.
-
 ## KI-6: one anonymous visitor can book every free slot
 
 - **Where:** server functions `getFreeSlots` and `createBooking`, `src/lib/booking.functions.ts` ([F-8](AUDIT_REPORT.md#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar)).

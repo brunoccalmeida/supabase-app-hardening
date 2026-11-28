@@ -26,25 +26,24 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Seed | `bun run db:seed` (`scripts/seed/`): 2 estúdios × (dono + trainer) com login, IDs fixos em `scripts/seed/data.ts`; só roda depois de `supabase db reset` (M1b, [#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)) |
 | App local | `bun run dev` em <http://localhost:8080>, contra a stack local pelo `.env.local`; passos no README, "Run locally" |
 | Milestone "MVP" | Prazo 2026-12-09; issues [#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21) (M2, mãe de #22–#24) a [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) (M5a), divididas na missão de plano ([#20](https://github.com/brunoccalmeida/supabase-app-hardening/issues/20)) |
-| Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado e a porta 8080 livre (o `globalSetup` sobe o servidor de dev do app): matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes, M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)); falhas conhecidas KI-1 (F-1), KI-2 (F-2), e pelas server functions KI-3 (F-5), KI-4 (F-6), KI-5 (F-7), KI-6 (F-8) (M3c, [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40)). No CI pelo job `rls-gates` (M4); convenções em `.claude/rules/isolation-tests.md` |
+| Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado e a porta 8080 livre (o `globalSetup` sobe o servidor de dev do app): matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes, M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)); falhas conhecidas KI-1 (F-1), KI-2 (F-2), e pelas server functions KI-3 (F-5), KI-4 (F-6), KI-6 (F-8) (M3c, [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40)); o KI-5 (F-7) virou teste comum na M5a-0 ([#47](https://github.com/brunoccalmeida/supabase-app-hardening/issues/47)). No CI pelo job `rls-gates` (M4); convenções em `.claude/rules/isolation-tests.md` |
 | M3 | Issue-mãe [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25): M3a [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39) e M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40) feitas; #25 fechada. F-3, F-4 e F-9 sem teste local (configuração do projeto hospedado) |
-| Fila de PRs após o merge | Vazia |
+| Fila de PRs após o merge | Branch local `fix/f8-booking-limits` (#44), à espera de rebase |
 
 ## Próxima missão
 
-1. **M5a, primeiro antes/depois** ([#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27)), a única P0 aberta: corrigir os 1–2 achados mais
-   graves (ordem do resumo executivo do relatório) e README mínimo. Cada correção vira um
-   `knownIssue` que passa a passar: o `test.fails` estrito reprova, e o `knownIssue` vira
-   `test` comum no mesmo PR. O `rls-gates` prova a correção no CI.
-2. Pendente da M2a: conferir as regras `security-` da skill oficial
+1. **M5a-1, correção do F-8** ([#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44)): retomar a branch local
+   `fix/f8-booking-limits`, rebase sobre a `main` (o F-7 já entrou), rodar os portões e abrir o PR
+   (reviewer já rodou; achados corrigidos no último commit). O commit de resumo de sessão
+   dessa branch conflita com este arquivo: fique com a versão da `main` e ajuste a próxima missão.
+2. M5a-2 ([#45](https://github.com/brunoccalmeida/supabase-app-hardening/issues/45), F-5) e M5a-3 ([#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46), README e nome).
+3. Pendente da M2a: conferir as regras `security-` da skill oficial
    `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
-3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
+4. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
    evidência do banco vinda das migrations da tag no stack local.
 
 ## Armadilhas e lembretes
 
-- **KI-5 (F-7) é uma corrida:** se ele passar no CI (`ci-passed` vermelho), rode o job de novo
-  antes de ler como correção; nunca ponha retry automático.
 - **Comandos Git encadeados com `&&`, nunca `;`:** na M4 um `git revert -q` inválido seguido
   de `; git commit --amend` reescreveu a mensagem do commit da sonda em vez de revertê-lo.
 - **Fontes antes de interpretar:** na M2a, três interpretações saíram antes da fonte e

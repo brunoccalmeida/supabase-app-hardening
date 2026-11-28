@@ -516,6 +516,18 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
 - **Fix (direction):** let the database refuse the overlap, for example an exclusion constraint on
   the trainer and the appointment's time range for active appointments, and turn its error into "that
   time was just taken". Chosen and tested in the fix phase.
+- **Status: fixed** ([#47](https://github.com/brunoccalmeida/supabase-app-hardening/issues/47)).
+  A new migration adds the exclusion constraint `appointments_no_trainer_overlap`: one trainer's
+  active appointments cannot overlap ([PostgreSQL 17, constraints on ranges](https://www.postgresql.org/docs/17/rangetypes.html#RANGETYPES-CONSTRAINT);
+  `btree_gist` for the `=` on the trainer), whatever path the row comes from. The constraint
+  alone did not pick a winner: ten bookings sent at once deadlocked on each other (`40P01`)
+  until none was left, as PostgreSQL warns for concurrent inserts into an exclusion constraint.
+  A `BEFORE INSERT OR UPDATE` trigger therefore takes a transaction-level advisory lock on the
+  trainer ([advisory locks](https://www.postgresql.org/docs/17/explicit-locking.html#ADVISORY-LOCKS)),
+  so each write waits for the previous one and then gets `23P01`, which `createBooking` answers
+  with "that time was just taken". Proof in [`tests/isolation/f7-concurrent-double-booking.test.ts`](../tests/isolation/f7-concurrent-double-booking.test.ts):
+  10 parallel bookings for one slot leave exactly one active appointment, and the other nine
+  get that message (25 local runs in a row).
 
 ### F-8: One anonymous visitor can fill a studio's whole online calendar
 
