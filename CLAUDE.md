@@ -14,7 +14,7 @@ Valores que o `core.md` e o plugin `mission` usam neste repositório.
 | ----------------- | ------------------------------------------- |
 | `check`           | `bun run check`                             |
 | `test`            | `bun run test`                              |
-| `smoke`           | Não definido                                |
+| `smoke`           | `bun run smoke` (Supabase local de pé)      |
 | `main-branch`     | `main`                                      |
 | `gate`            | `ci-passed`                                 |
 | `session-summary` | `docs/PROJECT_SESSION_SUMMARY.md`           |

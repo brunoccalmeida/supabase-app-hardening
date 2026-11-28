@@ -12,7 +12,8 @@
     "check": "tsc --noEmit && eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "smoke": "supabase db reset"
   },
   "overrides": {
     "rolldown": "1.2.1",
