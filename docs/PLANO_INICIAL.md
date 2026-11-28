@@ -99,12 +99,14 @@ Cada item vira uma linha em `docs/GENERATION.md` com a evidência (print, link, 
       <https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository>).
       Arquivos desta pasta trazidos com `git init` + `remote add` + `fetch` + `checkout`.
 - [x] Créditos do Lovable Free: 5/dia, máx. 30/mês. A geração usou 14,80 créditos num dia.
-- [ ] Supabase CLI: versão atual estável a fixar no CI. Em 2026-11-25 a mais recente é a
+- [x] Supabase CLI: versão atual estável a fixar no CI. **Resolvido na M1a ([#15]):** 3.4.0
+      fixado no `package.json`, config em `supabase/config.jsonc`. Em 2026-11-25 a mais recente é a
       **v3.4.0** (2026-11-24; <https://github.com/supabase/cli/releases/tag/v3.4.0>), em que
       `supabase init` gera `config.jsonc` em vez de `config.toml`. Conferir o que o Lovable
       gera e qual dos dois a versão fixada usa.
 - [ ] `supabase db advisors`: flags na versão fixada (`--help`), níveis aceitos por `--fail-on`
-      (`warn` × `warning`) e saída 0 sem a flag. Provar com sonda RED.
+      (`warn` × `warning`) e saída 0 sem a flag. A M2a roda e confere os lints da 3.4.0; a M4
+      prova o `--fail-on` com sonda RED.
 
 **Bloqueiam a geração** (resolver antes do 1º prompt): revisão dos prompts e auto-fix
 desligado. As demais podem esperar a missão que as usa.
@@ -140,18 +142,20 @@ Adiadas para a Missão 3b (P1), junto com o pgTAP:
 - pgTAP + basejump test helpers (P1, Missão 3b).
 - supabase-js nos testes TypeScript, rodando com o **test runner do Playwright** (mesmo
   ferramental do repo anterior; `test.fail` disponível), atacando pela API com a chave anon.
+  **Em aberto para a M3:** o app veio do gerador com o Vitest, que já é o contrato `test`, e
+  o Playwright não está instalado; a M3 decide o runner com fonte (ver a M3 em Missões).
   Update/delete bloqueado por RLS pode responder 200 com 0 linhas: **sempre conferir o estado
   do banco, nunca só o status HTTP.**
 - `supabase db advisors --type security --fail-on <nível>`.
-- Playwright E2E (P1), gitleaks, zizmor (P1).
+- Playwright E2E (P1). gitleaks e zizmor entraram na M0c-a, com o núcleo do template.
 - Harness do agente (já instalado em 2026-11-25): `AGENTS.md` + `CLAUDE.md` no formato do
   `doc-intake-pipeline`, plugin `mission` de `brunoccalmeida/automation-template` (skills
   `close-mission`/`ship-pr`, agentes `researcher`/`reviewer`), skills `supabase-docs` e
-  `github-docs`. Na M0: tabela de contratos, `REVIEW.md`, `playwright-docs`/`pnpm-docs`
-  conforme a stack gerada.
-- Reaproveitar de `brunoccalmeida/playwright-nextjs-e2e-ci` só o código: `ci.yml`
-  (actions por SHA, audit, secret-scan, ci-passed), `dependabot.yml`, env com zod,
-  KNOWN_ISSUES + `knownIssue()`.
+  `github-docs`. Tabela de contratos e `REVIEW.md` entraram na M0c; a stack é bun, então não
+  há `pnpm-docs`.
+- Do `brunoccalmeida/playwright-nextjs-e2e-ci` ainda serve o `knownIssue()`, para a M3. CI,
+  audit, secret-scan, `ci-passed` e Dependabot vieram do núcleo do template (M0c-a) e da
+  M0c-b, não de cópia à mão.
 
 ### Falha conhecida (KI) em cada camada
 
@@ -173,13 +177,16 @@ falham no app original. Isso já mostra **problema → prova**. M4 e M5a complet
 **Regra de corte:** se em 2026-12-09 o MVP não estiver completo, o que faltar de M4/M5a vira P1
 e o repo segue sendo citado a partir do marco citável. O prazo não é esticado.
 
-0. **Fundação enxuta.** Gerar o app, tag `generated-baseline` (app intacto), `docs/GENERATION.md`, copiar regras e
+Estado: M0 e M1 concluídas. As missões do MVP que faltam estão no milestone "MVP" do GitHub,
+com data de 2026-12-09, e cada uma tem issue própria.
+
+0. **Fundação enxuta (concluída).** Gerar o app, tag `generated-baseline` (app intacto), `docs/GENERATION.md`, copiar regras e
    o CI do repo anterior (audit, secret-scan, ci-passed), `pnpm check`, ruleset exigindo
    `ci-passed`. Dividida em 2026-11-28: **M0b** proveniência (issue #1) e **M0c** portões
    (issue #2). A M0c foi dividida de novo em 2026-11-27: **M0c-a** adota o
    núcleo do automation-template (issue #4), em vez de copiar o CI à mão, e **M0c-b** traz os
    portões da stack, que é bun, não pnpm (issue #5).
-1. **Ambiente local.** `supabase init/start`, migrations vindas do app, seed determinístico:
+1. **Ambiente local (concluída).** `supabase init/start`, migrations vindas do app, seed determinístico:
    2 empresas × 2 usuários (dono e funcionário) criados pela Auth local, agendamentos em cada
    empresa. README "rodar localmente em ~10 min". Dividida em 2026-11-27: **M1a** stack
    local (issue [#15]) e **M1b** seed e README (issue [#16]).
@@ -187,21 +194,36 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
    migrations estão no repositório): redefinir a senha do banco do projeto
    `supabase-app-hardening` (Settings → Database) e guardá-la no gerenciador de senhas. A senha
    da criação foi gerada pelo formulário e não foi copiada por ninguém.
-2. **Auditoria (coração do MVP).** Inventário de tabelas expostas, RLS por tabela e por
-   operação, funções security definer, Edge Functions, buckets, chaves no front, Security
-   Advisor local, proteções que só escondem botão no front. Saída: `docs/AUDIT_REPORT.md` (EN),
-   com severidade, reprodução, evidência, impacto e correção recomendada. Sem corrigir ainda.
+2. **Auditoria (coração do MVP).** Saída: `docs/AUDIT_REPORT.md` (EN), no formato do
+   capítulo de relatório do OWASP WSTG, com severidade pela OWASP Risk Rating (ver o registro
+   de decisões, #20). Sem corrigir ainda. Dividida em três sub-issues, um PR cada, e cada PR
+   acrescenta seções ao relatório:
+   - **M2a, banco:** estrutura do relatório (escopo, limitações, método de severidade),
+     Security Advisor local, RLS por tabela e operação, `GRANT`s, views, funções
+     `SECURITY DEFINER`, uso de `user_metadata` em policies.
+   - **M2b, chaves e servidor:** `.env` versionado, `service_role` no `client.server.ts` e nas
+     server functions (`booking.functions.ts`, `team.functions.ts`), chaves JWT legadas
+     (descontinuadas no começo de 2027), chaves no bundle do front.
+   - **M2c, Auth e abuso:** configuração da Auth (confirmação de e-mail, rate limits, bots,
+     OTP), agendamentos falsos, proteções que só escondem botão no front, Storage e Edge
+     Functions (o repositório não tem nenhum dos dois; o relatório diz isso). Fecha com o
+     resumo executivo.
+   As "Project rules" do `AGENTS.md` do gerador (`git show generated-baseline:AGENTS.md`) são
+   alegações conferidas na sub-issue da superfície a que cada uma se refere.
 3. **Testes de isolamento (supabase-js).** Ataques pela API com a chave anon e com usuários
    reais do seed: para cada tabela e operação, o que um usuário da empresa A pode e não pode
    na B; anon não lê nada privado. Cada achado da Missão 2 vira teste KI (tabela acima).
    Depende do seed da M1 com login real: sem pgTAP, todo teste passa pela Auth.
+   Decide antes o runner, com fonte: Playwright, como planejado, ou o Vitest que já está na
+   stack. A invariante 5, o `REVIEW.md` e o `KNOWN_ISSUES.md` seguem o runner escolhido.
+   Escopo detalhado depois da M2, porque cada teste sai de um achado.
 4. **Portões de RLS no CI.** GitHub Actions com Supabase local: start → migrations → seed →
    testes TS → advisors com `--fail-on`. RED: desligar a RLS de uma tabela numa branch de
-   sonda e ver 2 portões falharem (TS, advisor).
+   sonda e ver 2 portões falharem (TS, advisor). Escopo detalhado depois da M3.
 5a. **Primeiro antes/depois.** Corrigir os 1–2 achados mais graves (um PR cada), tabela
    Before/After e README mínimo em EN com *At a Glance* (enquadramento "pre-launch review of
    an AI-built app"), comparação com o scan do Lovable e uma seção curta
-   "What this review does not cover".
+   "What this review does not cover". Quais achados corrigir sai da severidade da M2.
 
 ### P1
 
@@ -390,6 +412,32 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
     (<https://bun.com/docs/runtime/environment-variables>). Que elas chegam ao servidor do app
     sob `bun run dev` foi visto rodando (a doc não diz), não documentado.
   - `smoke` = reset + seed + login de cada usuário do seed com a publishable key.
+- **2026-11-28 (#20):** plano conferido contra o repositório e missões do MVP abertas como
+  issues no milestone "MVP" (2026-12-09). Decidido:
+  - M2 dividida em M2a (banco), M2b (chaves e servidor) e M2c (Auth e abuso), como sub-issues
+    de uma issue-mãe. Motivo: uma mudança por PR, que se sustenta sozinha
+    (<https://google.github.io/eng-practices/review/developer/small-cls.html>); a estrutura do
+    relatório entra com os primeiros achados, não vazia. Sub-issues e milestones são o
+    mecanismo do GitHub para dividir e agrupar trabalho
+    (<https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/adding-sub-issues>).
+  - Superfícies da M2 vêm do checklist oficial do Supabase
+    (<https://supabase.com/docs/guides/security/production-checklist>) e das páginas de RLS,
+    Data API, chaves e advisors. Ficam nas limitações do relatório: MFA da conta e da
+    organização Supabase (configuração da conta do dono, não do app) e o bug de fuso do
+    calendário (funcional, não de segurança).
+  - Relatório no formato do OWASP WSTG v4.2 (<https://wstg.owasp.org/v4.2/5-Reporting>):
+    resumo executivo, escopo, limitações; por achado, ID, título, facilidade de exploração,
+    impacto, nota de risco, descrição e correção, mais reprodução e evidência.
+  - Severidade pela OWASP Risk Rating
+    (<https://community.owasp.org/OWASP_Risk_Rating_Methodology>), não pelo CVSS. Motivo
+    (julgamento, sem fonte que o diga): o CVSS mede vulnerabilidade de produto, e o próprio
+    guia diz que a nota base não serve sozinha para avaliar risco
+    (<https://www.first.org/cvss/v4-0/user-guide>); a OWASP Risk Rating pesa probabilidade e
+    impacto no contexto do app.
+  - M3, M4 e M5a ficam com escopo grosso, dizendo o que depende da M2. Motivo (julgamento,
+    sem fonte oficial): detalhar antes dos achados seria adivinhar e retrabalhar (YAGNI).
+  - O runner dos testes de isolamento volta a ser decisão da M3: o app veio com o Vitest, e o
+    Playwright não está instalado.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
