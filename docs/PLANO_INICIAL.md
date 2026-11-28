@@ -290,3 +290,27 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
   - O `AGENTS.md` do gerador foi substituído pelo deste projeto, e o original fica na tag. Motivo:
     o bloco do Lovable proíbe editar `supabase/migrations/`, que é por onde vêm as correções, e
     as "Project rules" dele são alegações do gerador a conferir na M2, não regras nossas.
+- **2026-11-27:** M0c dividida em M0c-a (núcleo do automation-template, [#4]) e M0c-b
+  (portões da stack bun, [#5]). Decidido:
+  - Adotar o núcleo do automation-template v1.0.1 por `copier copy` (`pack=none`, com
+    `.copier-answers.yml` para o `copier update`) em vez de escrever o CI à mão. Motivo: os
+    portões já foram provados com sondas no template (ADRs 0011–0013), e DRY entre projetos.
+  - Repositório público: ruleset em repositório privado no GitHub Free é recusado (`403`).
+    Secret scanning e push protection ligados. Projeto Supabase ao vivo pausado até as
+    correções, para não expor um backend com achados de RLS abertos; CI e testes usam o
+    Supabase local.
+  - E-mail pessoal do dono fica no histórico (tagger da `generated-baseline` e commits da
+    #3): reescrever moveria a tag e quebraria a invariante 2. Daqui em diante, `noreply`.
+  - Dois idiomas como exceção ao núcleo (interno pt-BR, publicado em inglês) e `.env`
+    versionado pelo gerador como exceção até a M2, ambos no `CLAUDE.md`.
+  - `.claude/settings.json` segue o do template, sem as deny rules a mais que este
+    repositório tinha (push na `main`, `Edit(.env)`). Motivo: a ADR 0010 do template já as
+    descartou, com teste: `Read(.env)` também bloqueia Edit e Write, e o ruleset barra o push
+    na `main` no servidor, onde reescrever o comando não contorna. Custo aceito: entre o
+    merge da M0c-a e o `/new-project`, nada local barra push na `main`.
+  - Sonda do secret-scan feita localmente (mesmo binário e comando do CI), não no PR: um
+    segredo falso commitado na branch só sairia com force push, e o scan varre todos os
+    commits do PR.
+
+[#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
+[#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
