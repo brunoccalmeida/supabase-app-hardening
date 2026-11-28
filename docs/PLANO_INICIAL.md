@@ -338,12 +338,15 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
     `.copier-answers.yml` continuam vazias, porque o template v1.0.1 renderiza o `CLAUDE.md`
     uma vez (`_skip_if_exists`) e não o regrava no `copier update`.
 - **2026-11-27:** o `CLAUDE.md` e o `AGENTS.md` só guardam o que vale em toda sessão, para
-  todo agente, e não expira com uma missão (regra em `.claude/rules/always-loaded.md`, que
-  carrega quando um dos dois é lido ou editado). Motivo: os dois entram em todo pedido de todo
+  todo agente, e não expira com uma missão (regra em `.claude/rules/always-loaded.md`; com
+  `paths:`, ela carrega quando o agente usa Read, Write ou Edit num dos dois, não no início
+  da sessão: <https://code.claude.com/docs/en/memory.md>). Motivo: os dois entram em todo pedido de todo
   chat; o que tem prazo curto ou serve a uma missão só custa contexto nas outras e envelhece
   sem ninguém ver. Regra própria, e não o `agent-rules.md` do template, porque aquele não se
-  edita aqui e não cobre o `AGENTS.md`. Saíram: do `AGENTS.md`, o contexto da revisão sobre o
-  `AGENTS.md` do gerador (já está neste registro, 2026-11-28, e nas pistas da M2 do resumo) e
+  edita aqui e não cobre o `AGENTS.md`. Saíram: do `AGENTS.md`, o ponteiro "Como foi gerado:
+  `docs/GENERATION.md`" (só serve a quem mexe na proveniência; este plano já aponta para ele),
+  o contexto da revisão sobre o `AGENTS.md` do gerador (já está neste registro, 2026-11-28, e
+  nas pistas da M2 do resumo) e
   o motivo de estado do "nunca no `.env`" (já está na exceção do `CLAUDE.md`); do `CLAUDE.md`,
   a menção ao secret-scan, que é portão e não precisa de regra. Ficou a exceção do `.env`,
   porque o `core.md` exige exceções no `CLAUDE.md`; ela diz qual PR a apaga.
