@@ -39,6 +39,8 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 2. Depois, M5a-3 ([#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46)): README mínimo e troca do nome.
 3. Pendente da M2a: conferir as regras `security-` da skill oficial
    `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
+4. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
+   evidência do banco vinda das migrations da tag no stack local.
 
 ## Armadilhas e lembretes
 
