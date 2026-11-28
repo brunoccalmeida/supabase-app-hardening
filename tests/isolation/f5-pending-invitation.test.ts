@@ -191,10 +191,10 @@ describe("someone who is not the invitee", () => {
     const db = await signedIn(studioB.owner);
     const { id } = await invitationTo(studioA.id);
 
-    expectNoRows(await db.from("studio_invitations").select("*").eq("id", id));
     await db.from("studio_invitations").delete().eq("id", id);
 
     expect(await rowsIn("studio_invitations", { id })).toHaveLength(1);
+    expectNoRows(await db.from("studio_invitations").select("*").eq("id", id));
   });
 
   test("trainer A cannot see studio A's invitations", async () => {
