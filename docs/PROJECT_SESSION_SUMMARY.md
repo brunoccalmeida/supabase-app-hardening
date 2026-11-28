@@ -5,7 +5,7 @@
 Estado entre chats. Guarda só o estado atual e a próxima missão; decisões duradouras ficam
 no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada missão, no PR.
 
-## Estado em 2026-11-27
+## Estado em 2026-11-28
 
 | Item | Estado |
 | --- | --- |
@@ -18,16 +18,16 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Ruleset na `main` | "Protect main" ativo desde 2026-11-27 (`/new-project`, da branch da M0c-a): só PR com squash, `ci-passed` obrigatório e branch atualizada, sem bypass; labels e merge (só squash, auto-merge) aplicados e lidos de volta |
 | Dependabot | Alertas e security updates ligados à mão; o template não liga ([automation-template#98](https://github.com/brunoccalmeida/automation-template/issues/98)) |
 | Dependabot version updates | `github-actions` e `bun`, semanais, cooldown de 7 dias |
-| Contratos | `check` = `bun run check`, `test` = `bun run test`, `smoke` = `bun run smoke` (`supabase db reset`; exige a stack de pé) |
-| Supabase local | CLI 3.4.0 fixado no `package.json`; `supabase/config.jsonc`; as 5 migrations do gerador aplicam sem alteração (M1a, [#15](https://github.com/brunoccalmeida/supabase-app-hardening/issues/15)); ainda sem seed |
-| Fila de PRs após o merge | Só Dependabot: #8–#11 verdes; #12 (react-day-picker 9 → 10, major) com o CI reprovado, sem diagnóstico |
+| Contratos | `check` = `bun run check`, `test` = `bun run test`, `smoke` = `bun run smoke` (reset + seed + login dos 4 usuários; exige a stack de pé e o `.env.local`) |
+| Supabase local | CLI 3.4.0 fixado no `package.json`; `supabase/config.jsonc`; as 5 migrations do gerador aplicam sem alteração (M1a, [#15](https://github.com/brunoccalmeida/supabase-app-hardening/issues/15)) |
+| Seed | `bun run db:seed` (`scripts/seed/`): 2 estúdios × (dono + trainer) com login, IDs fixos em `scripts/seed/data.ts`; só roda depois de `supabase db reset` (M1b, [#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)) |
+| App local | `bun run dev` em <http://localhost:8080>, contra a stack local pelo `.env.local`; passos no README, "Run locally" |
+| Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. **M1b, seed e README** ([#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)):
-   2 estúdios × (dono + funcionário) pela admin API da Auth local, e "Run locally" no README.
-
-Depois: M2 (auditoria), ainda sem issue.
+1. **M2, auditoria** (ainda sem issue): abrir a issue no início do ciclo, a partir do plano e
+   das pistas abaixo; usa a stack e o seed da M1.
 
 ## Armadilhas e lembretes
 
@@ -47,10 +47,16 @@ Depois: M2 (auditoria), ainda sem issue.
 - **O `.env` versionado também manda no CLI:** o `SUPABASE_PROJECT_ID` dele sobrescreve o
   `project_id` do `config.jsonc` (os containers e volumes locais levam a ref remota), e o CLI
   sugere `--remote` para essa ref. Nunca rode `db reset --remote`.
-- **`bunx` não está no PATH do Git Bash**, só o `bun`; use `node_modules/.bin/<ferramenta>`.
+- **O bun do winget não traz `bunx`**, só o `bun.exe`; use `bun x <ferramenta>` ou
+  `node_modules/.bin/<ferramenta>`.
+- **O agente não lê nem grava `.env*`** (regra de permissão), nem o `.env.local`: o dono cria
+  esse arquivo pelo modelo do README. Para rodar algo com outras variáveis, passe-as pelo
+  shell, que vence o `.env.local` no bun e no Vite.
+- **Seed só em banco recém-resetado:** rodar de novo sem reset falha ("already exists"); use
+  `bun run smoke`, que reseta, semeia e confere.
 - **Volume do banco sobrevive ao `supabase stop`:** para provar um banco novo, `supabase stop
   --no-backup` antes do `start`.
-- **README ainda é o do Lovable** e manda usar `npm`; a stack é bun. Reescrita na M5a.
+- **README ainda é o do Lovable**, menos a seção "Run locally" (M1b). Reescrita na M5a.
 - **`jq` não está instalado** no Git Bash local; use Python (`python -I`) para JSON.
 - **Antes do primeiro `supabase link`** (nem a M1a nem a M1b o usam): o dono redefine a senha do banco (Settings →
   Database) e a guarda no gerenciador de senhas.
@@ -65,6 +71,8 @@ Depois: M2 (auditoria), ainda sem issue.
   `SUPABASE_SERVICE_ROLE_KEY` (ignora a RLS).
 - Chaves JWT legadas `anon`/`service_role` ainda habilitadas ao lado das novas.
 - Sem proteção contra agendamentos falsos (admitido pelo próprio Lovable).
+- O calendário mostrou um agendamento das 09:00Z às 06:00, no fuso do navegador (UTC−3):
+  parece ignorar o `timezone` do estúdio (visto na M1b, sem análise).
 - Várias funções `SECURITY DEFINER`; `GRANT SELECT, DELETE` em `studio_members`.
 - Nome "Studiobook" inventado pelo gerador: conferir contra a invariante 6.
 - Scanner não acusou nada sobre isolamento entre estúdios nem sobre o acesso via servidor.
