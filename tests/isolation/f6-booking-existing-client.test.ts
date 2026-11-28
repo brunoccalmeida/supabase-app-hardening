@@ -7,6 +7,7 @@ import {
   activeAppointments,
   book,
   freeSlots,
+  newVisitorIp,
   removeOnlineBookings,
   upcomingWeekday,
 } from "./public-booking";
@@ -31,11 +32,12 @@ knownIssue(
   "KI-4",
   "an anonymous booking with an existing client's e-mail is not filed under that client",
   async () => {
-    await book(date, slot, {
-      name: "Not Casey",
-      email: casey.email.toUpperCase(),
-      phone: "555-9999",
-    });
+    await book(
+      date,
+      slot,
+      { name: "Not Casey", email: casey.email.toUpperCase(), phone: "555-9999" },
+      { ip: newVisitorIp() },
+    );
 
     const atSlot = await activeAppointments(slot, 1);
     expect(atSlot.filter((a) => a.client_id === casey.id)).toEqual([]);

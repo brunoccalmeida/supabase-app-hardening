@@ -43,14 +43,6 @@ Entries are numbered in the order they were found and never renumbered. A fixed 
 - **Impact:** appointments appear under a real client's name and contact details, booked by someone else, with nothing kept about who booked.
 - **Test:** [`tests/isolation/f6-booking-existing-client.test.ts`](../tests/isolation/f6-booking-existing-client.test.ts).
 
-## KI-6: one anonymous visitor can book every free slot
-
-- **Where:** server functions `getFreeSlots` and `createBooking`, `src/lib/booking.functions.ts` ([F-8](AUDIT_REPORT.md#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar)).
-- **Expected:** a burst of anonymous bookings from one visitor is limited before it fills a trainer's day, as the report's fix direction asks (confirmation, caps, rate limit).
-- **Actual:** booking each of the 30 free slots of trainer A's day, one request at a time with a new e-mail each, took all 30 in under a second.
-- **Impact:** one visitor can fill a studio's whole online calendar (the report filled the 60-day window in about a minute), and every fake booking looks like a real one.
-- **Test:** [`tests/isolation/f8-anonymous-booking-burst.test.ts`](../tests/isolation/f8-anonymous-booking-burst.test.ts).
-
 Each new entry follows this shape:
 
 ```markdown

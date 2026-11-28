@@ -174,8 +174,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: bun run smoke
 
+      # createBooking validates a Cloudflare Turnstile token (F-8); the suite
+      # sends the dummy token with Cloudflare's always-pass test secret key,
+      # public by design (developers.cloudflare.com/turnstile/troubleshooting/testing/),
+      # and the suite refuses any other secret. The check still calls the real
+      # Siteverify, and createBooking refuses when it cannot be reached: a red run
+      # with "We could not confirm you are not a robot" may be the network.
       - name: Run the isolation tests
         if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
+        env:
+          TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
         run: bun run test:isolation
 
   # The single required check of the ruleset (contract `gate`,

@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { CheckCircle2, Clock, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,9 @@ import { createBooking, getBookingPage, getFreeSlots } from "@/lib/booking.funct
 import { addDaysToDate, dayKeyOfDate, todayIn } from "@/lib/slots";
 import { DAYS } from "@/lib/studio-hours";
 import { cn } from "@/lib/utils";
+
+// Cloudflare Turnstile widget (F-8, docs/AUDIT_REPORT.md); createBooking validates its token.
+const TURNSTILE_SITE_KEY: string | undefined = import.meta.env["VITE_TURNSTILE_SITE_KEY"];
 
 const pageQuery = (slug: string) =>
   queryOptions({
@@ -69,6 +73,8 @@ function BookingPage() {
   const [form, setForm] = useState({ name: "", email: "", phone: "" });
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstile = useRef<TurnstileInstance>(null);
 
   const fetchSlots = useServerFn(getFreeSlots);
   const book = useServerFn(createBooking);
@@ -92,7 +98,13 @@ function BookingPage() {
   const trainer = trainers.find((t) => t.id === trainerId);
 
   const submit = useMutation({
-    mutationFn: () => book({ data: { slug, serviceId, trainerId, date, startsAt: slot, ...form } }),
+    mutationFn: () =>
+      book({ data: { slug, serviceId, trainerId, date, startsAt: slot, ...form, turnstileToken } }),
+    // A token is single-use: every attempt needs a new challenge.
+    onSettled: () => {
+      setTurnstileToken("");
+      turnstile.current?.reset();
+    },
     onSuccess: (r) => {
       if (r.ok) {
         setDone(slot);
@@ -280,7 +292,25 @@ function BookingPage() {
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   />
                 </div>
-                <Button type="submit" size="lg" className="w-full" disabled={submit.isPending}>
+                {TURNSTILE_SITE_KEY ? (
+                  <Turnstile
+                    ref={turnstile}
+                    siteKey={TURNSTILE_SITE_KEY}
+                    onSuccess={setTurnstileToken}
+                    onExpire={() => setTurnstileToken("")}
+                    onError={() => setTurnstileToken("")}
+                  />
+                ) : (
+                  <p role="alert" className="text-sm text-destructive">
+                    Online booking is not configured yet. Please contact the studio.
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full"
+                  disabled={submit.isPending || !turnstileToken}
+                >
                   Confirm {dateFmt(date, { weekday: "short", month: "short", day: "numeric" })} at{" "}
                   {timeFmt.format(new Date(slot))}
                 </Button>

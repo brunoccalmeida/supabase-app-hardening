@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { guardBooking } from "./booking-guard.server";
 import { freeSlots, loadPublicPage } from "./booking.server";
 
 const slug = z.string().trim().min(1).max(64);
@@ -42,10 +43,13 @@ export const createBooking = createServerFn({ method: "POST" })
           .min(5)
           .max(30)
           .regex(/^[0-9+()\-.\s]+$/),
+        turnstileToken: z.string().min(1).max(4096),
       })
       .parse(d),
   )
   .handler(async ({ data }) => {
+    const refusal = await guardBooking(data.turnstileToken);
+    if (refusal) return { ok: false as const, error: refusal };
     const { db, studio, service, slots } = await freeSlots(
       data.slug,
       data.serviceId,

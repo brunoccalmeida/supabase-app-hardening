@@ -11,7 +11,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | --- | --- |
 | Repositório | `brunoccalmeida/supabase-app-hardening`, **público** (ruleset exige; ver o plano) |
 | Projeto Supabase ao vivo | Restaurado em 2026-11-28 (16:14 UTC) só para leitura (M2a-c); leituras encerradas na M2c; **pausado** de novo em 2026-11-28, pelo painel, a pedido do dono (a API responde `540`). Postgres `17.12.0.002`, Auth `2.199.0`, PostgREST `17.1` |
-| Relatório de auditoria | `docs/AUDIT_REPORT.md`: banco (M2a, [#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)) e chaves/servidor (M2b, [#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)) e Auth/abuso (M2c, [#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)) feitos: F-1 Low, F-2 Low, F-3 Medium, F-4 High, F-5 High, F-6 Medium, F-7 Low, F-8 High, F-9 Medium, 6 observações, resumo executivo com a ordem das correções. Relatório completo |
+| Relatório de auditoria | `docs/AUDIT_REPORT.md`: banco (M2a, [#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)) e chaves/servidor (M2b, [#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)) e Auth/abuso (M2c, [#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)) feitos: F-1 Low, F-2 Low, F-3 Medium, F-4 High, F-5 High, F-6 Medium, F-7 Low, F-8 High, F-9 Medium, 6 observações, resumo executivo com a ordem das correções. Relatório completo. F-8 **mitigado** na M5a-1 ([#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44)): Turnstile e limite de 5 por visitante (IPv4 ou /64 do IPv6) por hora; a confirmação por e-mail fica com o F-6 |
 | Skill `audit-finding` | Avaliação adiada para [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35) (P2), com teste em 3 casos |
 | Linha de base | Tag anotada `generated-baseline` em `511b8c90`, no GitHub; nunca mover |
 | Núcleo do automation-template | v1.0.1 adotado na M0c-a ([#4](https://github.com/brunoccalmeida/supabase-app-hardening/issues/4)); `copier update` funciona |
@@ -26,17 +26,17 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Seed | `bun run db:seed` (`scripts/seed/`): 2 estúdios × (dono + trainer) com login, IDs fixos em `scripts/seed/data.ts`; só roda depois de `supabase db reset` (M1b, [#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)) |
 | App local | `bun run dev` em <http://localhost:8080>, contra a stack local pelo `.env.local`; passos no README, "Run locally" |
 | Milestone "MVP" | Prazo 2026-12-09; issues [#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21) (M2, mãe de #22–#24) a [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) (M5a), divididas na missão de plano ([#20](https://github.com/brunoccalmeida/supabase-app-hardening/issues/20)) |
-| Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado e a porta 8080 livre (o `globalSetup` sobe o servidor de dev do app): matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes, M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)); falhas conhecidas KI-1 (F-1), KI-2 (F-2), e pelas server functions KI-3 (F-5), KI-4 (F-6), KI-6 (F-8) (M3c, [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40)); o KI-5 (F-7) virou teste comum na M5a-0 ([#47](https://github.com/brunoccalmeida/supabase-app-hardening/issues/47)). No CI pelo job `rls-gates` (M4); convenções em `.claude/rules/isolation-tests.md` |
+| Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado e a porta 8080 livre (o `globalSetup` sobe o servidor de dev do app): matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes, M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)); falhas conhecidas KI-1 (F-1), KI-2 (F-2), e pelas server functions KI-3 (F-5), KI-4 (F-6) (M3c, [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40)); o KI-5 (F-7) virou teste comum na M5a-0 ([#47](https://github.com/brunoccalmeida/supabase-app-hardening/issues/47)), e o KI-6 (F-8) na M5a-1, com `f8-booking-bot-check.test.ts`. Exige `TURNSTILE_SECRET_KEY` de teste (README, "Run locally"). No CI pelo job `rls-gates` (M4); convenções em `.claude/rules/isolation-tests.md` |
 | M3 | Issue-mãe [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25): M3a [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39) e M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40) feitas; #25 fechada. F-3, F-4 e F-9 sem teste local (configuração do projeto hospedado) |
-| Fila de PRs após o merge | Branch local `fix/f8-booking-limits` (#44), à espera de rebase |
+| M5a | Issue-mãe [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27): M5a-0 [#47](https://github.com/brunoccalmeida/supabase-app-hardening/issues/47) (F-7) e M5a-1 [#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44) (F-8) feitas; abertas M5a-2 [#45](https://github.com/brunoccalmeida/supabase-app-hardening/issues/45) (F-5) e M5a-3 [#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46) (README e nome). F-4 foi para a M5b (painel, sem prova local; decisão no plano) |
+| Turnstile | Chaves de teste no `.env.local` e no CI; o deploy precisa de widget próprio (`VITE_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`), e sem a secret o agendamento online falha |
+| Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. **M5a-1, correção do F-8** ([#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44)): retomar a branch local
-   `fix/f8-booking-limits`, rebase sobre a `main` (o F-7 já entrou), rodar os portões e abrir o PR
-   (reviewer já rodou; achados corrigidos no último commit). O commit de resumo de sessão
-   dessa branch conflita com este arquivo: fique com a versão da `main` e ajuste a próxima missão.
-2. M5a-2 ([#45](https://github.com/brunoccalmeida/supabase-app-hardening/issues/45), F-5) e M5a-3 ([#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46), README e nome).
+1. **M5a-2, correção do F-5** ([#45](https://github.com/brunoccalmeida/supabase-app-hardening/issues/45)), P0: convite pendente
+   que o convidado aceita; o KI-3 vira teste comum. Antes do SMTP próprio (O-5).
+2. Depois, M5a-3 ([#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46)): README mínimo e troca do nome.
 3. Pendente da M2a: conferir as regras `security-` da skill oficial
    `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
 4. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
@@ -44,6 +44,19 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Armadilhas e lembretes
 
+- **Chave de teste do Turnstile aceita qualquer token** (observado com `curl`: `forged.token` deu
+  `success: true`); o pesquisador tinha relatado o contrário, por um resumo da página. Recusa de
+  token só se prova com o `fetch` simulado.
+- **Limite por visitante dura uma hora no banco:** teste e uso manual do app no mesmo IP gastam a cota;
+  nos testes, `newVisitorIp()`; no navegador local (IP `::1`), `bun run smoke` zera.
+- **Backup de sonda fora do `$TMP`:** na M5a-1 um `cp` para o `$TMP` deixou a mutação no arquivo
+  (não versionado); use um caminho absoluto do scratchpad e confira com `grep` depois de desfazer.
+- **Migration de branch rebaseada fica fora de ordem:** o CLI aplica as migrations pela ordem do
+  timestamp (guia de migrations do Supabase) e, no código do CLI v2.75.0 (não conferido no 3.4.0),
+  um arquivo anterior à última aplicada faz o `db push` pedir `--include-all`. Depois do rebase, se a `main` ganhou migration mais nova, renomeie a da
+  branch para um timestamp novo (só se ela nunca foi aplicada no remoto).
+- **Vitest pelo Git Bash quebra o `vi.mock`** de `booking-guard.server.test.ts` (5 de 10 falharam
+  com o caminho `/c/...`); pelo PowerShell ou `bun run test` passa. Sondas de mutação: rodar pelo PowerShell.
 - **Comandos Git encadeados com `&&`, nunca `;`:** na M4 um `git revert -q` inválido seguido
   de `; git commit --amend` reescreveu a mensagem do commit da sonda em vez de revertê-lo.
 - **Fontes antes de interpretar:** na M2a, três interpretações saíram antes da fonte e
