@@ -565,7 +565,11 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     - Fonte: o código do CLI na tag v3.4.0 (`apps/cli/src/command-internal/fail-on.ts` e
       `commands/db/advisors/advisors.handler.ts`). O `--fail-on` reprova um lint de nível `>=` ao
       pedido, mas só vê o que passou pelo `--level`, cujo padrão é `warn`. Por isso vai `--level
-      info`. Exit 1 num acerto, medido.
+      info`. Os valores aceitos são `none|info|warn|error` (padrão `none`, exit 0 sem a flag).
+      `warning` é recusado como valor inválido, com exit 1. Medido no CLI 3.4.0 local.
+    - Sonda INFO, no local: uma tabela com RLS e sem policy gera `rls_enabled_no_policy`
+      (INFO). Com o comando do gate, exit 1. Sem `--level info` ou com `--fail-on warn`, exit 0.
+      As duas flags são necessárias. Os lints ERROR da sonda do CI reprovam em qualquer nível.
     - Nenhuma exceção para achado conhecido. No schema gerado, o advisor local de segurança não
       acusa nada, em nenhum nível (medido). O lint 0029 do F-2 não está no SQL de lints embutido
       no CLI. O F-2 fica travado pelo KI-2, e o advisor do painel segue fora do CI.

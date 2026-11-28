@@ -138,8 +138,10 @@ jobs:
 
       # The values .env.local holds on a developer machine ("Run locally" in
       # README.md), from this run's stack. The shell wins over the .env files
-      # in bun and in Vite's loadEnv. The keys are the local stack's; they are
-      # masked anyway, and the seed users get a password made for this run.
+      # in bun and in Vite's loadEnv. The keys belong to this run's throwaway
+      # stack, and `supabase start` has already printed them in its own step
+      # (seen in run 46190073937); ::add-mask:: only hides later lines. The seed
+      # users get a password made for this run, masked before any use.
       - name: Export the local stack's URL and keys
         run: |
           status=$(bun x supabase status -o json)
