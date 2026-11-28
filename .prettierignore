@@ -14,4 +14,7 @@ routeTree.gen.ts
 # Owned by the automation-template and updated by copier update; editing
 # them here turns the next update into a conflict.
 .copier-answers.yml
+.claude/settings.json
+.github/ISSUE_TEMPLATE/1-mission.yml
 .github/rulesets/
+.github/workflows/core-checks.yml

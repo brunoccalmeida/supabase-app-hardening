@@ -319,8 +319,9 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
 - **2026-11-27:** portões da stack bun (M0c-b, [#5]). Decidido:
   - Prettier só em código e configuração: `*.md` fica de fora, porque é prosa quebrada à mão
     e o Prettier a refaz (os itens "5a."/"3b." deste plano viravam parágrafo). Também ficam
-    de fora o `.copier-answers.yml` e `.github/rulesets/`, do template, para o `copier update`
-    não dar conflito.
+    de fora os arquivos do template que não são markdown (`.copier-answers.yml`,
+    `.claude/settings.json`, `.github/ISSUE_TEMPLATE/1-mission.yml`, `.github/rulesets/`,
+    `core-checks.yml`), para o `copier update` não dar conflito.
   - O código do gerador foi formatado num commit `style:` só de forma. O relatório cita
     código do gerador pela tag `generated-baseline`, não pela `main`.
   - A versão do bun fica fixada em `.bun-version`, lida pelo `oven-sh/setup-bun` com
@@ -329,9 +330,13 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
     a troca de versão é manual.
   - Auditoria com `bun audit --prod --audit-level=high`, como pede a issue. O template usa o
     OSV-Scanner no pack `ts-playwright`, mas aqui o `bun audit` já é nativo da stack.
-  - Os warnings `react-refresh/only-export-components` dos componentes shadcn não reprovam
-    o `check`: o ESLint sai com `0` em warning, e mudar os componentes do gerador não é
-    escopo desta missão.
+  - `eslint . --max-warnings 0`: no `recommended` do `react-hooks` 5.2.0, o `exhaustive-deps`
+    é `warn`, e um warning que não reprova passa em silêncio. A regra
+    `react-refresh/only-export-components` fica desligada só em `src/components/ui/`, porque
+    os componentes shadcn exportam as variantes junto por desenho.
+  - Os contratos ficam só no `CLAUDE.md`. As respostas `cmd_check`/`cmd_test` do
+    `.copier-answers.yml` continuam vazias, porque o template v1.0.1 renderiza o `CLAUDE.md`
+    uma vez (`_skip_if_exists`) e não o regrava no `copier update`.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5

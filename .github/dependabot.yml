@@ -24,7 +24,9 @@ updates:
         patterns: ["*"]
 
   # The app's packages (package.json and the text bun.lock; Dependabot
-  # supports bun >= 1.1.39). The GitHub docs do not say whether Dependabot
+  # supports bun >= 1.1.39, and cooldown for bun: GitHub Docs, "Supported
+  # ecosystems and repositories" and "Dependabot options reference",
+  # cooldown). The GitHub docs do not say whether Dependabot
   # honours the 24h minimumReleaseAge in bunfig.toml, so the cooldown does
   # not rely on it.
   - package-ecosystem: "bun"

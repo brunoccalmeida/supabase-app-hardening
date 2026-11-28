@@ -39,6 +39,8 @@ Depois: M2 (auditoria), também sem issue.
   a versão em `.bun-version`, atualize também a local.
 - **Cópia de trabalho com CRLF:** arquivos extraídos antes do `.gitattributes` ainda têm CRLF
   (o índice tem LF); o ESLint acusa `␍` neles. Um `prettier --write` ou um clone novo resolve.
+- **`supabase gen types` (M1)** regrava `src/integrations/supabase/types.ts` fora do formato do
+  Prettier: rode `bun run format` depois, ou o `check` reprova.
 - **README ainda é o do Lovable** e manda usar `npm`; a stack é bun. Reescrita na M5a.
 - **`jq` não está instalado** no Git Bash local; use Python (`python -I`) para JSON.
 - **Antes do `supabase link` (M1):** o dono redefine a senha do banco (Settings →
