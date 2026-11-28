@@ -603,6 +603,29 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
 - **Fix (direction):** treat an online booking as an unconfirmed request until its e-mail is
   confirmed (the same change F-6 needs), cap open requests per e-mail and per studio, and put a bot
   check and a rate limit in front of `createBooking` on the server. Chosen and tested in the fix phase.
+- **Status: mitigated** ([#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44)).
+  Two of the three layers that OWASP ([API6:2023](https://api-security.owasp.org/editions/2023/en/0xa6-unrestricted-access-to-sensitive-business-flows))
+  and Cloudflare's [guide for public forms](https://developers.cloudflare.com/use-cases/solutions/protect-sensitive-forms-fraud-abuse/)
+  describe are in place:
+  - **Bot check:** the booking form carries a Cloudflare Turnstile token, and `createBooking`
+    refuses a booking unless Siteverify validates it; an unreachable Siteverify refuses too.
+  - **Rate limit:** at most 5 booking attempts per client IP in a rolling hour, counted in Postgres
+    (`private.booking_attempts`, outside the Data API) by `public.claim_booking_attempt`, which
+    only `service_role` can run. IP addresses are kept for one hour.
+  - **Proof:** [`f8-anonymous-booking-burst.test.ts`](../tests/isolation/f8-anonymous-booking-burst.test.ts)
+    (the report's burst stops at 5 of 30 slots; another visitor still books) and
+    [`f8-booking-bot-check.test.ts`](../tests/isolation/f8-booking-bot-check.test.ts) in the
+    `rls-gates` CI job; the rejected-token path in
+    [`booking-guard.server.test.ts`](../src/lib/booking-guard.server.test.ts), since Cloudflare's
+    always-pass test secret accepted any token when tried.
+  - **Still open:** a booking still takes the slot before anyone confirms the e-mail (the third
+    layer, with F-6, after custom SMTP, O-5). An attacker with many IP addresses who solves the
+    challenges gets 5 bookings per address and hour. Visitors who share one address (an office, a
+    mobile carrier) share its limit; Cloudflare advises against IP keys for that reason
+    ([rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)),
+    but an anonymous form has no other key the visitor does not choose. The client IP comes from
+    `CF-Connecting-IP`; no Cloudflare page found states that a client cannot set that header on a
+    request that reaches a Worker, so the limit's strength in production rests on that.
 
 ### F-9: The password policy accepts six-character passwords
 

@@ -57,10 +57,18 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY>
    SUPABASE_SERVICE_ROLE_KEY=<SECRET_KEY>
    SEED_USER_PASSWORD=<choose-a-password>
+   VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+   TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
    ```
 
    `.env.local` overrides the committed `.env`, which points at the hosted project. The seed
-   refuses to run unless `SUPABASE_URL` is a local address.
+   refuses to run unless `SUPABASE_URL` is a local address. The two Turnstile values are
+   Cloudflare's always-pass test keys
+   ([testing](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)): the
+   booking page needs a Turnstile token, and the isolation tests refuse any other secret. A
+   deployment needs a Turnstile widget of its own, with its site key in
+   `VITE_TURNSTILE_SITE_KEY` and its secret key in `TURNSTILE_SECRET_KEY`; without the secret
+   key, online booking fails.
 
 5. Reset the database, seed it, and check that every seeded user can sign in:
 
