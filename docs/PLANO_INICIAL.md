@@ -176,7 +176,9 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
 0. **Fundação enxuta.** Gerar o app, tag `generated-baseline` (app intacto), `docs/GENERATION.md`, copiar regras e
    o CI do repo anterior (audit, secret-scan, ci-passed), `pnpm check`, ruleset exigindo
    `ci-passed`. Dividida em 2026-11-28: **M0b** proveniência (issue #1) e **M0c** portões
-   (issue #2).
+   (issue #2). A M0c foi dividida de novo em 2026-11-27: **M0c-a** adota o
+   núcleo do automation-template (issue #4), em vez de copiar o CI à mão, e **M0c-b** traz os
+   portões da stack, que é bun, não pnpm (issue #5).
 1. **Ambiente local.** `supabase init/start`, migrations vindas do app, seed determinístico:
    2 empresas × 2 usuários (dono e funcionário) criados pela Auth local, agendamentos em cada
    empresa. README "rodar localmente em ~10 min".
@@ -210,7 +212,8 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
    funcionário, isolamento por URL direta), projeto mobile, axe.
 7. Vitrine completa: README EN + pt-BR, "How this maps to a client brief",
    "What this review does not cover" expandido (a versão curta entra na M5a).
-7b. Ferramental extra: zizmor/workflow-audit, sondas RED para cada portão da Missão 0.
+7b. ~~Ferramental extra: zizmor/workflow-audit, sondas RED para cada portão da Missão 0.~~
+    Entrou na M0c-a (ver o registro de decisões, 2026-11-27).
 
 ### P2
 
@@ -292,6 +295,8 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
     as "Project rules" dele são alegações do gerador a conferir na M2, não regras nossas.
 - **2026-11-27:** M0c dividida em M0c-a (núcleo do automation-template, [#4]) e M0c-b
   (portões da stack bun, [#5]). Decidido:
+  - Substitui, na decisão de 2026-11-24, "zizmor e sondas de cada portão viram P1": os
+    dois vêm com o núcleo do template, então entram na M0 sem custo extra.
   - Adotar o núcleo do automation-template v1.0.1 por `copier copy` (`pack=none`, com
     `.copier-answers.yml` para o `copier update`) em vez de escrever o CI à mão. Motivo: os
     portões já foram provados com sondas no template (ADRs 0011–0013), e DRY entre projetos.

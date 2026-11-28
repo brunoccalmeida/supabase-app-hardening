@@ -19,7 +19,6 @@ Invariantes (valem em todo PR):
 
 ## Testes e portões
 
-- Registre no PR como o RED foi visto (comando e erro); o registro da missão mora no corpo do PR.
 - Portões deste projeto (Security Advisor, CI, secret-scan) também são provados com uma sonda que reprovam o que devem.
 - Atalho proibido também vale para o banco: nunca desligar a RLS ou dar `GRANT` a mais para um teste passar.
 

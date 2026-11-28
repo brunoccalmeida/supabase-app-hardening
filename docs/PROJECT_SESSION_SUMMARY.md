@@ -13,7 +13,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Projeto Supabase ao vivo | Pausado (API responde `540`) até as correções; restaurável por 1 ano |
 | Linha de base | Tag anotada `generated-baseline` em `511b8c90`, no GitHub; nunca mover |
 | Núcleo do automation-template | v1.0.1 adotado na M0c-a ([#4](https://github.com/brunoccalmeida/supabase-app-hardening/issues/4)); `copier update` funciona |
-| Portões no CI | `core-checks` (encoding, gitleaks, zizmor) e `ci-passed`, todos vistos falhando |
+| Portões no CI | `core-checks` (encoding, gitleaks, zizmor) e `ci-passed`; vistos falhando no CI, exceto o secret-scan, visto falhando num clone local (ver o plano) |
 | Ruleset na `main` | **Ainda não aplicado:** o dono roda `/new-project` depois do merge da M0c-a |
 | Contratos `check`/`test` | Não definidos; vêm na M0c-b |
 | Fila de PRs após o merge | Vazia |
