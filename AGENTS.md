@@ -11,7 +11,7 @@ Portfólio público que simula um serviço real: revisar a configuração de seg
 Invariantes (valem em todo PR):
 
 1. **Nunca plantar falhas.** Se o app vier com poucos achados, o relatório diz isso.
-2. **O histórico até a tag `generated-baseline` é o app exatamente como saiu do gerador:** nunca alterar nem reescrever esse histórico, nem mover a tag. Como foi gerado: `docs/GENERATION.md`. O gerador escreveu o próprio `AGENTS.md` (`git show generated-baseline:AGENTS.md`), que este arquivo substitui: as "Project rules" dele são alegações do gerador a conferir na revisão, não regras deste projeto.
+2. **O histórico até a tag `generated-baseline` é o app exatamente como saiu do gerador:** nunca alterar nem reescrever esse histórico, nem mover a tag.
 3. **Linguagem honesta:** "security review of the Supabase configuration (RLS, auth, keys)", nunca "penetration test"; o que a revisão não cobre fica escrito.
 4. **Estado do banco, não status HTTP:** update/delete barrado por RLS pode responder 200 com 0 linhas; todo teste de isolamento confere o que ficou no banco.
 5. **Falha conhecida afirma o comportamento correto:** `test.fail()` + `knownIssue('KI-x')` (pgTAP: `todo_start`/`todo_end`), nunca um teste que afirma o defeito.
@@ -39,7 +39,7 @@ Tudo o que se dirige ao usuário sai em português (Brasil), inclusive caixas de
 
 ## Segurança
 
-- A chave `service_role` (ou secret key) e senhas do banco só em `.env.local` (ignorado pelo `*.local` do `.gitignore`; o Vite o carrega sempre: <https://vite.dev/guide/env-and-mode>) ou em secrets do GitHub. **Nunca no `.env`:** o gerador o versionou, com a URL e a publishable key. A anon/publishable key é pública por desenho, e a proteção vem da RLS.
+- A chave `service_role` (ou secret key) e senhas do banco só em `.env.local` (ignorado pelo `*.local` do `.gitignore`; o Vite o carrega sempre: <https://vite.dev/guide/env-and-mode>) ou em secrets do GitHub. A anon/publishable key é pública por desenho, e a proteção vem da RLS.
 - Configuração dos testes vem de variáveis de ambiente validadas na inicialização; nunca no código.
 - Ataques dos testes só contra o Supabase **local** ou o projeto próprio deste repositório, nunca contra terceiros.
 - Não contorne as travas do agente nem a proteção da `main`.
