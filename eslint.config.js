@@ -42,5 +42,16 @@ export default tseslint.config(
     files: ["src/components/ui/**/*.{ts,tsx}"],
     rules: { "react-refresh/only-export-components": "off" },
   },
+  // TanStack route files export `Route` next to local components. The
+  // router's code splitter (always on in TanStack Start, with addHmr) tells
+  // react-refresh to ignore `Route` and handles route HMR itself, so the
+  // rule's premise does not hold here. Since eslint-plugin-react-refresh
+  // 0.5.0 the rule no longer treats `createFileRoute(...)(...)` as a
+  // component, and its changelog advises against listing TanStack functions
+  // in `extraHOCs`.
+  {
+    files: ["src/routes/**/*.{ts,tsx}"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
   eslintPluginPrettier,
 );
