@@ -10,7 +10,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Item | Estado |
 | --- | --- |
 | Repositório | `brunoccalmeida/supabase-app-hardening`, **público** (ruleset exige; ver o plano) |
-| Projeto Supabase ao vivo | Restaurado em 2026-11-28 (16:14 UTC) só para leitura (M2a-c); leituras encerradas na M2c, o dono o pausa pelo painel (plano, registro de decisões). Postgres `17.12.0.002`, Auth `2.199.0`, PostgREST `17.1` |
+| Projeto Supabase ao vivo | Restaurado em 2026-11-28 (16:14 UTC) só para leitura (M2a-c); leituras encerradas na M2c; **pausado** de novo em 2026-11-28, pelo painel, a pedido do dono (a API responde `540`). Postgres `17.12.0.002`, Auth `2.199.0`, PostgREST `17.1` |
 | Relatório de auditoria | `docs/AUDIT_REPORT.md`: banco (M2a, [#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)) e chaves/servidor (M2b, [#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)) e Auth/abuso (M2c, [#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)) feitos: F-1 Low, F-2 Low, F-3 Medium, F-4 High, F-5 High, F-6 Medium, F-7 Low, F-8 High, F-9 Medium, 6 observações, resumo executivo com a ordem das correções. Relatório completo |
 | Skill `audit-finding` | Avaliação adiada para [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35) (P2), com teste em 3 casos |
 | Linha de base | Tag anotada `generated-baseline` em `511b8c90`, no GitHub; nunca mover |
