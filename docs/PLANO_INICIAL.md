@@ -48,7 +48,7 @@ security, auth and functions", "Supabase / PostgreSQL RLS Security Expert — In
 - **Opção B:** agente de código, um único prompt de dono de negócio, sem revisão.
 - **Regra:** todo commit até a tag `generated-baseline` é o app exatamente como saiu do
   gerador. Prompts, data e versão vão em `docs/GENERATION.md` (depois da tag). Os
-  arquivos de planejamento entraram depois da tag, na M0b (2026-11-28).
+  arquivos de planejamento entraram depois da tag, na M0b (2026-11-27, horário local).
 
 ## Conferências pendentes (antes/durante a Missão 0)
 
@@ -183,8 +183,8 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 
 0. **Fundação enxuta (concluída).** Gerar o app, tag `generated-baseline` (app intacto), `docs/GENERATION.md`, regras, CI
    (audit, secret-scan, `ci-passed`), `check` e ruleset exigindo `ci-passed`; o CI veio do
-   núcleo do template, não do repo anterior, e a stack é bun, não pnpm (ver a M0c). Dividida em 2026-11-28: **M0b** proveniência (issue #1) e **M0c** portões
-   (issue #2). A M0c foi dividida de novo em 2026-11-27: **M0c-a** adota o
+   núcleo do template, não do repo anterior, e a stack é bun, não pnpm (ver a M0c). Dividida em 2026-11-27: **M0b** proveniência (issue #1) e **M0c** portões
+   (issue #2). A M0c foi dividida de novo no mesmo dia: **M0c-a** adota o
    núcleo do automation-template (issue #4), em vez de copiar o CI à mão, e **M0c-b** traz os
    portões da stack, que é bun, não pnpm (issue #5).
 1. **Ambiente local (concluída).** `supabase init/start`, migrations vindas do app, seed determinístico:
@@ -205,17 +205,18 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
      `user_metadata` em policies. Tudo o que passa direto pela Data API.
    - **M2b, chaves e servidor:** `.env` versionado, a secret key no servidor
      (`client.server.ts`, `booking.server.ts`, `booking.functions.ts`, `team.functions.ts`,
-     `auth-middleware.ts`): o que cada server function aceita, devolve e confere de quem chama,
+     `auth-middleware.ts`, `auth-attacher.ts` e o middleware de CSRF e de auth em `start.ts`): o que cada server function aceita, devolve e confere de quem chama,
      inclusive o `redirectTo` do convite; chaves JWT legadas, que o Supabase descontinua no
      começo de 2027 (<https://supabase.com/docs/guides/getting-started/api-keys>); chaves no
      bundle do front; o token de sessão repassado por `postMessage` em `previewAuthStorage.ts`.
-   - **M2c, Auth e abuso:** configuração da Auth, agendamentos falsos em volume pela página
+   - **M2c, Auth e abuso:** configuração da Auth (inclusive SMTP próprio), agendamentos falsos em volume pela página
      pública, Storage e Edge Functions (o repositório não tem nenhum dos dois; o relatório diz
      isso), o nome "Studiobook" contra a invariante 6. Fecha com o resumo executivo.
    O `supabase/config.jsonc` foi gerado por nós na M1a, então não é evidência da configuração
-   do cliente: Auth, allowlist de redirect, schemas expostos e chaves legadas do cliente só
-   existem no projeto remoto, que está pausado. Restaurá-lo para leitura ou registrar o ponto
-   nas limitações é decisão do dono no início da M2b e da M2c.
+   do cliente: Auth, SMTP, allowlist de redirect, schemas expostos, chaves legadas, SSL
+   enforcement e Network Restrictions do cliente só existem no projeto remoto, que está
+   pausado. Restaurá-lo só para leitura ou registrar esses pontos nas limitações é decisão do
+   dono no início da M2a, e vale para as três sub-issues.
    As "Project rules" do `AGENTS.md` do gerador (`git show generated-baseline:AGENTS.md`) são
    alegações conferidas na sub-issue da superfície a que cada uma se refere.
 3. **Testes de isolamento (supabase-js).** Ataques pela API com a chave anon e com usuários
@@ -226,8 +227,8 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
    stack. A invariante 5, o `REVIEW.md` e o `KNOWN_ISSUES.md` seguem o runner escolhido.
    Escopo detalhado depois da M2, porque cada teste sai de um achado.
 4. **Portões de RLS no CI.** GitHub Actions com Supabase local: start → migrations → seed →
-   testes TS → advisors com `--fail-on`. RED: desligar a RLS de uma tabela numa branch de
-   sonda e ver 2 portões falharem (TS, advisor). Decide como o advisor trata os hits que já são
+   testes TS → advisors com `--fail-on`. RED: desligar a RLS de uma tabela num commit de
+   sonda, revertido no mesmo PR, e ver 2 portões falharem (TS, advisor). Decide como o advisor trata os hits que já são
    achados conhecidos, para o `ci-passed` não deixar a `main` vermelha até a M5. Escopo
    detalhado depois da M3.
 5a. **Primeiro antes/depois.** Issue-mãe; as sub-issues, um PR cada, saem depois da M2.

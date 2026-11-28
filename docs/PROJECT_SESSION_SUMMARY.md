@@ -30,8 +30,9 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 1. **M2a, auditoria do banco** ([#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)),
    a primeira das três sub-issues da M2 ([#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21));
    cria o `docs/AUDIT_REPORT.md`. Depois, M2b (#23) e M2c (#24).
-2. No início da M2b e da M2c, o dono decide se o projeto remoto pausado é restaurado só para
-   leitura (Auth, allowlist de redirect, chaves legadas) ou se isso vai para as limitações.
+2. No início da M2a, o dono decide se o projeto remoto pausado é restaurado só para leitura
+   (Auth, SMTP, allowlist de redirect, schemas expostos, chaves legadas, SSL, Network
+   Restrictions) ou se isso vai para as limitações; vale para a M2a, a M2b e a M2c.
 
 ## Armadilhas e lembretes
 
