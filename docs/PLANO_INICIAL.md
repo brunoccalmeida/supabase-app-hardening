@@ -102,8 +102,8 @@ Cada item vira uma linha em `docs/GENERATION.md` com a evidência (print, link, 
 - [x] Supabase CLI: versão atual estável a fixar no CI. **Resolvido na M1a ([#15]):** 3.4.0
       fixado no `package.json`, config em `supabase/config.jsonc`. Em 2026-11-25 a mais recente é a
       **v3.4.0** (2026-11-24; <https://github.com/supabase/cli/releases/tag/v3.4.0>), em que
-      `supabase init` gera `config.jsonc` em vez de `config.toml`. Conferir o que o Lovable
-      gera e qual dos dois a versão fixada usa.
+      `supabase init` gera `config.jsonc` em vez de `config.toml`. O Lovable gerou um
+      `config.toml` só com o `project_id`, e a versão fixada usa o `config.jsonc`.
 - [ ] `supabase db advisors`: flags na versão fixada (`--help`), níveis aceitos por `--fail-on`
       (`warn` × `warning`) e saída 0 sem a flag. A M2a roda e confere os lints da 3.4.0; a M4
       prova o `--fail-on` com sonda RED.
@@ -161,7 +161,7 @@ Adiadas para a Missão 3b (P1), junto com o pgTAP:
 
 | Camada | Mecanismo | Quando o bug é corrigido |
 |---|---|---|
-| TypeScript (supabase-js) | `test.fail()` + `knownIssue('KI-x')` | o teste passa → Playwright acusa → remover o `test.fail` no PR da correção |
+| TypeScript (supabase-js) | `test.fail()` + `knownIssue('KI-x')` | o teste passa → o runner acusa → remover o marcador no PR da correção |
 | pgTAP (P1, M3b) | `todo_start('KI-x')` … `todo_end()` | aparece "TODO passed" → remover o bloco TODO no PR da correção |
 
 ## Missões
@@ -180,9 +180,9 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
 Estado: M0 e M1 concluídas. As missões do MVP que faltam estão no milestone "MVP" do GitHub,
 com data de 2026-12-09, e cada uma tem issue própria.
 
-0. **Fundação enxuta (concluída).** Gerar o app, tag `generated-baseline` (app intacto), `docs/GENERATION.md`, copiar regras e
-   o CI do repo anterior (audit, secret-scan, ci-passed), `pnpm check`, ruleset exigindo
-   `ci-passed`. Dividida em 2026-11-28: **M0b** proveniência (issue #1) e **M0c** portões
+0. **Fundação enxuta (concluída).** Gerar o app, tag `generated-baseline` (app intacto), `docs/GENERATION.md`, regras, CI
+   (audit, secret-scan, `ci-passed`), `check` e ruleset exigindo `ci-passed`; o CI veio do
+   núcleo do template, não do repo anterior, e a stack é bun, não pnpm (ver a M0c). Dividida em 2026-11-28: **M0b** proveniência (issue #1) e **M0c** portões
    (issue #2). A M0c foi dividida de novo em 2026-11-27: **M0c-a** adota o
    núcleo do automation-template (issue #4), em vez de copiar o CI à mão, e **M0c-b** traz os
    portões da stack, que é bun, não pnpm (issue #5).
@@ -199,15 +199,22 @@ com data de 2026-12-09, e cada uma tem issue própria.
    de decisões, #20). Sem corrigir ainda. Dividida em três sub-issues, um PR cada, e cada PR
    acrescenta seções ao relatório:
    - **M2a, banco:** estrutura do relatório (escopo, limitações, método de severidade),
-     Security Advisor local, RLS por tabela e operação, `GRANT`s, views, funções
-     `SECURITY DEFINER`, uso de `user_metadata` em policies.
-   - **M2b, chaves e servidor:** `.env` versionado, `service_role` no `client.server.ts` e nas
-     server functions (`booking.functions.ts`, `team.functions.ts`), chaves JWT legadas
-     (descontinuadas no começo de 2027), chaves no bundle do front.
-   - **M2c, Auth e abuso:** configuração da Auth (confirmação de e-mail, rate limits, bots,
-     OTP), agendamentos falsos, proteções que só escondem botão no front, Storage e Edge
-     Functions (o repositório não tem nenhum dos dois; o relatório diz isso). Fecha com o
-     resumo executivo.
+     Security Advisor local, schemas expostos, RLS por tabela e operação (inclusive o que a UI
+     esconde do trainer mas a API aceita), `GRANT`s, views, funções `SECURITY DEFINER`, uso de
+     `user_metadata` em policies. Tudo o que passa direto pela Data API.
+   - **M2b, chaves e servidor:** `.env` versionado, a secret key no servidor
+     (`client.server.ts`, `booking.server.ts`, `booking.functions.ts`, `team.functions.ts`,
+     `auth-middleware.ts`): o que cada server function aceita, devolve e confere de quem chama,
+     inclusive o `redirectTo` do convite; chaves JWT legadas, que o Supabase descontinua no
+     começo de 2027 (<https://supabase.com/docs/guides/getting-started/api-keys>); chaves no
+     bundle do front; o token de sessão repassado por `postMessage` em `previewAuthStorage.ts`.
+   - **M2c, Auth e abuso:** configuração da Auth, agendamentos falsos em volume pela página
+     pública, Storage e Edge Functions (o repositório não tem nenhum dos dois; o relatório diz
+     isso), o nome "Studiobook" contra a invariante 6. Fecha com o resumo executivo.
+   O `supabase/config.jsonc` foi gerado por nós na M1a, então não é evidência da configuração
+   do cliente: Auth, allowlist de redirect, schemas expostos e chaves legadas do cliente só
+   existem no projeto remoto, que está pausado. Restaurá-lo para leitura ou registrar o ponto
+   nas limitações é decisão do dono no início da M2b e da M2c.
    As "Project rules" do `AGENTS.md` do gerador (`git show generated-baseline:AGENTS.md`) são
    alegações conferidas na sub-issue da superfície a que cada uma se refere.
 3. **Testes de isolamento (supabase-js).** Ataques pela API com a chave anon e com usuários
@@ -219,8 +226,11 @@ com data de 2026-12-09, e cada uma tem issue própria.
    Escopo detalhado depois da M2, porque cada teste sai de um achado.
 4. **Portões de RLS no CI.** GitHub Actions com Supabase local: start → migrations → seed →
    testes TS → advisors com `--fail-on`. RED: desligar a RLS de uma tabela numa branch de
-   sonda e ver 2 portões falharem (TS, advisor). Escopo detalhado depois da M3.
-5a. **Primeiro antes/depois.** Corrigir os 1–2 achados mais graves (um PR cada), tabela
+   sonda e ver 2 portões falharem (TS, advisor). Decide como o advisor trata os hits que já são
+   achados conhecidos, para o `ci-passed` não deixar a `main` vermelha até a M5. Escopo
+   detalhado depois da M3.
+5a. **Primeiro antes/depois.** Issue-mãe; as sub-issues, um PR cada, saem depois da M2.
+   Corrigir os 1–2 achados mais graves (um PR cada), tabela
    Before/After e README mínimo em EN com *At a Glance* (enquadramento "pre-launch review of
    an AI-built app"), comparação com o scan do Lovable e uma seção curta
    "What this review does not cover". Quais achados corrigir sai da severidade da M2.
@@ -438,6 +448,9 @@ com data de 2026-12-09, e cada uma tem issue própria.
     sem fonte oficial): detalhar antes dos achados seria adivinhar e retrabalhar (YAGNI).
   - O runner dos testes de isolamento volta a ser decisão da M3: o app veio com o Vitest, e o
     Playwright não está instalado.
+  - A M2 só relata: tirar o `.env` do Git e trocar chaves são correções da M5a/M5b (a exceção
+    do `CLAUDE.md` some no PR dessa correção), não "até a M2" como dizia a entrada de
+    2026-11-27.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
