@@ -80,7 +80,7 @@ export function computeSlots(opts: {
   const step = (opts.stepMinutes ?? 30) * 60000;
   const dur = opts.durationMinutes * 60000;
   const out: string[] = [];
-  for (let s = open; s + dur <= close; s += step) {
+  for (let s = open; s <= close; s += step) {
     if (s <= opts.now.getTime()) continue;
     const e = s + dur;
     if (opts.busy.some((b) => s < b.end.getTime() && e > b.start.getTime())) continue;
@@ -88,3 +88,6 @@ export function computeSlots(opts: {
   }
   return out;
 }
+
+// CI probe: tsc must reject this (reverted in this PR)
+export const ciProbe: number = "not a number";
