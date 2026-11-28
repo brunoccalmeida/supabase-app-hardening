@@ -611,7 +611,8 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     refuses a booking unless Siteverify validates it; an unreachable Siteverify refuses too.
   - **Rate limit:** at most 5 booking attempts per client IP in a rolling hour, counted in Postgres
     (`private.booking_attempts`, outside the Data API) by `public.claim_booking_attempt`, which
-    only `service_role` can run. IP addresses are kept for one hour.
+    only `service_role` can run. Each attempt deletes every recorded attempt older than an hour, so
+    an IP address stays only until the next attempt after its hour.
   - **Proof:** [`f8-anonymous-booking-burst.test.ts`](../tests/isolation/f8-anonymous-booking-burst.test.ts)
     (the report's burst stops at 5 of 30 slots; another visitor still books) and
     [`f8-booking-bot-check.test.ts`](../tests/isolation/f8-booking-bot-check.test.ts) in the

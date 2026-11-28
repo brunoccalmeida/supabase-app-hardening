@@ -39,7 +39,7 @@ begin
   -- limit before any of them is recorded.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_client_ip::text, 0));
 
-  -- An IP address is personal data: keep it no longer than the window needs.
+  -- An IP address is personal data: each attempt deletes those past the window.
   delete from private.booking_attempts where created_at < now() - interval '1 hour';
 
   select count(*) into recent
