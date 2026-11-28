@@ -181,10 +181,12 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
    portões da stack, que é bun, não pnpm (issue #5).
 1. **Ambiente local.** `supabase init/start`, migrations vindas do app, seed determinístico:
    2 empresas × 2 usuários (dono e funcionário) criados pela Auth local, agendamentos em cada
-   empresa. README "rodar localmente em ~10 min".
-   **Lembrar o usuário no início da M1**, antes do `supabase link`: redefinir a senha do banco
-   do projeto `supabase-app-hardening` (Settings → Database) e guardá-la no gerenciador de
-   senhas. A senha da criação foi gerada pelo formulário e não foi copiada por ninguém.
+   empresa. README "rodar localmente em ~10 min". Dividida em 2026-11-27: **M1a** stack
+   local (issue [#15]) e **M1b** seed e README (issue [#16]).
+   **Lembrar o usuário antes do primeiro `supabase link`** (nenhuma das duas o usa, porque as
+   migrations estão no repositório): redefinir a senha do banco do projeto
+   `supabase-app-hardening` (Settings → Database) e guardá-la no gerenciador de senhas. A senha
+   da criação foi gerada pelo formulário e não foi copiada por ninguém.
 2. **Auditoria (coração do MVP).** Inventário de tabelas expostas, RLS por tabela e por
    operação, funções security definer, Edge Functions, buckets, chaves no front, Security
    Advisor local, proteções que só escondem botão no front. Saída: `docs/AUDIT_REPORT.md` (EN),
@@ -350,6 +352,22 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
   o motivo de estado do "nunca no `.env`" (já está na exceção do `CLAUDE.md`); do `CLAUDE.md`,
   a menção ao secret-scan, que é portão e não precisa de regra. Ficou a exceção do `.env`,
   porque o `core.md` exige exceções no `CLAUDE.md`; ela diz qual PR a apaga.
+- **2026-11-27 (M1a):** M1 dividida em M1a (stack local, sem código próprio) e M1b (seed com
+  usuários reais da Auth, primeiro TypeScript nosso). Motivo: riscos diferentes (ambiente ×
+  código), cada PR prova uma coisa, e a M2 já pode usar a stack.
+  - Supabase CLI como devDependency, em versão exata (3.4.0), para local e CI usarem a mesma
+    (<https://supabase.com/docs/guides/local-development/cli/getting-started>).
+  - Config em `supabase/config.jsonc`, o formato que o `supabase init` da v3 gera; o
+    `config.toml` do gerador só tinha o `project_id` (o `init --force` o remove:
+    <https://supabase.com/docs/reference/cli/supabase-init>). O arquivo passa pelo Prettier
+    como o resto do repositório.
+  - `smoke` = `supabase db reset`: recria o banco e reaplica todas as migrations, e falha com
+    a stack parada ou com uma migration quebrada. O `supabase start` não serve, porque com a
+    stack de pé não reaplica nada. Ele apaga os dados locais, que o seed da M1b recria.
+  - A "stack experimental" que o CLI oferece (`experimental.stack`) não foi adotada: é
+    experimental, e o CLI pede para perguntar ao dono antes.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
+[#15]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/15
+[#16]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/16
