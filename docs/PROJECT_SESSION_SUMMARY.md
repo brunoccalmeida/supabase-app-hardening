@@ -20,19 +20,21 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Ruleset na `main` | "Protect main" ativo desde 2026-11-27 (`/new-project`, da branch da M0c-a): só PR com squash, `ci-passed` obrigatório e branch atualizada, sem bypass; labels e merge (só squash, auto-merge) aplicados e lidos de volta |
 | Dependabot | Alertas e security updates ligados à mão; o template não liga ([automation-template#98](https://github.com/brunoccalmeida/automation-template/issues/98)) |
 | Dependabot version updates | `github-actions` e `bun`, semanais, cooldown de 7 dias |
-| Contratos | `check` = `bun run check`, `test` = `bun run test`, `smoke` = `bun run smoke` (reset + seed + login dos 4 usuários; exige a stack de pé e o `.env.local`) |
+| Contratos | `check` = `bun run check`, `test` = `bun run test` (só o projeto `unit` do Vitest), `smoke` = `bun run smoke` (reset + seed + login dos 4 usuários; exige a stack de pé e o `.env.local`) |
 | Supabase local | CLI 3.4.0 fixado no `package.json`; `supabase/config.jsonc`; as 5 migrations do gerador aplicam sem alteração (M1a, [#15](https://github.com/brunoccalmeida/supabase-app-hardening/issues/15)) |
 | Seed | `bun run db:seed` (`scripts/seed/`): 2 estúdios × (dono + trainer) com login, IDs fixos em `scripts/seed/data.ts`; só roda depois de `supabase db reset` (M1b, [#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)) |
 | App local | `bun run dev` em <http://localhost:8080>, contra a stack local pelo `.env.local`; passos no README, "Run locally" |
 | Milestone "MVP" | Prazo 2026-12-09; issues [#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21) (M2, mãe de #22–#24) a [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) (M5a), divididas na missão de plano ([#20](https://github.com/brunoccalmeida/supabase-app-hardening/issues/20)) |
+| Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado: matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes) e falhas conhecidas KI-1 (F-1) e KI-2 (F-2) (M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)). Fora do CI até a M4; convenções em `.claude/rules/isolation-tests.md` |
+| M3 | Issue-mãe [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25): M3a [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39) feita; M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40) (F-5 a F-8 pelas server functions) aberta. F-3, F-4 e F-9 sem teste local (configuração do projeto hospedado) |
 | Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. **M3, testes de isolamento** ([#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25)),
-   a P0 de menor número depois da M2 ([#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21),
-   que fecha com a M2c). Testes de falha conhecida para os achados do relatório; o F-8 roda em
-   cerca de um minuto no stack local (script da M2c descrito no achado).
+1. **M3c, testes das server functions** ([#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40)), a P0 de menor número aberta (fecha a
+   [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25) à mão depois dela). Decide como a suíte sobe o `bun run dev`: `globalSetup` do
+   Vitest ou `webServer` do Playwright, com motivo. O helper HTTP está no relatório, "Calling a
+   server function directly"; o F-8 roda em cerca de um minuto no stack local.
 2. Pendente da M2a: conferir as regras `security-` da skill oficial
    `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
@@ -81,6 +83,9 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 - **Volume do banco sobrevive ao `supabase stop`:** para provar um banco novo, `supabase stop
   --no-backup` antes do `start`.
 - **README ainda é o do Lovable**, menos a seção "Run locally" (M1b). Reescrita na M5a.
+- **Sonda de mutação contamina entre testes:** com a RLS desligada, o delete de um teste apaga o
+  que o seguinte confere (cascata do estúdio, vínculo do trainer). Rode a sonda por ator
+  (`-t "owner A"`, sem `--` depois de `bun run test:isolation`), cada vez num banco recém-semeado.
 - **`jq` não está instalado** no Git Bash local; use Python (`python -I`) para JSON.
 - **Antes do primeiro `supabase link`** (nem a M1a nem a M1b o usam): o dono redefine a senha do banco (Settings →
   Database) e a guarda no gerenciador de senhas.

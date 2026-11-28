@@ -71,6 +71,16 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    It ends with four `ok:` lines. To reseed later, run it again: the seed only runs on a
    freshly reset database.
 
+   The isolation tests (what one studio can do to another, and what an anonymous visitor
+   can do, through the Data API) run against the same seeded stack:
+
+   ```sh
+   bun run test:isolation
+   ```
+
+   Tests for open defects are counted as `expected fail`; see
+   [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+
 6. Start the app and sign in at <http://localhost:8080/auth> with one of the users below and
    your `SEED_USER_PASSWORD`:
 

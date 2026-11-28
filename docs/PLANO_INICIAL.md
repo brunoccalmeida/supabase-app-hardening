@@ -140,10 +140,9 @@ Adiadas para a Missão 3b (P1), junto com o pgTAP:
 
 - Supabase CLI (`supabase start`; `supabase test db` só a partir da M3b), versão fixada no CI.
 - pgTAP + basejump test helpers (P1, Missão 3b).
-- supabase-js nos testes TypeScript, rodando com o **test runner do Playwright** (mesmo
-  ferramental do repo anterior; `test.fail` disponível), atacando pela API com a chave anon.
-  **Em aberto para a M3:** o app veio do gerador com o Vitest, que já é o contrato `test`, e
-  o Playwright não está instalado; a M3 decide o runner com fonte (ver a M3 em Missões).
+- supabase-js nos testes TypeScript, rodando no **Vitest** (projeto `isolation`,
+  `bun run test:isolation`), atacando pela API com a publishable key e os usuários do seed;
+  decidido na M3a (Registro de decisões).
   Update/delete bloqueado por RLS pode responder 200 com 0 linhas: **sempre conferir o estado
   do banco, nunca só o status HTTP.**
 - `supabase db advisors --type security --fail-on <nível>`.
@@ -153,15 +152,15 @@ Adiadas para a Missão 3b (P1), junto com o pgTAP:
   `close-mission`/`ship-pr`, agentes `researcher`/`reviewer`), skills `supabase-docs` e
   `github-docs`. Tabela de contratos e `REVIEW.md` entraram na M0c; a stack é bun, então não
   há `pnpm-docs`.
-- Do `brunoccalmeida/playwright-nextjs-e2e-ci` ainda serve o `knownIssue()`, para a M3. CI,
-  audit, secret-scan, `ci-passed` e Dependabot vieram do núcleo do template (M0c-a) e da
+- O `knownIssue()` do `brunoccalmeida/playwright-nextjs-e2e-ci` virou, na M3a, um helper
+  próprio sobre o `test.fails` do Vitest (`tests/isolation/known-issue.ts`). CI, audit, secret-scan, `ci-passed` e Dependabot vieram do núcleo do template (M0c-a) e da
   M0c-b, não de cópia à mão.
 
 ### Falha conhecida (KI) em cada camada
 
 | Camada | Mecanismo | Quando o bug é corrigido |
 |---|---|---|
-| TypeScript (supabase-js) | `test.fail()` + `knownIssue('KI-x')` | o teste passa → o runner acusa → remover o marcador no PR da correção |
+| TypeScript (supabase-js) | `knownIssue('KI-x', …)`, sobre o `test.fails` do Vitest | o teste passa → o runner acusa → remover o marcador no PR da correção |
 | pgTAP (P1, M3b) | `todo_start('KI-x')` … `todo_end()` | aparece "TODO passed" → remover o bloco TODO no PR da correção |
 
 ## Missões
@@ -223,9 +222,8 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
    reais do seed: para cada tabela e operação, o que um usuário da empresa A pode e não pode
    na B; anon não lê nada privado. Cada achado da Missão 2 vira teste KI (tabela acima).
    Depende do seed da M1 com login real: sem pgTAP, todo teste passa pela Auth.
-   Decide antes o runner, com fonte: Playwright, como planejado, ou o Vitest que já está na
-   stack. A invariante 5, o `REVIEW.md` e o `KNOWN_ISSUES.md` seguem o runner escolhido.
-   Escopo detalhado depois da M2, porque cada teste sai de um achado.
+   Runner decidido na M3a: Vitest (Registro de decisões). Dividida em M3a (matriz, F-1, F-2)
+   e M3c (F-5 a F-8, pelas server functions).
 4. **Portões de RLS no CI.** GitHub Actions com Supabase local: start → migrations → seed →
    testes TS → advisors com `--fail-on`. RED: desligar a RLS de uma tabela num commit de
    sonda, revertido no mesmo PR, e ver 2 portões falharem (TS, advisor). Decide como o advisor trata os hits que já são
@@ -513,6 +511,25 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   do README; o histórico até `generated-baseline` fica como está, e o relatório (O-6) não
   cita o produto real. Alternativas descartadas: issue própria (a M5a já mexe na
   apresentação) e manter o nome (contraria a invariante).
+- **2026-11-28 (M3a, [#39]):** runner dos testes de isolamento: **Vitest**, não o Playwright
+  previsto. Fontes: o `test.fails` é estrito ("If it does, the test will pass, otherwise it
+  will fail", <https://vitest.dev/api/test.md>), e `projects` separa um projeto `node` do de
+  UI em jsdom (<https://vitest.dev/guide/projects.md>). Motivo (julgamento, YAGNI): o Vitest
+  já veio com o app e é o contrato `test`; o Playwright entraria só pelo `webServer`
+  (<https://playwright.dev/docs/test-webserver>), que só os testes de server function usam.
+  Decorrências:
+  - A M3 vira issue-mãe: M3a ([#39], matriz e F-1/F-2, só supabase-js) e M3c ([#40], F-5 a
+    F-8 por HTTP nas server functions, que decide como subir o app e pode reabrir o
+    Playwright com motivo). F-3, F-4 e F-9 ficam sem teste local: dependem de configuração do
+    projeto hospedado, e a do stack local é nossa.
+  - O contrato `test` segue sendo o projeto `unit`, que não precisa do stack; o `isolation`
+    roda por `bun run test:isolation` e entra no CI na M4.
+  - O estado do banco é lido por um observador com a secret key, que só arranja fixtures e lê;
+    um observador filtrado pela RLS esconderia justamente a escrita que vazou. Os ataques usam
+    só a publishable key e a sessão de um usuário do seed.
+  - Cada teste da matriz foi visto falhando numa sonda local (RLS desligada nas 5 tabelas e
+    `UNIQUE (user_id)` de `studio_members` removido), rodada por ator num banco recém-semeado,
+    porque o delete de um ator contaminaria o do outro.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -526,3 +543,5 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#25]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/25
 [#26]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/26
 [#27]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/27
+[#39]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/39
+[#40]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/40
