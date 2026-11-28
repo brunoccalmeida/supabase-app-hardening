@@ -13,7 +13,7 @@
     "format": "prettier --write .",
     "test": "vitest run --project unit",
     "test:isolation": "vitest run --project isolation",
-    "test:watch": "vitest",
+    "test:watch": "vitest --project unit",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:seed": "bun scripts/seed/index.ts",

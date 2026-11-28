@@ -84,18 +84,22 @@ async function remove(table: string, row: Record<string, string>): Promise<void>
   if (error) throw new Error(`cleanup of ${table} failed: ${error.message}`);
 }
 
+// Removes what an interrupted run may have left, then arranges the fixtures.
 beforeAll(async () => {
+  await removeAll();
   await arrange("services", fixture.service);
   await arrange("clients", fixture.client);
   await arrange("appointments", fixture.appointment);
 });
 
-afterAll(async () => {
+async function removeAll(): Promise<void> {
   for (const [table, row] of Object.entries(planted)) await remove(table, { id: row.id });
   await remove("appointments", { id: fixture.appointment.id });
   await remove("services", { id: fixture.service.id });
   await remove("clients", { id: fixture.client.id });
-});
+}
+
+afterAll(removeAll);
 
 describe.each(actors)("$actor in studio B", ({ actor, connect }) => {
   let db: SupabaseClient;

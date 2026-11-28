@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { afterEach, beforeAll, describe, expect } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect } from "vitest";
 import { studioA, studioB } from "../../scripts/seed/data";
 import { observer, rowsIn, signedIn } from "./clients";
 import { knownIssue } from "./known-issue";
@@ -14,10 +14,15 @@ beforeAll(async () => {
   ownerA = await signedIn(studioA.owner);
 });
 
-afterEach(async () => {
+// Also before: a row left by an interrupted run would make the assertion fail with the
+// defect already fixed, and the expected failure would hide the fix.
+async function removeAppointment(): Promise<void> {
   const { error } = await observer.from("appointments").delete().eq("id", appointmentId);
   if (error) throw new Error(`cleanup failed: ${error.message}`);
-});
+}
+
+beforeEach(removeAppointment);
+afterEach(removeAppointment);
 
 function bookInStudioA(serviceId: string, clientId: string) {
   return ownerA.from("appointments").insert({
