@@ -10,8 +10,8 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Item | Estado |
 | --- | --- |
 | Repositório | `brunoccalmeida/supabase-app-hardening`, **público** (ruleset exige; ver o plano) |
-| Projeto Supabase ao vivo | **Restaurado** em 2026-11-28 (16:14 UTC) só para leitura (M2a-c); pausar de novo depois da M2c (plano, registro de decisões). Postgres `17.12.0.002`, Auth `2.199.0`, PostgREST `17.1` |
-| Relatório de auditoria | `docs/AUDIT_REPORT.md`: banco (M2a, [#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)) e chaves/servidor (M2b, [#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)) feitos: F-1 Low, F-2 Low, F-3 Medium, F-4 High, F-5 High, F-6 Medium, F-7 Low, 4 observações; resumo executivo pendente até a M2c |
+| Projeto Supabase ao vivo | Restaurado em 2026-11-28 (16:14 UTC) só para leitura (M2a-c); leituras encerradas na M2c; **pausado** de novo em 2026-11-28, pelo painel, a pedido do dono (a API responde `540`). Postgres `17.12.0.002`, Auth `2.199.0`, PostgREST `17.1` |
+| Relatório de auditoria | `docs/AUDIT_REPORT.md`: banco (M2a, [#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)) e chaves/servidor (M2b, [#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)) e Auth/abuso (M2c, [#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)) feitos: F-1 Low, F-2 Low, F-3 Medium, F-4 High, F-5 High, F-6 Medium, F-7 Low, F-8 High, F-9 Medium, 6 observações, resumo executivo com a ordem das correções. Relatório completo |
 | Skill `audit-finding` | Avaliação adiada para [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35) (P2), com teste em 3 casos |
 | Linha de base | Tag anotada `generated-baseline` em `511b8c90`, no GitHub; nunca mover |
 | Núcleo do automation-template | v1.0.1 adotado na M0c-a ([#4](https://github.com/brunoccalmeida/supabase-app-hardening/issues/4)); `copier update` funciona |
@@ -29,11 +29,10 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Próxima missão
 
-1. **M2c, Auth e abuso** ([#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)):
-   configuração da Auth (inclusive "Confirm email", que muda o efeito do F-5, e os limites de
-   e-mail), agendamentos falsos em volume, Storage e Edge Functions, invariante 6; fecha o resumo
-   executivo. Nele, o F-4 (High) aparece como camada de defesa ausente, que só pesa se a senha do
-   banco vazar, não como acesso aberto. Depois da M2c, pausar o projeto remoto.
+1. **M3, testes de isolamento** ([#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25)),
+   a P0 de menor número depois da M2 ([#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21),
+   que fecha com a M2c). Testes de falha conhecida para os achados do relatório; o F-8 roda em
+   cerca de um minuto no stack local (script da M2c descrito no achado).
 2. Pendente da M2a: conferir as regras `security-` da skill oficial
    `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
@@ -48,7 +47,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 - **Advisor local ≠ advisor do painel:** o CLI 3.4.0 não acusa o lint 0029 que o remoto acusa
   (anotado na [#26](https://github.com/brunoccalmeida/supabase-app-hardening/issues/26)).
 - **Projeto Free restaurado volta a pausar por inatividade** (cerca de uma semana sem uso,
-  segundo a página de pausa do Supabase); se pausar antes da M2c, restaurar de novo e registrar.
+  segundo a página de pausa do Supabase). Leituras no remoto acabaram na M2c; restaurar de novo só com motivo registrado no plano.
 - **SQL Editor do painel:** rascunho não salvo bloqueia a navegação ("Leave site?"); a grade de
   resultados é virtualizada, role para ler todas as linhas.
 
@@ -88,17 +87,14 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 - `core.autocrlf=true` na máquina, mas o `.gitattributes` (`eol=lf`) manda; o repositório
   guarda LF.
 
-## Pistas para a M2 (sem análise ainda; issue de cada uma entre parênteses)
+## Pistas para as próximas missões
 
 - O `supabase/config.jsonc` é nosso (M1a), não do gerador: nunca é evidência da configuração
-  do cliente.
-
-- Sem proteção contra agendamentos falsos (admitido pelo próprio Lovable) (#24); o volume
-  parte do F-6 e do F-7.
-- O efeito do F-5 depende do "Confirm email" remoto (comentário na #24).
-- Nome "Studiobook" inventado pelo gerador: conferir contra a invariante 6 (#24).
+  do cliente. No remoto, "Confirm email" está ligado; no local, desligado.
+- Nome "Studiobook" coincide com produto real (O-6): renomear na M5a (#27), decisão no plano.
 - Scanner do gerador: acusou o F-5 (convite), o F-6 (agendamento em nome de cliente) e o
   `redirectTo` (O-4); não acusou isolamento entre estúdios (F-1) nem a plataforma (F-3, F-4)
-  (comparação na M5a, #27).
-- "Project rules" do `AGENTS.md` do gerador (`git show generated-baseline:AGENTS.md`) são
-  alegações a conferir (ex.: "no anon RLS policies"), cada uma na sub-issue da sua superfície.
+  (comparação na M5a, #27). O próprio gerador admitiu a falta de proteção contra agendamentos
+  falsos (F-8).
+- Ordem das correções: a do resumo executivo do relatório; o SMTP próprio (O-5) só depois da
+  correção do F-5, porque o torna alcançável no remoto.

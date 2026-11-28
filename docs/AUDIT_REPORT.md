@@ -6,7 +6,33 @@ it came out of the AI app builder (tag `generated-baseline`; how it was generate
 
 ## Executive summary
 
-_Written when the review is complete (Auth settings and abuse paths are still being reviewed)._
+**What was reviewed:** the database layer (grants, RLS, functions, triggers), the server code that
+holds the secret key, the hosted project's platform and Auth settings, and the abuse paths open to
+anonymous visitors. Database and server attacks ran against a local copy of the generated app;
+hosted settings were read, not changed. Not covered: see [Limitations](#limitations).
+
+**Bottom line:** studios cannot read each other's data, and the secret key stays on the server. The
+risks sit in what the app lets people do to each other: an anonymous visitor can flood a studio's
+calendar, and any signed-up user can bind someone else's e-mail to their studio. As generated, the
+app also cannot onboard real users, since Auth e-mail still runs on the built-in service (O-5).
+
+| Severity | Findings |
+| --- | --- |
+| High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor; [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio; [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks |
+| Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections; [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client; [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords |
+| Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references; [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API; [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
+
+**Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
+widens a finding before its fix):
+
+1. **Dashboard settings, no code:** network restrictions (F-4), SSL enforcement (F-3), password
+   policy (F-9, together with the two forms).
+2. **Public booking:** unconfirmed booking requests with limits (F-8, F-6), and a database
+   constraint against overlaps (F-7).
+3. **Invites:** a pending invitation the invitee accepts (F-5), **before** configuring custom SMTP
+   (O-5), which makes F-5 reachable on the hosted project.
+4. **Hardening:** studio-scoped references (F-1), helpers out of the exposed schema (F-2), and the
+   observations (O-1 to O-4, O-6).
 
 ## Scope
 
@@ -14,7 +40,7 @@ _Written when the review is complete (Auth settings and abuse paths are still be
 | --- | --- |
 | Database layer: grants, RLS per table and operation, `SECURITY DEFINER` functions, triggers, views, Security Advisor, SSL enforcement, network restrictions | Done (this version) |
 | Keys and server-side access: server functions that use the secret key, the auth middleware, trainer invites, committed `.env`, legacy keys, front-end bundle, session token hand-off | Done (this version) |
-| Auth settings and abuse paths | Pending |
+| Auth settings and abuse paths: hosted Auth settings against the production checklist, fake bookings in volume, Storage and Edge Functions | Done (this version) |
 
 ## Method
 
@@ -34,8 +60,9 @@ _Written when the review is complete (Auth settings and abuse paths are still be
   The front-end bundle is read from a production build (`bun run build`).
 - **Hosted project:** settings the repository cannot show (exposed schemas, grants on the hosted
   database, SSL enforcement, network restrictions, Security Advisor, Auth Site URL and Redirect URLs,
-  API keys, JWT signing keys) were read from the dashboard and with read-only SQL. Nothing was
-  changed there.
+  API keys, JWT signing keys, Auth providers, password and OTP settings, rate limits, attack
+  protection, SMTP, MFA, Storage buckets, Edge Functions) were read from the dashboard and with
+  read-only SQL. Nothing was changed there, and no request was sent to the hosted Auth server.
 - **Severity:** [OWASP Risk Rating Methodology](https://owasp.org/www-community/OWASP_Risk_Rating_Methodology):
   likelihood and impact are each the average of their 0–9 factors (below 3 low, 3 to below 6
   medium, 6 to 9 high), combined in the method's severity matrix. Technical impact is used, since the
@@ -83,6 +110,31 @@ database, read with `information_schema.role_table_grants` (`MAINTAIN` read from
 Policies: 16, all `TO authenticated`; none for `anon`. On the schema `public`, `anon`,
 `authenticated` and `service_role` have `USAGE` but not `CREATE`.
 
+Storage and Edge Functions: not used. The generated code calls neither (no `supabase.storage` or
+`functions.invoke`), and the hosted project has no Storage bucket and no deployed Edge Function.
+
+## Auth settings
+
+Read in the hosted dashboard after the restore (Authentication pages), against the
+[production checklist](https://supabase.com/docs/guides/security/production-checklist) and the
+[password security](https://supabase.com/docs/guides/auth/password-security) guide.
+
+| Setting | Observed | Recommendation | Result |
+| --- | --- | --- | --- |
+| Providers | Email only; anonymous sign-ins and manual linking off | (none) | Matches the app, which only signs in with e-mail and password |
+| Allow new users to sign up | On | (none) | Needed: owners sign themselves up |
+| Confirm email | On | "Enable email confirmations" | Holds |
+| Secure email change | On | (none) | Holds: both addresses must confirm |
+| Email OTP expiration | 3600 s (OTP length 8) | "Use 3600 seconds (1 hour) or lower" | Holds, at the limit |
+| Minimum password length | 6 | "Anything less than 8 characters is not recommended" | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) |
+| Password requirements | None | "Use the strongest option of requiring digits, lowercase and uppercase letters, and symbols" | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) |
+| Prevent use of leaked passwords | Off ("Only available on Pro plan and above"; the project is on Free) | "Prevent the use of leaked passwords" | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) |
+| CAPTCHA (bot and abuse protection) | Disabled | (not on the checklist) | Noted in F-9 |
+| Custom SMTP | Off: Auth e-mail goes through the built-in service | "Use a custom SMTP server for Auth emails" | [O-5](#observations) |
+| Rate limit for sending e-mails | 2 per hour, per project (fixed while the built-in service is used) | (none) | [O-5](#observations), [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) |
+| Rate limits for sign-ups and sign-ins, token verifications, token refreshes | 30, 30 and 150 requests per 5 minutes per IP address (the dashboard values) | (none) | Noted in F-9 |
+| MFA | TOTP enabled on the project; SMS off. The app offers no enrollment screen | "If your application needs a higher level of security, set up multi-factor authentication" | Not used by the app ([limitations](#limitations)) |
+
 ## Findings
 
 | ID | Finding | Severity |
@@ -94,6 +146,8 @@ Policies: 16, all `TO authenticated`; none for `anon`. On the schema `public`, `
 | [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Any signed-up user can lock any e-mail address into their studio | High |
 | [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | A public booking is filed under an existing client by e-mail alone | Medium |
 | [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Concurrent public bookings can double-book a trainer | Low |
+| [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | One anonymous visitor can fill a studio's whole online calendar | High |
+| [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | The password policy accepts six-character passwords | Medium |
 
 ### F-1: An appointment can point at another studio's service or client
 
@@ -177,7 +231,8 @@ Policies: 16, all `TO authenticated`; none for `anon`. On the schema `public`, `
   function in an exposed schema is callable over the Data API with the creator's privileges" and
   "Never create one in a schema listed under 'Exposed schemas'"
   ([RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security)).
-- **Evidence:** the hosted Security Advisor reports all three as warnings of lint
+- **Who can do it:** any signed-in user; `anon` has no `EXECUTE` on them.
+- **Proof:** the hosted Security Advisor reports all three as warnings of lint
   [0029 `authenticated_security_definer_function_executable`](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable),
   "any signed-in user can call it through `POST /rest/v1/rpc/<name>`".
 - **Impact today:** none shown. The three functions only answer about the caller
@@ -191,7 +246,8 @@ Policies: 16, all `TO authenticated`; none for `anon`. On the schema `public`, `
   # rpc/is_studio_member {"_studio_id":"b0000000-…0001"} as owner A -> 200 false
   # rpc/trainer_has_client {"_client_id":"b0000000-…0cb1"} as owner A -> 200 false
   ```
- The risk is the pattern: any later change to these functions is reachable by
+
+  The risk is the pattern: any later change to these functions is reachable by
   every signed-in user with elevated privileges.
 - **Severity: Low.** Likelihood 5.1, medium (3, 1, 7, 6, 9, 1, 6, 8); impact 0, low (0, 0, 0, 0).
 - **Fix (direction):** move the helpers to a schema that is not exposed (the RLS guide's example
@@ -204,6 +260,9 @@ Policies: 16, all `TO authenticated`; none for `anon`. On the schema `public`, `
 - **Recommendation it misses:** "Turn on SSL Enforcement in the Database > Settings > SSL
   Configuration section of the Dashboard"
   ([production checklist](https://supabase.com/docs/guides/security/production-checklist)).
+- **Who can do it:** anyone on the network path of a client that connects to the database directly
+  without SSL; not the app's visitors, since the app makes no direct connections.
+- **Proof:** the setting above, read in the dashboard after the restore; no connection was attempted.
 - **Impact:** only direct Postgres and pooler connections. The Data API used by the app already
   enforces TLS: "all HTTP APIs offered by Supabase (e.g., PostgREST, Storage, Auth) automatically
   enforce SSL" ([SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)). A
@@ -224,6 +283,9 @@ Policies: 16, all `TO authenticated`; none for `anon`. On the schema `public`, `
   ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)).
 - **Recommendation it misses:** "Enable Network Restrictions in the Database > Settings > Network
   Restrictions section of the Dashboard" ([production checklist](https://supabase.com/docs/guides/security/production-checklist)).
+- **Who can do it:** anyone on the internet who holds the database password, through a leak or a
+  guess; without it, nobody.
+- **Proof:** the setting above, read in the dashboard after the restore; no connection was attempted.
 - **Impact:** the Postgres port and the pooler are reachable from anywhere; a connection still needs
   the database password. Restrictions do not cover the Data API or supabase-js.
 - **Severity: High.** Likelihood 5.1, medium (6, 4, 0, 9, 9, 1, 4, 8); impact 8.5, high (9, 9, 9, 7).
@@ -321,13 +383,30 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   - They cannot leave: the delete answers `200` and removes nothing.
   - They cannot create their own studio ("You already belong to a studio").
   - No other studio can invite them ("This email already has an account"). Signing up again
-    answered `422` on the local stack, where e-mail confirmation is off (see the notes); how sign-up
-    behaves with the hosted setting belongs to the Auth part of the review.
+    answered `422` on the local stack, where e-mail confirmation is off (see the notes).
   - Within the app, only the inviter can release them, by removing the membership.
   - The same message also tells the inviter which addresses already have an account.
   - Each invite is an e-mail the platform sends in the app's name to an address the inviter chose.
-  How many invites go out is bounded by the Auth e-mail rate limits, which belong to the Auth part of
-  the review.
+- **On the hosted project** (settings observed after the restore; the hosted Auth server was not
+  called, so this comes from its source, [Auth v2.199.0](https://github.com/supabase/auth/tree/v2.199.0)):
+  - **Today, an invite to an address outside the project's team fails.** The built-in e-mail service
+    "will refuse to deliver messages to addresses that are not part of the project's team"
+    ([custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)), and the invite runs in one
+    database transaction with the e-mail (`invite.go`, `mail.go`), so the user is not created and
+    `inviteTrainer` answers "The invitation couldn't be sent". The finding is reachable on the hosted
+    project once custom SMTP is configured, which the checklist asks for before launch ([O-5](#observations)).
+  - **"Confirm email" is on**, so signing up with an invited address that has not accepted yet sends
+    a confirmation e-mail and does not change the account ("do not update the user because we can't
+    be sure of their claimed identity", `signup.go`); confirming it signs in the same account, which
+    is still the inviter's trainer (reviewer's reading of the code, not run). An address that already
+    accepted gets `200` with no e-mail instead of `422`, since the server does not reveal that the
+    account exists (`obfuscatedSignupUser`, `signup.go`). Either way the address stays bound to
+    the inviter's studio.
+  - **Volume:** invites count against the project's Auth e-mail limit (`sendInvite` goes through the
+    same limiter as every Auth e-mail), today 2 per hour with the built-in service and configurable
+    with custom SMTP ([rate limits](https://supabase.com/docs/guides/auth/rate-limits)). Unlike sign-up
+    confirmations and password resets, invites are not held to one e-mail per address per 60
+    seconds (`mail.go`).
 - **Proof** (local stack, freshly seeded; `MALLORY_TOKEN` is the access token of a user who just
   signed up and created the studio "Mallory Studio"):
 
@@ -418,7 +497,7 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
 - **Who can do it:** any visitor, by sending requests at the same moment. Two real visitors can also
   trigger it by chance.
 - **Impact:** overlapping appointments for one trainer; the calendar shows them and the studio has
-  to cancel one. Volume of fake bookings belongs to the Auth and abuse part of the review.
+  to cancel one. Bookings in volume: [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar).
 - **Proof** (local stack): five `createBooking` calls for the same trainer and slot
   (`2026-12-01T20:00:00Z`), sent in parallel with five different e-mails.
 
@@ -437,6 +516,102 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
 - **Fix (direction):** let the database refuse the overlap, for example an exclusion constraint on
   the trainer and the appointment's time range for active appointments, and turn its error into "that
   time was just taken". Chosen and tested in the fix phase.
+
+### F-8: One anonymous visitor can fill a studio's whole online calendar
+
+- **Where:** server functions `getFreeSlots` and `createBooking`
+  ([`src/lib/booking.functions.ts`](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/src/lib/booking.functions.ts)).
+- **Problem:** nothing limits how many bookings a visitor makes. There is no sign-in, CAPTCHA, rate
+  limit, cap per e-mail or per visitor, or confirmation step; each booking with a new e-mail also
+  creates a client record. The builder said so itself: "No spam protection: there's nothing yet to
+  stop someone filling the page with fake bookings" ([GENERATION.md](GENERATION.md)). The platform does not cover this path: Supabase's Auth rate limits
+  apply to the Auth endpoints ([rate limits](https://supabase.com/docs/guides/auth/rate-limits)),
+  CAPTCHA protects Auth forms ([CAPTCHA](https://supabase.com/docs/guides/auth/auth-captcha)), and
+  these functions write with the secret key, not through Auth. No documented platform rate limit on
+  secret-key requests was found ([limitations](#limitations)).
+- **Who can do it:** any visitor, with no account, from one machine; the script only repeats the
+  booking page's own two calls.
+- **Impact:** the studio's public calendar is full for the whole booking window (today plus 60
+  days), so real clients cannot book online, and the window refills as each new day opens. The
+  calendar and the client list fill with records that look like real ones; the only mark is the note
+  "Booked online", which real online bookings also carry, and nothing records who made them. With
+  e-mails of existing clients, the fake bookings land on their records instead ([F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone)).
+- **Proof** (local stack, freshly seeded; studio A, 2 trainers, opening hours Monday to Saturday).
+  The script asks `getFreeSlots` for each trainer and each day of the window and calls
+  `createBooking` for every slot returned, one request at a time, each with a new e-mail
+  `fake<n>@example.test` (helper from [Calling a server function directly](#calling-a-server-function-directly)):
+
+  ```ts
+  const F = "booking.functions.ts";
+  const page = decode((await call(F, "getBookingPage", "GET", { slug: "studio-a" })).text).result;
+  const service = page.services[0];
+  let n = 0;
+  for (const trainer of page.trainers) {
+    for (let d = 0; d < 61; d++) {
+      const date = new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
+      const q = { slug: "studio-a", serviceId: service.id, trainerId: trainer.id, date };
+      const slots: string[] = decode((await call(F, "getFreeSlots", "GET", q)).text).result;
+      for (const startsAt of slots) {
+        n++;
+        await call(F, "createBooking", "POST", {
+          ...q, startsAt, name: `Fake ${n}`, email: `fake${n}@example.test`, phone: "555-0000",
+        });
+      }
+    }
+  }
+  ```
+
+  ```text
+  studio Alder Street Studio, service Intro session (30 min), trainers 2
+  bookings ok 2735, refused 0, in 56.8 s (48.1/s)
+  second run, same window: bookings ok 0 (no free slot left)
+  ```
+
+  Database state afterwards:
+
+  ```sql
+  select count(*) from appointments
+  where studio_id = 'a0000000-0000-4000-8000-000000000001' and notes = 'Booked online';
+  -- 2735, from 2026-11-30 to 2027-01-27, both trainers
+  select count(*) from clients
+  where studio_id = 'a0000000-0000-4000-8000-000000000001' and email like 'fake%@example.test';
+  -- 2735
+  select count(*) from appointments
+  where studio_id <> 'a0000000-0000-4000-8000-000000000001' and notes = 'Booked online';
+  -- 0: studio B untouched
+  ```
+
+- **Severity: High.** Likelihood 6.6, high (3, 4, 9, 9, 7, 7, 6, 8): no account and a short script,
+  or a person with patience, and the builder states the gap; impact 5.25, medium (0, 5, 7, 9): one
+  studio's online booking is unusable until it removes thousands of records by hand, and nothing
+  traces the bookings to anyone.
+- **Fix (direction):** treat an online booking as an unconfirmed request until its e-mail is
+  confirmed (the same change F-6 needs), cap open requests per e-mail and per studio, and put a bot
+  check and a rate limit in front of `createBooking` on the server. Chosen and tested in the fix phase.
+
+### F-9: The password policy accepts six-character passwords
+
+- **Where:** hosted project, Authentication → Sign In / Providers → Email: minimum password length
+  6, no character requirements, "Prevent use of leaked passwords" off (observed after the restore).
+  The app's own forms ask for the same minimum (`minLength={6}` in
+  [`src/routes/auth.tsx`](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/src/routes/auth.tsx)
+  and [`src/routes/set-password.tsx`](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/src/routes/set-password.tsx)).
+- **Recommendation it misses:** "Set a large minimum password length. Anything less than 8 characters
+  is not recommended", require digits, lowercase and uppercase letters, and symbols, and "Prevent the
+  use of leaked passwords" ([password security](https://supabase.com/docs/guides/auth/password-security)).
+  Leaked password protection "is available on the Pro Plan and above"; the project is on Free.
+- **Who can do it:** anyone guessing a studio owner's or trainer's password at the sign-in form. The
+  Auth rate limits are per IP address (dashboard: 30 sign-up and sign-in requests per 5 minutes), so
+  they slow guessing from one address, not from many; CAPTCHA is off.
+- **Impact:** an owner account opens the studio's whole client list (names, e-mails, phones) and its
+  calendar; a trainer account opens that trainer's clients and appointments.
+- **Proof:** the settings above, read in the dashboard. No password was guessed against the hosted
+  project, and the local stack's password settings are ours, so they are not evidence.
+- **Severity: Medium.** Likelihood 5.25, medium (5, 4, 4, 9, 3, 3, 6, 8): it needs a weak password
+  and many addresses to beat the per-IP limit; impact 5.25, medium (6, 5, 3, 7).
+- **Fix (direction):** raise the minimum length to at least 8 with character requirements, in the
+  dashboard and in both forms; turn on leaked password protection if the plan allows it, and consider
+  CAPTCHA on sign-up and sign-in ([CAPTCHA](https://supabase.com/docs/guides/auth/auth-captcha)).
 
 ## Observations
 
@@ -486,8 +661,26 @@ Not findings: no risk was shown, but each goes beyond what is needed.
     No entry matches an arbitrary host.
   - Consequence: a foreign origin falls back to `http://localhost:3000`, which is also where a trainer
     invited from any host not on the list lands, on the invitee's own machine.
+  - The owner's sign-up takes the same path: `src/routes/auth.tsx` calls `signUp` with
+    `emailRedirectTo: window.location.origin`, and "Confirm email" is on, so the confirmation link
+    carries that origin. Served from the builder's preview hosts, it matches the list; served from
+    any other domain, such as the studio's own, the confirmation lands on `http://localhost:3000`.
+    Not tested on the hosted project (no sign-up was sent to it).
   - Reviewer's judgment: the function could build the link from the app's own origin instead of
     trusting the caller, so the protection does not rest on a hosted setting alone.
+- **O-5: Auth e-mail runs on the built-in service, so the app cannot take real users yet.** Custom
+  SMTP is off (observed after the restore). The built-in service "is not meant for production use",
+  sends 2 messages per hour per project, and "will refuse to deliver messages to addresses that are not
+  part of the project's team", which fail with "Email address not authorized"
+  ([custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp),
+  [rate limits](https://supabase.com/docs/guides/auth/rate-limits)). With "Confirm email" on, a studio
+  owner who signs up cannot receive the confirmation, and trainer invites fail (F-5). Not a security
+  finding, a launch blocker; the checklist asks for custom SMTP. Configuring it lifts the 2-per-hour
+  limit and makes F-5 reachable on the hosted project, so set the new limit with F-5 in mind.
+- **O-6: the app's name matches an existing product.** The builder named the app itself
+  ([GENERATION.md](GENERATION.md)); a web search on 2026-11-28 found a booking product for
+  class-based studios sold under the same name. Not a security finding and not legal advice:
+  reviewer's judgment, rename before launch. The baseline keeps the name as generated.
 
 ## Checks that held
 
@@ -556,6 +749,14 @@ Server side, on the local app and a production build:
   These hosts belong to the builder's platform, not to this app's deployment; whether a third party
   can serve a page on those origins was not tested (limitations).
 
+Auth settings, on the hosted project after the restore ([Auth settings](#auth-settings)):
+
+- E-mail confirmation, secure e-mail change and an OTP expiry of one hour are on, as the checklist
+  asks; anonymous sign-ins and manual linking are off, and e-mail is the only provider.
+- No policy or function trusts data the user can edit in their own Auth record (see the database
+  checks above), so self sign-up gives a user nothing beyond an empty account that can create its own
+  studio.
+
 ## Builder's claims
 
 The builder's own rules (`git show generated-baseline:AGENTS.md`, "Project rules"), checked as
@@ -584,8 +785,10 @@ claims:
   [changelog](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically)).
   Isolation tests on the local stack therefore run against wider grants than production.
 - **Local Auth URLs and e-mail confirmation are ours.** The Site URL, Redirect URLs and "confirm
-  e-mail" off in `supabase/config.jsonc` were written for the local stack, not by the builder. Tests of
-  F-5 and O-4 that depend on them must say so.
+  e-mail" off in `supabase/config.jsonc` were written for the local stack, not by the builder; the
+  hosted project has confirmation on. Tests of F-5 and O-4 that depend on them must say so.
+- **F-8 needs no hosted project to prove:** the booking script runs in about a minute on the local
+  stack, so a test can assert that a burst of anonymous bookings is refused after a limit.
 
 ## Limitations
 
@@ -603,5 +806,14 @@ claims:
 - Whether another user of the builder's hosting can obtain a host name that matches the wildcard
   entries of the Redirect URLs (O-4), or serve a page on the origins that receive the preview
   session, was not tested: that is the builder's platform, not this project.
-- How the invite flow behaves when the hosted "confirm e-mail" setting differs from the local one
-  belongs to the Auth part of the review.
+- The hosted Auth server was not called (no sign-up, invite or password guess against it): its
+  behavior under the hosted settings (F-5) is read from the Auth v2.199.0 source, the version the
+  project runs.
+- Whether a rejected send ("Email address not authorized") counts against the 2-per-hour e-mail
+  limit is not documented and was not tested.
+- No documented platform rate limit was found for requests made with the secret key, nor for the
+  app's hosting in front of the server functions (the builder's platform, not reviewed). F-8 was
+  measured on the local app, where neither applies.
+- MFA for the app's users: the project allows TOTP, but the app has no screen to enroll or verify a
+  factor. Whether the studios need it is a product decision, not reviewed.
+- How long a studio would take to remove fake bookings (F-8) was not measured.
