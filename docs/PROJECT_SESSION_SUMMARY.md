@@ -14,15 +14,14 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Linha de base | Tag anotada `generated-baseline` em `511b8c90`, no GitHub; nunca mover |
 | Núcleo do automation-template | v1.0.1 adotado na M0c-a ([#4](https://github.com/brunoccalmeida/supabase-app-hardening/issues/4)); `copier update` funciona |
 | Portões no CI | `core-checks` (encoding, gitleaks, zizmor) e `ci-passed`; vistos falhando no CI, exceto o secret-scan, visto falhando num clone local (ver o plano) |
-| Ruleset na `main` | **Ainda não aplicado:** o dono roda `/new-project` depois do merge da M0c-a |
+| Ruleset na `main` | Aplicado pelo dono com `/new-project`, da branch da M0c-a, antes do merge dela |
+| Dependabot | Alertas e security updates ligados à mão; o template não liga ([automation-template#98](https://github.com/brunoccalmeida/automation-template/issues/98)) |
 | Contratos `check`/`test` | Não definidos; vêm na M0c-b |
 | Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. **Dono, logo após o merge:** `/new-project` (ruleset `Protect main` exigindo `ci-passed`,
-   labels, merge settings) e conferir que push direto na `main` é recusado.
-2. **M0c-b, portões da stack bun ([#5](https://github.com/brunoccalmeida/supabase-app-hardening/issues/5), P0):**
+1. **M0c-b, portões da stack bun ([#5](https://github.com/brunoccalmeida/supabase-app-hardening/issues/5), P0):**
    `check`, `bun audit`, Vitest no CI, Dependabot bun, contratos `check`/`test`, `REVIEW.md`.
 
 Depois: M1 (ambiente local) e M2 (auditoria), ainda sem issue.
