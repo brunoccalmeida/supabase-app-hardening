@@ -488,6 +488,25 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - Plugin de terceiros executa código com os privilégios do usuário
     (<https://code.claude.com/docs/en/plugins/security>): cada instalação precisa de motivo
     registrado aqui.
+- **2026-11-28 (M2a, [#22]):** o projeto remoto pausado é restaurado só para leitura das
+  configurações que o repositório não mostra (schemas expostos, grants, SSL, Network
+  Restrictions, Auth, SMTP, allowlist de redirect); vale para a M2a, a M2b e a M2c, e ele
+  volta a ser pausado depois da M2c. Nada é alterado no remoto pela revisão. Motivo: são os
+  achados que o cliente não vê no código, e o `config.jsonc` local é nosso, não do cliente;
+  a alternativa (tudo isso nas limitações) tirava do relatório os achados de plataforma.
+  A restauração muda o projeto: cria *"a new instance… running the latest version of
+  Supabase"* e sobe a versão menor do Postgres
+  (<https://supabase.com/docs/guides/platform/upgrading>), e projetos restaurados desde
+  2025-11-01 voltam sem as chaves legadas
+  (<https://github.com/orgs/supabase/discussions/29260>); sobre Auth, SMTP, SSL e Network
+  Restrictions só há o genérico *"previous state, including data and configurations"*
+  (<https://supabase.com/docs/guides/platform/free-project-pausing>). Daí duas regras:
+  - O que se lê no remoto entra no relatório como "observado depois da restauração em
+    `AAAA-MM-DD`, Postgres `x.y`", nunca como o estado deixado pelo gerador.
+  - A evidência da camada de banco vem das migrations da tag `generated-baseline`,
+    reproduzidas no stack local; o remoto é só comparação.
+  As chaves legadas não dependem da restauração: foram desligadas na geração, antes da
+  pausa, com print e log em [GENERATION.md](GENERATION.md).
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
