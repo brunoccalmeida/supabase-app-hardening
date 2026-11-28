@@ -316,6 +316,22 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
   - Sonda do secret-scan feita localmente (mesmo binário e comando do CI), não no PR: um
     segredo falso commitado na branch só sairia com force push, e o scan varre todos os
     commits do PR.
+- **2026-11-27:** portões da stack bun (M0c-b, [#5]). Decidido:
+  - Prettier só em código e configuração: `*.md` fica de fora, porque é prosa quebrada à mão
+    e o Prettier a refaz (os itens "5a."/"3b." deste plano viravam parágrafo). Também ficam
+    de fora o `.copier-answers.yml` e `.github/rulesets/`, do template, para o `copier update`
+    não dar conflito.
+  - O código do gerador foi formatado num commit `style:` só de forma. O relatório cita
+    código do gerador pela tag `generated-baseline`, não pela `main`.
+  - A versão do bun fica fixada em `.bun-version`, lida pelo `oven-sh/setup-bun` com
+    `bun-version-file`. Não fica no `packageManager`, porque nenhuma documentação oficial diz
+    se o Dependabot o atualiza. O `.bun-version` também não é atualizado pelo Dependabot, e
+    a troca de versão é manual.
+  - Auditoria com `bun audit --prod --audit-level=high`, como pede a issue. O template usa o
+    OSV-Scanner no pack `ts-playwright`, mas aqui o `bun audit` já é nativo da stack.
+  - Os warnings `react-refresh/only-export-components` dos componentes shadcn não reprovam
+    o `check`: o ESLint sai com `0` em warning, e mudar os componentes do gerador não é
+    escopo desta missão.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
