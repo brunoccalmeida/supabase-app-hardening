@@ -43,7 +43,7 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
 3. Print the local keys:
 
    ```sh
-   bunx supabase status -o env
+   bun x supabase status -o env
    ```
 
 4. Create a file named `.env.local` in the repository root (Git ignores it). Put the
