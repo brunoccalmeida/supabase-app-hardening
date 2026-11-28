@@ -618,6 +618,9 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     esperarem um pelo outro, sem afetar o resultado.
   - **Prova:** o KI-5 virou dois testes comuns (exatamente um agendamento ativo; os outros nove
     recebem "that time was just taken"), 25 execuções locais seguidas verdes.
+  - **Calendário da equipe:** a constraint vale para qualquer escrita, então o dono também não
+    grava mais um horário sobreposto (achado do reviewer). O calendário mostra o texto cru do
+    Postgres num toast; a mensagem legível fica fora do escopo da #47 e foi para a [#48].
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -634,3 +637,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#39]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/39
 [#40]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/40
 [#47]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/47
+[#48]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/48

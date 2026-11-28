@@ -529,6 +529,8 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   with "that time was just taken". Proof in [`tests/isolation/f7-concurrent-double-booking.test.ts`](../tests/isolation/f7-concurrent-double-booking.test.ts):
   10 parallel bookings for one slot leave exactly one active appointment, and the other nine
   get that message (25 local runs in a row).
+  The constraint also refuses an overlapping appointment saved from the staff calendar; the
+  calendar still shows PostgreSQL's raw error text for it ([#48](https://github.com/brunoccalmeida/supabase-app-hardening/issues/48)).
 
 ### F-8: One anonymous visitor can fill a studio's whole online calendar
 
