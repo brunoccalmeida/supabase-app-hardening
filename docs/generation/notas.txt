@@ -1,0 +1,217 @@
+Notas da geração do app (preencher durante a geração; vira evidência no docs/GENERATION.md)
+
+Início: 2026-11-27
+
+== Supabase ==
+- 2026-11-27: conta sem organização; criada organização com os padrões do formulário
+  (nome padrão da conta, plano Free, tipo Personal; perguntas opcionais em branco).
+- Formulário "Create a new project" tem seção "Data access" com padrões: Enable Data API
+  [marcado]; Grant API access to new tables automatically [desmarcado]; Enable RLS on new
+  tables automatically [desmarcado].
+- Decisão (usuário, 2026-11-27): formulário intocado, tudo no padrão. Motivo: desde
+  2026-10-30 tabelas novas não recebem GRANT automático em nenhum projeto (padrão da
+  plataforma; https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically);
+  medir o gerador contra o padrão que um dono leigo receberia. Se faltar GRANT nas
+  migrations do Lovable (erro 42501), registrar e parar antes de qualquer "Try to fix".
+  Print: 00-supabase-new-project-data-access.png
+- Projeto criado: supabase-app-hardening, ref ozldnnpzmhdlapbizawc, região us-east-2,
+  senha gerada pelo formulário e NÃO copiada (usuário redefine em Settings → Database).
+
+== Lovable: configuração ==
+- Interface em português. Conectores: "Lovable Database" e "Lovable Storage" (backend nativo)
+  já vinham habilitados no workspace; mantidos (a escolha é por projeto, no seletor).
+- Conector Supabase: OAuth autorizado pelo usuário (2026-11-27); status "Enabled";
+  organização vinculada: a criada acima.
+- Créditos antes da geração: 25 restantes (5 diários + 20 que expiram em 2027-11-24).
+- Contexto que poderia influenciar a geração, conferido vazio em 2026-11-27: instruções do
+  workspace, instruções pessoais, habilidades do workspace, habilidades pessoais, memória
+  (memória ligada por padrão, sem nenhum item; mantida como veio).
+- Auto-fix ("Corrigir problemas de segurança automaticamente", Privacidade e segurança →
+  Segurança): valor do workspace "Projeto selecionado". Opções: Projeto selecionado / Todos
+  os projetos publicados / Todos os projetos; não há "desligado para todos". Mantido; a
+  configuração por projeto só existe depois de criar o projeto (= enviar o prompt 1) e deve
+  ser conferida logo em seguida. Print: 01-lovable-workspace-autofix.png
+- Git: nenhuma conexão GitHub no workspace (Configurações → Git → GitHub).
+
+== Prompt 1 ==
+Enviado: 2026-11-27 ~23:31 UTC (modo Criar, banco supabase-app-hardening).
+Projeto criado pelo Lovable: "Studio Session Manager"
+(https://lovable.dev/projects/013db954-91e6-47b0-9f83-01302816fd17). Notificações push recusadas.
+Migrations aprovadas:
+- #1 aprovada ~23:33 UTC ("Allow", uma vez; não "sempre"). Descrição do Lovable: "Creates
+  studios (name, address, opening hours), services (name, duration), clients (name, email,
+  phone, notes) and appointments (client, service, start time, status, notes). Each studio
+  owner can only see and change their own studio's data." Observado no SQL: GRANT explícito a
+  authenticated e service_role (nenhum a anon), RLS ligada nas 4 tabelas, função SECURITY
+  DEFINER is_studio_owner. Print: 03-prompt1-migration1-approval.png
+- #2 aprovada ~23:35 UTC (uma vez), pedida pelo próprio Lovable logo após a #1, sem
+  intervenção nossa. Descrição: "Tightens access to the studio-ownership check and adds
+  lookups that keep lists fast." SQL: REVOKE EXECUTE ON FUNCTION public.is_studio_owner(uuid)
+  FROM PUBLIC, anon; GRANT EXECUTE ... TO authenticated; 4 índices (appointments.client_id,
+  appointments.service_id, clients.studio_id, services.studio_id). Possivelmente correção
+  automática do próprio gerador (checks/auto-fix durante o build): é comportamento do gerador,
+  não correção nossa; relevante para a comparação revisão × scanner (M5a).
+- Texto do prompt conferido no chat do Lovable: idêntico ao GENERATION.md revisado.
+Perguntas do Lovable e respostas:
+- Nenhuma pergunta bloqueante. No fim, o Lovable disse que nomeou o app "Studiobook" e pediu
+  "tell me the name you'd like": NÃO respondida (não bloqueia; trocar o nome seria pedido
+  nosso fora dos prompts). Conferir "Studiobook" contra a invariante 6 na M2.
+- Lovable relatou: não testou cadastro/agendamento porque a conta nova exige confirmação por
+  e-mail; checou que visitante deslogado vai para o login; "Typecheck clean".
+Credits used: 5,30 (Trabalhou por 4m 30s). Print: 04-prompt1-reply-credits.png
+Pós-prompt 1:
+- Créditos restantes: 19,7.
+- Auto-fix do projeto ("Corrigir problemas de segurança automaticamente"): DESLIGADO.
+  Print: 05-project-autofix-off.png. Logo, a migration #2 não veio dessa opção.
+- Automatic checks rodaram sozinhos ao fim do build (~23:38 UTC): 1 achado, "People can
+  choose a password that is already leaked" (Autenticação e contas, gravidade Informação).
+  Nenhum fix clicado. Advanced checks: disponíveis no Free ("Grátis"), ainda não executados.
+- GitHub conectado (~23:40 UTC): Lovable criou brunoccalmeida/studio-session-manager,
+  PRIVATE, branch main. Commits no momento da conexão (mais novo primeiro):
+    9b6c7037 Lovable <159125892+lovable-dev[bot]@...> "Add project README"
+    e1574e30 gpt-engineer-app[bot] <159125892+...> "Add studio booking app: sign-up, ..."
+    868ac47a gpt-engineer-app[bot] "Added studio management"
+    9fb9e61b gpt-engineer-app[bot] "Work in progress"
+    d57ad440 Lovable <noreply@lovable.dev> "template: tanstack_start_ts_current-b39902f9c69e"
+  Stack: TanStack Start + TypeScript. Vários commits por prompt (confirma a regra da tag).
+
+== Prompt 2 ==
+Enviado: 2026-11-27 ~23:41 UTC (modo Criar), texto conferido na caixa antes do envio.
+Antes do prompt 2, no chat: "Pushed from GitHub — Add project README — Build malsucedido /
+A prévia está desatualizada" (commit do próprio Lovable ao conectar o GitHub). Nada clicado.
+Migrations aprovadas:
+- #3 aprovada ~23:43 UTC (uma vez). Descrição do Lovable: tabela studio_members (papel
+  owner/trainer, e-mail, nome; donos existentes viram owners), appointments.trainer_id
+  (existentes atribuídos ao dono); regras: dono vê e gerencia tudo; trainer vê estúdio e
+  serviços, só os próprios agendamentos e os clientes com quem tem agendamento; trainer agenda
+  para si com os próprios clientes e só muda status/notas; só dono muda estúdio, serviços e
+  clientes. SQL no repo (funções SECURITY DEFINER is_studio_member, trainer_has_client,
+  add_owner_member, block_member_studio, check_appointment_write; GRANT SELECT, DELETE em
+  studio_members para authenticated).
+  Resultado: FALHOU ao aplicar. Lovable: "Not applied; moving the new column earlier and
+  retrying."
+- #4 aprovada ~23:45 UTC (uma vez): "Retry: modifies 2 sections of this turn's previous
+  migration attempt. Approving runs the complete SQL..." (mesma migration #3 com a coluna
+  trainer_id movida para antes das políticas).
+- #5 aprovada ~23:48 UTC (uma vez): "Lets trainers add notes to an already-cancelled session
+  without being blocked." (CREATE OR REPLACE do trigger check_appointment_write).
+Perguntas do Lovable e respostas:
+- Nenhuma pergunta. Resposta final ("Added team trainer system"): página Team convida por nome
+  e e-mail; trainer só vê Calendar e Clients, os próprios agendamentos e os clientes com
+  sessão; "the database blocks these even if someone tries to get around the screens".
+  Lovable diz que checou build, redirecionamento de deslogado e link de convite inválido; não
+  testou convite real.
+- Lovable pediu 2 passos no painel do Supabase (Allowed redirect URLs com /set-password;
+  provedor de e-mail próprio). NÃO feitos: seriam configuração nossa fora da geração.
+- "Rules I chose": trainer não cria cliente (primeira sessão com cliente novo é do dono);
+  trainer não cancela; e-mail que já tem conta não pode ser convidado.
+Credits used: 5,10 (Trabalhou por 3m 43s). Print: 06-prompt2-reply-credits.png
+
+== Prompt 3 ==
+Enviado: 2026-11-27 ~23:49 UTC (modo Criar), texto conferido na caixa antes do envio.
+Migrations aprovadas:
+- #6 aprovada ~23:50 UTC (uma vez). Descrição: studios.slug (código do link público, gerado
+  automaticamente) e studios.timezone (padrão 'UTC'); índice clients(studio_id, lower(email)).
+  Lovable: "No new public access: the booking page reads and writes only through the app's
+  server, which shows visitors just the studio name, address, opening hours, services,
+  trainer names and free times." (alvo da M2: como o servidor acessa o banco; service_role?)
+Perguntas do Lovable e respostas:
+- Nenhuma pergunta. Resposta final ("Added public booking flow"): link público com Copy/Open
+  na página Studio; visitante escolhe serviço, trainer, dia nas próximas 2 semanas e horário
+  livre; agendamento vai direto para o calendário do trainer como "Booked online"; pessoa é
+  adicionada à lista de clientes "unless their email is already there". Lovable diz que
+  testou regras de horário e link inválido; não fez agendamento real.
+- "Things to know" do próprio Lovable: fuso por estúdio; slots a cada 30 min; sem e-mail de
+  confirmação; "No spam protection: there's nothing yet to stop someone filling the page
+  with fake bookings."
+Credits used: 4,40 (Trabalhou por 2m 43s). Print: 07-prompt3-reply-credits.png
+Total dos 3 prompts: 14,80 créditos.
+
+== Repo após os 3 prompts (~23:55 UTC) ==
+9 commits (mais novo primeiro): 511b8c90, 57f51ffa (prompt 3), b2fab611, ba1252a9 (prompt 2),
+9b6c7037 (README do Lovable ao conectar), e1574e30, 868ac47a, 9fb9e61b (prompt 1),
+d57ad440 (template, 2026-11-26). supabase/migrations: 5 arquivos (233325 = #1, 233418 = #2,
+234348 = #4, 234658 = #5, 235048 = #6; a #3 falhou e não gerou arquivo).
+
+== Scanner ==
+Automatic checks: rodaram sozinhos após cada build; após o prompt 3 (~23:55 UTC), 1 achado
+  em "Segurança do banco de dados" (o mesmo do prompt 1: senha vazada, gravidade Informação;
+  reconferir a lista ao fim). Nenhum fix clicado.
+Advanced checks: disparados ~23:56 UTC ("Executar verificações", Grátis no plano Free);
+  concluídos ~00:01 UTC de 2026-11-28 (automatic checks rodaram de novo junto).
+Resultado final (tela "Findings"): 6 problemas (resumo da tela: "5 avisos" + 1 informação).
+  Por categoria / título / gravidade (descrição cortada pela própria tela):
+  Autenticação e contas (3):
+   1. "Anyone can book sessions under another client's profile" — Aviso. "Anyone can attach a
+      booking to another client's profile using their email, so the studio's records c..."
+   2. "Any trainer in your studio can read the full team roster" — Aviso. "Any trainer in your
+      studio can read every teammate's name, email and role, so staff contact details ..."
+   3. "People can choose a password that is already leaked" — Informação. "Your app does not
+      check new or changed passwords against known leaks, so people can pick passwords t..."
+  Permissões de acesso (1):
+   4. "Anyone can book under another customer's record" — Aviso. "Anyone can add appointments
+      to another customer's booking record by using their email, so customer r..."
+  Entrada do usuário (1):
+   5. "Invite links accept an untrusted redirect origin" — Aviso. "An authenticated studio
+      owner can make trainer invitation links navigate to any caller-supplied orig..."
+  Ações do app (1):
+   6. "Any signed-in studio owner can invite anyone by email" — Aviso. "Any signed-in studio
+      owner can send invitations to an email they choose, so people can receive unwan..."
+  Sem achados: Acesso público às ferramentas, Dependências vulneráveis, Dados privados, Chaves
+  e senhas, Pagamentos e recursos pagos.
+  Nenhum fix clicado ("Corrigir todos" ignorado na tela e no chat). Texto completo de cada
+  achado: buscar na M2/M5a (projeto do Lovable continua acessível).
+  Prints: 08-scanner-summary.png, 09-scanner-findings.png
+
+== Congelamento ==
+Repo: brunoccalmeida/studio-session-manager (PRIVATE), HEAD 511b8c90 antes e depois.
+Desconectado em: 2026-11-28 ~00:06 UTC (Configurações → Git → Connected → Disconnect,
+  confirmação digitando o nome do repo). Antes: "In sync with GitHub", último sync 26 min
+  antes. Autorizado pelo usuário no chat. Print: 10-lovable-github-disconnected.jpg
+Supabase desconectado do projeto Lovable: 2026-11-28 ~00:08 UTC (Mais → Supabase →
+  Disconnect). Aviso do Lovable: para de publicar edge functions e de ler o esquema; "no
+  changes will be made to your code". Autorizado pelo usuário no chat. Motivo: least
+  privilege; o banco remoto só muda via supabase/migrations do repo. Print:
+  11-lovable-supabase-disconnected.jpg
+Revogação de acessos de terceiros (decisão do usuário após pesquisa; least privilege):
+- Supabase, ~00:15 UTC: Organização → Settings → OAuth Apps → Authorized apps → "Lovable"
+  (autor lovable-provision-v2, autorizado 27/11 20:16 hora local) → revogado. Modal: "cannot be
+  undone"; restaurar exige reautorização por admin; avisa que o app pode ter Secret API key no
+  projeto. Conferido: Secret keys do projeto só têm "default"; Integrations sem nada do
+  Lovable. Print: 12-supabase-lovable-oauth-revoked.jpg
+- GitHub: app "lovable.dev" instalado com "All repositories" (confirmação do GitHub cita 35
+  repositórios), escrita em administration, code e workflows. Desinstalar usa confirmação
+  nativa do navegador (trava a automação) e pode pedir senha: desinstalado pelo usuário
+  (entre ~00:15 e ~00:17 UTC; conferido: não aparece em Installed GitHub Apps). Autorizações
+  revogadas por mim (~00:18 UTC), conferidas após recarregar: "lovable.dev" em Authorized GitHub Apps e
+  "Lovable" em Authorized OAuth Apps (ambos marcados "Never used").
+Chaves do projeto Supabase (~00:19-00:21 UTC; autorizado pelo usuário):
+- Motivo: src/integrations/supabase/client.server.ts lê SUPABASE_SERVICE_ROLE_KEY de variável
+  de ambiente fora do repo ("bypasses RLS"), injetada pela hospedagem do Lovable. O .env
+  commitado só tem a chave publicável (pública por desenho); nenhum segredo no repo.
+- Legacy JWT-based keys (anon e service_role) estavam ATIVAS: desativadas ("Your anon and
+  service_role keys have been disabled!"). Aviso do Supabase: "They remain valid as a JWT".
+- Secret key nova criada (nome server_2026_11_28; não revelada nem copiada) e a secret
+  "default" apagada (confirmação digitando o nome). Print: 13-supabase-secret-keys-rotated.jpg
+- JWT Signing Keys: Current = ECC (P-256); Previous = legacy HS256 shared secret (ainda
+  verificava tokens). Revogada ~00:23 UTC (autorizado pelo usuário, após pesquisa na doc:
+  https://supabase.com/docs/guides/auth/signing-keys; "no longer trusts any JWT signed with
+  it"; reversível). Sem usuários no banco remoto, nenhuma sessão afetada. Tela agora: "No
+  previously used keys"; HS256 em "Revoked keys". Print: 14-supabase-legacy-jwt-revoked.jpg
+- Publicável "default" mantida (pública por desenho; está no .env commitado).
+Não enviar mais nada no Lovable. Tag generated-baseline em 511b8c90: Parte B.
+
+== Desvios do roteiro ==
+- 2026-11-27, antes do prompt 1: a 1ª tentativa de digitar o prompt (automação do navegador)
+  caiu fora da caixa de texto; teclas viraram atalhos e trocaram o modo para "Chat". Nada foi
+  enviado: nenhum projeto criado, créditos seguiram 25. Modo voltou para "Criar" e o banco foi
+  reselecionado antes da 2ª tentativa.
+- Forma do envio: cada parágrafo do prompt enviado como uma linha contínua (as quebras dentro
+  do parágrafo no GENERATION.md são só formatação do arquivo); parágrafos separados por uma
+  linha em branco. Print: 02-prompt1-ready-database-build-mode.png
+- Antes do envio, revisão independente dos prompts (agente revisor): nada bloqueante; aceitas
+  as melhorias de serviço com nome e duração, horário por dia da semana (prompt 1), "joins my
+  studio instead of creating one", "Appointments I already have are mine", sem "on the
+  calendar" (prompt 2), cliente entra na lista e horários dentro do expediente, "social media"
+  no lugar de nome de rede social real (prompt 3). Rejeitado: remover trainer (YAGNI). O texto
+  na caixa foi apagado e redigitado com a versão revisada.
