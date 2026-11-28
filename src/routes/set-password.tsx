@@ -12,7 +12,10 @@ export const Route = createFileRoute("/set-password")({
       { title: "Join your studio — Studiobook" },
       { name: "description", content: "Create your password to join your studio on Studiobook." },
       { property: "og:title", content: "Join your studio — Studiobook" },
-      { property: "og:description", content: "Create your password to join your studio on Studiobook." },
+      {
+        property: "og:description",
+        content: "Create your password to join your studio on Studiobook.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -29,10 +32,25 @@ function SetPassword() {
 
   useEffect(() => {
     let done = false;
-    const { data } = supabase.auth.onAuthStateChange((_e, session) => { if (session) { done = true; setReady("yes"); } });
-    supabase.auth.getSession().then(({ data: d }) => { if (d.session) { done = true; setReady("yes"); } });
-    const t = setTimeout(() => { if (!done) setReady("no"); }, 4000);
-    return () => { clearTimeout(t); data.subscription.unsubscribe(); };
+    const { data } = supabase.auth.onAuthStateChange((_e, session) => {
+      if (session) {
+        done = true;
+        setReady("yes");
+      }
+    });
+    supabase.auth.getSession().then(({ data: d }) => {
+      if (d.session) {
+        done = true;
+        setReady("yes");
+      }
+    });
+    const t = setTimeout(() => {
+      if (!done) setReady("no");
+    }, 4000);
+    return () => {
+      clearTimeout(t);
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   async function submit(e: React.FormEvent) {
@@ -40,7 +58,10 @@ function SetPassword() {
     setPending(true);
     const { error } = await supabase.auth.updateUser({ password });
     setPending(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Welcome to the team!");
     navigate({ to: "/calendar", replace: true });
   }
@@ -48,18 +69,37 @@ function SetPassword() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
-        <p className="font-display text-3xl font-semibold tracking-tight text-primary">Studiobook</p>
+        <p className="font-display text-3xl font-semibold tracking-tight text-primary">
+          Studiobook
+        </p>
         <div className="mt-8 rounded-xl border bg-card p-6 shadow-sm">
-          {ready === "wait" && <p className="text-sm text-muted-foreground">Opening your invitation…</p>}
-          {ready === "no" && <p className="text-sm text-muted-foreground">This invitation link is invalid or has expired. Ask your studio owner to invite you again.</p>}
+          {ready === "wait" && (
+            <p className="text-sm text-muted-foreground">Opening your invitation…</p>
+          )}
+          {ready === "no" && (
+            <p className="text-sm text-muted-foreground">
+              This invitation link is invalid or has expired. Ask your studio owner to invite you
+              again.
+            </p>
+          )}
           {ready === "yes" && (
             <form onSubmit={submit} className="space-y-4">
               <h1 className="text-lg font-semibold">Create your password</h1>
               <div className="space-y-2">
                 <Label htmlFor="new-password">Password</Label>
-                <Input id="new-password" type="password" required minLength={6} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input
+                  id="new-password"
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
               </div>
-              <Button type="submit" className="w-full" disabled={pending}>Join studio</Button>
+              <Button type="submit" className="w-full" disabled={pending}>
+                Join studio
+              </Button>
             </form>
           )}
         </div>

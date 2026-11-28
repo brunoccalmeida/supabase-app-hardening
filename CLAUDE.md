@@ -12,8 +12,8 @@ Valores que o `core.md` e o plugin `mission` usam neste repositório.
 
 | Contrato          | Valor                                       |
 | ----------------- | ------------------------------------------- |
-| `check`           | Não definido                                |
-| `test`            | Não definido                                |
+| `check`           | `bun run check`                             |
+| `test`            | `bun run test`                              |
 | `smoke`           | Não definido                                |
 | `main-branch`     | `main`                                      |
 | `gate`            | `ci-passed`                                 |

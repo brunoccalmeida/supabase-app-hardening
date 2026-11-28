@@ -33,9 +33,14 @@ function AuthPage() {
     setPending(true);
     try {
       if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin },
+        });
         if (error) throw error;
-        if (data.session) navigate({ to: "/calendar" }); else setSent(true);
+        if (data.session) navigate({ to: "/calendar" });
+        else setSent(true);
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -51,29 +56,59 @@ function AuthPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
-        <p className="font-display text-3xl font-semibold tracking-tight text-primary">Studiobook</p>
-        <p className="mt-1 text-sm text-muted-foreground">Bookings for personal training studios.</p>
+        <p className="font-display text-3xl font-semibold tracking-tight text-primary">
+          Studiobook
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Bookings for personal training studios.
+        </p>
         <div className="mt-8 rounded-xl border bg-card p-6 shadow-sm">
           {sent ? (
             <div className="space-y-2">
               <h1 className="text-lg font-semibold">Check your email</h1>
-              <p className="text-sm text-muted-foreground">We sent a confirmation link to {email}. Open it to finish creating your account.</p>
+              <p className="text-sm text-muted-foreground">
+                We sent a confirmation link to {email}. Open it to finish creating your account.
+              </p>
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4">
-              <h1 className="text-lg font-semibold">{mode === "signin" ? "Sign in" : "Create your account"}</h1>
+              <h1 className="text-lg font-semibold">
+                {mode === "signin" ? "Sign in" : "Create your account"}
+              </h1>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input
+                  id="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" required minLength={6} autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input
+                  id="password"
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
               </div>
-              <Button type="submit" className="w-full" disabled={pending}>{mode === "signin" ? "Sign in" : "Sign up"}</Button>
-              <button type="button" className="w-full text-center text-sm text-muted-foreground hover:text-foreground"
-                onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>
-                {mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}
+              <Button type="submit" className="w-full" disabled={pending}>
+                {mode === "signin" ? "Sign in" : "Sign up"}
+              </Button>
+              <button
+                type="button"
+                className="w-full text-center text-sm text-muted-foreground hover:text-foreground"
+                onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+              >
+                {mode === "signin"
+                  ? "New here? Create an account"
+                  : "Already have an account? Sign in"}
               </button>
             </form>
           )}

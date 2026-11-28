@@ -5,10 +5,24 @@ const DAY_KEYS: DayKey[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 /** Milliseconds the zone is ahead of UTC at the given instant. */
 export function tzOffsetMs(at: Date, timeZone: string): number {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
   }).formatToParts(at);
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
-  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+  const asUtc = Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour"),
+    get("minute"),
+    get("second"),
+  );
   return asUtc - Math.floor(at.getTime() / 1000) * 1000;
 }
 
@@ -31,7 +45,12 @@ export function dayKeyOfDate(date: string): DayKey {
 
 /** Today's date (YYYY-MM-DD) in the zone. */
 export function todayIn(timeZone: string, now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
 }
 
 export function addDaysToDate(date: string, n: number): string {
@@ -46,7 +65,13 @@ export type Busy = { start: Date; end: Date };
  * in the future, and not overlapping any busy interval of the trainer.
  */
 export function computeSlots(opts: {
-  date: string; timeZone: string; hours: OpeningHours; durationMinutes: number; busy: Busy[]; now: Date; stepMinutes?: number;
+  date: string;
+  timeZone: string;
+  hours: OpeningHours;
+  durationMinutes: number;
+  busy: Busy[];
+  now: Date;
+  stepMinutes?: number;
 }): string[] {
   const h = opts.hours[dayKeyOfDate(opts.date)];
   if (!h.open) return [];

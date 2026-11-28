@@ -39,7 +39,11 @@ export function toTimeInput(d: Date): string {
   return `${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 export function sameDay(a: Date, b: Date) {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
 }
 
 export async function requireUserId(): Promise<string> {
@@ -56,10 +60,18 @@ export const studioQuery = queryOptions({
   queryKey: ["studio"],
   queryFn: async (): Promise<StudioCtx | null> => {
     const uid = await requireUserId();
-    const { data: m, error } = await supabase.from("studio_members").select("role, studio_id").eq("user_id", uid).maybeSingle();
+    const { data: m, error } = await supabase
+      .from("studio_members")
+      .select("role, studio_id")
+      .eq("user_id", uid)
+      .maybeSingle();
     if (error) throw error;
     if (!m) return null;
-    const { data: studio, error: e2 } = await supabase.from("studios").select("*").eq("id", m.studio_id).single();
+    const { data: studio, error: e2 } = await supabase
+      .from("studios")
+      .select("*")
+      .eq("id", m.studio_id)
+      .single();
     if (e2) throw e2;
     return { studio, role: m.role as Role, userId: uid };
   },
@@ -69,7 +81,11 @@ export const membersQuery = (studioId: string) =>
   queryOptions({
     queryKey: ["members", studioId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("studio_members").select("*").eq("studio_id", studioId).order("created_at");
+      const { data, error } = await supabase
+        .from("studio_members")
+        .select("*")
+        .eq("studio_id", studioId)
+        .order("created_at");
       if (error) throw error;
       return data;
     },
@@ -83,7 +99,11 @@ export const servicesQuery = (studioId: string) =>
   queryOptions({
     queryKey: ["services", studioId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("services").select("*").eq("studio_id", studioId).order("name");
+      const { data, error } = await supabase
+        .from("services")
+        .select("*")
+        .eq("studio_id", studioId)
+        .order("name");
       if (error) throw error;
       return data;
     },
@@ -93,7 +113,11 @@ export const clientsQuery = (studioId: string) =>
   queryOptions({
     queryKey: ["clients", studioId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("clients").select("*").eq("studio_id", studioId).order("name");
+      const { data, error } = await supabase
+        .from("clients")
+        .select("*")
+        .eq("studio_id", studioId)
+        .order("name");
       if (error) throw error;
       return data;
     },
