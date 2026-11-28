@@ -25,16 +25,16 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Seed | `bun run db:seed` (`scripts/seed/`): 2 estúdios × (dono + trainer) com login, IDs fixos em `scripts/seed/data.ts`; só roda depois de `supabase db reset` (M1b, [#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)) |
 | App local | `bun run dev` em <http://localhost:8080>, contra a stack local pelo `.env.local`; passos no README, "Run locally" |
 | Milestone "MVP" | Prazo 2026-12-09; issues [#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21) (M2, mãe de #22–#24) a [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) (M5a), divididas na missão de plano ([#20](https://github.com/brunoccalmeida/supabase-app-hardening/issues/20)) |
-| Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado: matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes) e falhas conhecidas KI-1 (F-1) e KI-2 (F-2) (M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)). Fora do CI até a M4; convenções em `.claude/rules/isolation-tests.md` |
-| M3 | Issue-mãe [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25): M3a [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39) feita; M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40) (F-5 a F-8 pelas server functions) aberta. F-3, F-4 e F-9 sem teste local (configuração do projeto hospedado) |
+| Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado e a porta 8080 livre (o `globalSetup` sobe o servidor de dev do app): matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes, M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)); falhas conhecidas KI-1 (F-1), KI-2 (F-2), e pelas server functions KI-3 (F-5), KI-4 (F-6), KI-5 (F-7), KI-6 (F-8) (M3c, [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40)). Fora do CI até a M4; convenções em `.claude/rules/isolation-tests.md` |
+| M3 | Issue-mãe [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25): M3a [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39) e M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40) feitas; fechar a #25 à mão depois do merge da M3c. F-3, F-4 e F-9 sem teste local (configuração do projeto hospedado) |
 | Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. **M3c, testes das server functions** ([#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40)), a P0 de menor número aberta (fecha a
-   [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25) à mão depois dela). Decide como a suíte sobe o `bun run dev`: `globalSetup` do
-   Vitest ou `webServer` do Playwright, com motivo. O helper HTTP está no relatório, "Calling a
-   server function directly"; o F-8 roda em cerca de um minuto no stack local.
+1. **M4, portões de RLS no CI** ([#26](https://github.com/brunoccalmeida/supabase-app-hardening/issues/26)), a P0 de menor número aberta depois de fechar a
+   [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25). O CI precisa da porta 8080 livre e das variáveis do `.env.local` (o `globalSetup`
+   as lê pelo `loadEnv`, e o shell vence); o KI-5 (F-7) depende de ganhar a corrida, e uma
+   passagem inesperada é rodada de novo antes de ser lida como correção.
 2. Pendente da M2a: conferir as regras `security-` da skill oficial
    `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
@@ -78,6 +78,10 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   em `/_serverFn/<id>`, com `id` = base64url de `{"file":"/src/lib/<arquivo>?tss-serverfn-split","export":"<nome>_createServerFn_handler"}`,
   corpo `toJSONAsync({ data })` do `seroval`, header `x-tsr-serverFn: true` e `Origin` do app
   (sem `Origin`, o CSRF responde 403). E-mails do stack local no Mailpit (`127.0.0.1:54324`).
+- **Servidor de dev recém-iniciado recusa o ID do `inviteTrainer`** até o navegador carregar o
+  `team.functions.ts` (M3c); o `globalSetup` carrega os módulos antes. Chamada direta a um
+  `bun run dev` novo precisa do mesmo passo.
+- **Python no Windows grava CRLF** em modo texto: use `newline=""` ou rode o Prettier depois.
 - **Seed só em banco recém-resetado:** rodar de novo sem reset falha ("already exists"); use
   `bun run smoke`, que reseta, semeia e confere.
 - **Volume do banco sobrevive ao `supabase stop`:** para provar um banco novo, `supabase stop
