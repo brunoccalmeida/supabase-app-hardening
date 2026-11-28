@@ -120,6 +120,15 @@ describe("guardBooking", () => {
     expect(await guardBooking("token")).toBe("Booking failed. Please try again.");
   });
 
+  it("counts a request without CF-Connecting-IP by its socket address", async () => {
+    vi.stubGlobal("fetch", answer(200, { success: true }));
+    request.header.mockReturnValue(undefined);
+    request.ip.mockReturnValue("192.0.2.9");
+
+    expect(await guardBooking("token")).toBeNull();
+    expect(rpc).toHaveBeenCalledWith("claim_booking_attempt", { p_client_ip: "192.0.2.9" });
+  });
+
   it("refuses a request with no client IP", async () => {
     vi.stubGlobal("fetch", answer(200, { success: true }));
     request.header.mockReturnValue(undefined);
