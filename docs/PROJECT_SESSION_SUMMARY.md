@@ -80,7 +80,8 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   as armadilhas); reforça o achado de tirar o `.env` do Git (#23).
 - Página pública acessa o banco pelo servidor: `client.server.ts` usa
   `SUPABASE_SERVICE_ROLE_KEY` (ignora a RLS) (#23).
-- Chaves JWT legadas `anon`/`service_role` ainda habilitadas ao lado das novas (#23).
+- Chaves JWT legadas `anon`/`service_role` e o JWT secret HS256: já desligados na geração,
+  antes da pausa ([GENERATION.md](GENERATION.md), linhas da linha do tempo ~00:19 e ~00:23) (#23).
 - Sem proteção contra agendamentos falsos (admitido pelo próprio Lovable) (#24).
 - O calendário mostrou um agendamento das 09:00Z às 06:00, no fuso do navegador (UTC−3):
   parece ignorar o `timezone` do estúdio (visto na M1b, sem análise); vai para as limitações como bug funcional (#22).
