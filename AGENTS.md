@@ -14,7 +14,7 @@ Invariantes (valem em todo PR):
 2. **O histórico até a tag `generated-baseline` é o app exatamente como saiu do gerador:** nunca alterar nem reescrever esse histórico, nem mover a tag.
 3. **Linguagem honesta:** "security review of the Supabase configuration (RLS, auth, keys)", nunca "penetration test"; o que a revisão não cobre fica escrito.
 4. **Estado do banco, não status HTTP:** update/delete barrado por RLS pode responder 200 com 0 linhas; todo teste de isolamento confere o que ficou no banco.
-5. **Falha conhecida afirma o comportamento correto:** `test.fail()` + `knownIssue('KI-x')` (pgTAP: `todo_start`/`todo_end`), nunca um teste que afirma o defeito.
+5. **Falha conhecida afirma o comportamento correto:** `knownIssue('KI-x', …)`, que usa o `test.fails` estrito do Vitest (pgTAP: `todo_start`/`todo_end`), nunca um teste que afirma o defeito.
 6. **Nenhuma menção a empregador, nomes reais de empresas ou domínio financeiro**, nem nos dados fictícios.
 
 ## Testes e portões

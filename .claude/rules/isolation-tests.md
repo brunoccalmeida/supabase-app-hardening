@@ -1,0 +1,17 @@
+---
+paths:
+  - "tests/isolation/**"
+---
+
+<!-- LTeX: language=pt-BR -->
+
+# Testes de isolamento
+
+Convenções da suíte `tests/isolation/` (Vitest, projeto `isolation`, `bun run test:isolation`); o porquê está no "Registro de decisões" do plano (M3a).
+
+- Ataque só com `anonClient()` ou `signedIn(user)` de `clients.ts`: publishable key e sessão de um usuário do seed. O `observer` (secret key) só arranja fixtures e lê o estado do banco; nunca é o atacante.
+- Toda escrita é julgada pelo que o `observer` lê depois (`rowsIn`), nunca pelo status ou pelo retorno do atacante. Update e delete conferem antes que a linha existe, para um teste não passar porque a linha já tinha sumido.
+- Delete mira linha que só a RLS protege: fixture criada pelo `observer`, não linha do seed que uma FK `RESTRICT`, um `UNIQUE` ou uma cascata já protege. O delete do estúdio vai por último no arquivo.
+- IDs fixos para o que o teste insere, e limpeza pelo `observer` antes e depois (`beforeEach`/`afterEach` ou `beforeAll`/`afterAll`): a suíte roda duas vezes seguidas sem reset, e uma linha deixada por uma execução interrompida não faz um `knownIssue` falhar com o defeito já corrigido.
+- Defeito aberto: `knownIssue("KI-x", …)` de `known-issue.ts`, com a entrada em `docs/KNOWN_ISSUES.md`. Antes de marcar, rodar como `test` comum e ver a falha pelo motivo do defeito. Setup (login, fixtures) fica em hook, porque falha de hook reprova o arquivo em vez de virar `expected fail`.
+- Teste que passa desde o início é visto falhando numa sonda local (por exemplo, RLS desligada) num banco recém-semeado, e o banco volta com `bun run smoke`.

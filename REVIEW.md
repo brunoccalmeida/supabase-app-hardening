@@ -10,7 +10,7 @@ Verificações específicas deste repositório para o `mission:reviewer`, somada
 - **Linha de base intacta:** nada reescreve o histórico até a tag `generated-baseline` nem move a tag; o relatório cita código do gerador pela tag ou por SHA anterior a ela, não pela `main`, que já foi reformatada (invariante 2).
 - **Linguagem honesta:** texto publicado diz "security review of the Supabase configuration", nunca "penetration test" ou "pentest", e o que a revisão não cobre fica escrito (invariante 3).
 - **Estado do banco:** todo teste de isolamento confere as linhas que ficaram no banco depois do update/delete, não só o status HTTP (invariante 4).
-- **Falha conhecida afirma o correto:** defeito aberto é `test.fail()` + `knownIssue('KI-x')` (pgTAP: `todo_start`/`todo_end`), e o KI existe em `docs/KNOWN_ISSUES.md`; nunca uma asserção que espera o defeito (invariante 5).
+- **Falha conhecida afirma o correto:** defeito aberto é `knownIssue('KI-x', …)` de `tests/isolation/known-issue.ts`, sobre o `test.fails` estrito do Vitest (pgTAP: `todo_start`/`todo_end`), e o KI existe em `docs/KNOWN_ISSUES.md`; nunca uma asserção que espera o defeito (invariante 5).
 - **Nenhum atalho no banco:** nenhum teste ou migration desliga a RLS, dá `GRANT` a mais ou usa a `service_role` para um teste de isolamento passar.
 - **Segredo fora do `.env`:** a `service_role`/secret key e senhas do banco só em `.env.local` ou secrets do GitHub; configuração de teste vem de variável de ambiente validada na inicialização.
 - **Dados fictícios limpos:** nenhum empregador, nome real de empresa ou domínio financeiro, nem em seeds e fixtures (invariante 6).
