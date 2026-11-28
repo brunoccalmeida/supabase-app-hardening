@@ -1,0 +1,292 @@
+<!-- LTeX: language=pt-BR -->
+
+# Plano inicial: supabase-app-hardening
+
+> Plano oficial do projeto. Substitui o starter (gerado no claude.ai, hoje obsoleto em
+> `docs/historico/project_scope.txt`), incorporando as avaliações de 2026-11-24 e 2026-11-25.
+> Mudanças de rumo entram em "Registro de decisões".
+>
+> **Prazo do MVP: 2026-12-09** (2 semanas a partir de 2026-11-25). Ver "Marco citável" e
+> "Regra de corte" em Missões.
+
+## Objetivo
+
+Repositório de portfólio que simula um serviço real de cliente: revisar a configuração de
+segurança de um app gerado por IA (Lovable + Supabase) antes do lançamento, achar falhas de
+segurança e de isolamento de dados entre empresas, documentar com evidência, travar com testes
+e CI, e corrigir.
+
+**Enquadramento (2026-11-25):** a vitrine (título do README, *At a Glance*) apresenta o projeto
+como **pre-launch review of an AI-built app**, com o Supabase como o caso estudado. A demanda
+por "revisar código escrito por IA" é maior que a de auditoria Supabase pura. O escopo real
+continua sendo a configuração do Supabase (RLS, auth, chaves), e o README declara isso
+explicitamente ("What this review does not cover", já na M5a) para não prometer mais do que entrega.
+
+**Meta de negócio:** conseguir o primeiro contrato no Upwork. O repositório precisa convencer
+um cliente que olha por ~2 minutos: **problema → prova → correção**.
+
+Vagas-alvo (exemplos reais vistos em 2026-11): "2-hour security review of a Supabase app"
+(Lovable, várias empresas no mesmo banco separadas por RLS), "Supabase security review: row-level
+security, auth and functions", "Supabase / PostgreSQL RLS Security Expert — Independent Code Review".
+
+## Cliente simulado
+
+- SaaS multiempresa de agendamento para pequenos negócios de serviço (estúdios de personal
+  trainer ou salões). Várias empresas no mesmo banco, separadas por RLS.
+- Sem pagamento, cobrança ou nada financeiro, nem nos dados fictícios.
+- Os prompts de "dono de negócio" pedem funcionalidades realistas que costumam quebrar RLS,
+  **sem pedir segurança**:
+  - página pública de agendamento (cliente final agenda sem login: anon insere, mas não lê
+    agendamentos alheios);
+  - convite de funcionário;
+  - papéis dono × funcionário (funcionário vê só a própria agenda).
+- **Nunca plantar falhas.** Se o app vier com poucos achados, o relatório diz isso com honestidade.
+
+### Geração do app
+
+- **Opção A (preferida):** Lovable, sincronizado com o GitHub.
+- **Opção B:** agente de código, um único prompt de dono de negócio, sem revisão.
+- **Regra:** todo commit até a tag `generated-baseline` é o app exatamente como saiu do
+  gerador. Prompts, data e versão vão em `docs/GENERATION.md` (depois da tag). Os
+  arquivos de planejamento entraram depois da tag, na M0b (2026-11-28).
+
+## Conferências pendentes (antes/durante a Missão 0)
+
+Cada item vira uma linha em `docs/GENERATION.md` com a evidência (print, link, versão).
+
+- [x] Lovable Free sincroniza com o GitHub: sim, botão "Sync my code" visível no plano Free
+      (2026-11-24). Confirmar na prática ao conectar.
+- [x] Backend: **projeto Supabase próprio** (decidido 2026-11-24). Migrations ficam em
+      `supabase/migrations` nos dois backends (<https://docs.lovable.dev/integrations/git-sync-overview>).
+      O Lovable **não executa** migrations que chegam pelo Git: correções são aplicadas por nós
+      com o Supabase CLI. Lovable Cloud vem ligado por padrão e não converte automaticamente:
+      **conectar o Supabase antes do 1º prompt.**
+- [x] Scan próprio do Lovable: existe, com "automatic checks" e "advanced checks" (os nomes
+      "Quick/Deep" não aparecem na doc em 2026-11-27). Rodar é grátis; o fix pela visão Security
+      tem 10 grátis/dia e depois gasta créditos. Não está documentado se o Free roda os advanced
+      (<https://docs.lovable.dev/features/security>). **Decidido (2026-11-25): é a linha de
+      base.** Rodar os dois logo após a geração e registrar data, versão e print no
+      `GENERATION.md`. **Não aplicar nenhuma correção sugerida pelo scanner** antes da tag
+      `generated-baseline`. O scanner só sugere, exceto o auto-fix opcional (ver abaixo).
+- [x] Prompts de "dono de negócio" escritos e revisados **antes** de gastar créditos
+      (página pública, convite, papéis; sem pedir segurança). Revisados pelo usuário e por
+      agente independente e enviados em 2026-11-27 (`docs/GENERATION.md`).
+- [x] Ordem de conexão (2026-11-27): o Supabase próprio é escolhido no seletor "Databases" da
+      caixa de prompt, **antes do 1º prompt**, porque a troca de backend não é automática
+      (<https://docs.lovable.dev/integrations/supabase>). Para o GitHub a ordem deixou de ser
+      crítica com a tag `generated-baseline`; a doc não diz se um projeto vazio pode ser conectado.
+- [x] Commits do sync (2026-11-27): autor `lovable-dev[bot]`, coautorados por quem disparou
+      (<https://docs.lovable.dev/integrations/github>). Não está documentado se é um commit por
+      prompt, por isso a invariante virou a tag `generated-baseline` (Registro de decisões).
+      Observado (2026-11-28): 9 commits, de 3 autores do gerador: `gpt-engineer-app[bot]` (os
+      commits dos prompts), `lovable-dev[bot]` (README ao conectar) e `Lovable
+      <noreply@lovable.dev>` (template); vários commits por prompt.
+- [x] Congelar (2026-11-27): desconectar o GitHub logo após a tag. O sync para, o repo continua
+      com o histórico, e reconectar criaria **outro** repo. Com a `main` protegida, o Lovable
+      enviaria para a branch `lovable-sync`, sem conflito com o ruleset
+      (<https://docs.lovable.dev/integrations/github>).
+- [x] Visibilidade e limites (2026-11-27): o repo nasce **privado** em todo plano, e renomear
+      mantém o sync. O Supabase Free permite 2 projetos ativos (pausados não contam) e pausa
+      após 7 dias sem atividade, com restauração pelo painel (<https://supabase.com/pricing>).
+      Branching não está no Free, então o CI usa Supabase local.
+- [x] Auto-fix do Lovable **desligado** antes do 1º prompt (workspace em "Projeto
+      selecionado"; no projeto, conferido desligado após o prompt 1) (a doc não diz o estado padrão;
+      <https://docs.lovable.dev/features/security>). Não pedir "revisão de segurança" no chat
+      do Lovable: gasta créditos e pode alterar o código.
+- [x] Nome do repositório (2026-11-28): o Lovable criou `studio-session-manager`, renomeado
+      para `supabase-app-hardening` antes de qualquer referência ao nome (o GitHub redireciona
+      Git e web, não redireciona sites do Pages nem actions;
+      <https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository>).
+      Arquivos desta pasta trazidos com `git init` + `remote add` + `fetch` + `checkout`.
+- [x] Créditos do Lovable Free: 5/dia, máx. 30/mês. A geração usou 14,80 créditos num dia.
+- [ ] Supabase CLI: versão atual estável a fixar no CI. Em 2026-11-25 a mais recente é a
+      **v3.4.0** (2026-11-24; <https://github.com/supabase/cli/releases/tag/v3.4.0>), em que
+      `supabase init` gera `config.jsonc` em vez de `config.toml`. Conferir o que o Lovable
+      gera e qual dos dois a versão fixada usa.
+- [ ] `supabase db advisors`: flags na versão fixada (`--help`), níveis aceitos por `--fail-on`
+      (`warn` × `warning`) e saída 0 sem a flag. Provar com sonda RED.
+
+**Bloqueiam a geração** (resolver antes do 1º prompt): revisão dos prompts e auto-fix
+desligado. As demais podem esperar a missão que as usa.
+
+### Roteiro da geração (executado em 2026-11-27/28; conta e créditos do usuário)
+
+1. Supabase: confirmar que há vaga para um projeto ativo (máx. 2) e criar o projeto do app.
+2. Lovable: vincular a organização Supabase ao workspace; conferir que o auto-fix está
+   desligado (print).
+3. Novo projeto: escolher o Supabase próprio no seletor "Databases" e enviar o prompt 1 do
+   `docs/GENERATION.md`, palavra por palavra.
+4. Conectar o GitHub (repo privado; renomear para `supabase-app-hardening` se vier outro nome).
+   Só é possível depois do prompt 1, que cria o projeto do Lovable.
+5. Prompts 2 e 3. Aprovar as migrations que o Lovable pedir e anotar cada uma. Pergunta de
+   esclarecimento do Lovable: anotar pergunta e resposta.
+6. Rodar os automatic checks e os advanced checks, registrar data, achados e print, **sem
+   aplicar nenhum fix**.
+7. Desconectar o GitHub (e o Supabase) no Lovable e revogar os acessos dele; **depois**, no
+   clone, `git tag -a generated-baseline` no último commit do bot e push da tag. Nessa ordem
+   nenhum sync pode chegar depois da tag.
+8. Trazer os arquivos desta pasta para o clone (`git init` + `remote add` + `fetch` +
+   `checkout`) e seguir a Parte B da M0 numa branch.
+
+Adiadas para a Missão 3b (P1), junto com o pgTAP:
+
+- [ ] basejump test helpers: nome do pacote no dbdev (`basejump-supabase_test_helpers` ×
+      `basejump@supabase_test_helpers`) e versão (doc do Supabase mostra 0.0.6). Ativar só nos testes.
+- [ ] pgTAP: confirmar `todo_start()` / `todo_end()` e como o `pg_prove` reporta TODO que passa.
+
+## Ferramentas
+
+- Supabase CLI (`supabase start`; `supabase test db` só a partir da M3b), versão fixada no CI.
+- pgTAP + basejump test helpers (P1, Missão 3b).
+- supabase-js nos testes TypeScript, rodando com o **test runner do Playwright** (mesmo
+  ferramental do repo anterior; `test.fail` disponível), atacando pela API com a chave anon.
+  Update/delete bloqueado por RLS pode responder 200 com 0 linhas: **sempre conferir o estado
+  do banco, nunca só o status HTTP.**
+- `supabase db advisors --type security --fail-on <nível>`.
+- Playwright E2E (P1), gitleaks, zizmor (P1).
+- Harness do agente (já instalado em 2026-11-25): `AGENTS.md` + `CLAUDE.md` no formato do
+  `doc-intake-pipeline`, plugin `mission` de `brunoccalmeida/automation-template` (skills
+  `close-mission`/`ship-pr`, agentes `researcher`/`reviewer`), skills `supabase-docs` e
+  `github-docs`. Na M0: tabela de contratos, `REVIEW.md`, `playwright-docs`/`pnpm-docs`
+  conforme a stack gerada.
+- Reaproveitar de `brunoccalmeida/playwright-nextjs-e2e-ci` só o código: `ci.yml`
+  (actions por SHA, audit, secret-scan, ci-passed), `dependabot.yml`, env com zod,
+  KNOWN_ISSUES + `knownIssue()`.
+
+### Falha conhecida (KI) em cada camada
+
+| Camada | Mecanismo | Quando o bug é corrigido |
+|---|---|---|
+| TypeScript (supabase-js) | `test.fail()` + `knownIssue('KI-x')` | o teste passa → Playwright acusa → remover o `test.fail` no PR da correção |
+| pgTAP (P1, M3b) | `todo_start('KI-x')` … `todo_end()` | aparece "TODO passed" → remover o bloco TODO no PR da correção |
+
+## Missões
+
+### MVP (P0): o mínimo para citar o projeto em proposta
+
+**Prazo: 2026-12-09.** Protege o tempo das propostas das linhas B e C.
+
+**Marco citável** (o repo já pode ir em proposta): M0 + M1 + M2 + 2–3 testes TS da M3 que
+falham no app original. Isso já mostra **problema → prova**. M4 e M5a completam o
+**→ correção**, mas não travam o uso do repo em propostas.
+
+**Regra de corte:** se em 2026-12-09 o MVP não estiver completo, o que faltar de M4/M5a vira P1
+e o repo segue sendo citado a partir do marco citável. O prazo não é esticado.
+
+0. **Fundação enxuta.** Gerar o app, tag `generated-baseline` (app intacto), `docs/GENERATION.md`, copiar regras e
+   o CI do repo anterior (audit, secret-scan, ci-passed), `pnpm check`, ruleset exigindo
+   `ci-passed`. Dividida em 2026-11-28: **M0b** proveniência (issue #1) e **M0c** portões
+   (issue #2).
+1. **Ambiente local.** `supabase init/start`, migrations vindas do app, seed determinístico:
+   2 empresas × 2 usuários (dono e funcionário) criados pela Auth local, agendamentos em cada
+   empresa. README "rodar localmente em ~10 min".
+   **Lembrar o usuário no início da M1**, antes do `supabase link`: redefinir a senha do banco
+   do projeto `supabase-app-hardening` (Settings → Database) e guardá-la no gerenciador de
+   senhas. A senha da criação foi gerada pelo formulário e não foi copiada por ninguém.
+2. **Auditoria (coração do MVP).** Inventário de tabelas expostas, RLS por tabela e por
+   operação, funções security definer, Edge Functions, buckets, chaves no front, Security
+   Advisor local, proteções que só escondem botão no front. Saída: `docs/AUDIT_REPORT.md` (EN),
+   com severidade, reprodução, evidência, impacto e correção recomendada. Sem corrigir ainda.
+3. **Testes de isolamento (supabase-js).** Ataques pela API com a chave anon e com usuários
+   reais do seed: para cada tabela e operação, o que um usuário da empresa A pode e não pode
+   na B; anon não lê nada privado. Cada achado da Missão 2 vira teste KI (tabela acima).
+   Depende do seed da M1 com login real: sem pgTAP, todo teste passa pela Auth.
+4. **Portões de RLS no CI.** GitHub Actions com Supabase local: start → migrations → seed →
+   testes TS → advisors com `--fail-on`. RED: desligar a RLS de uma tabela numa branch de
+   sonda e ver 2 portões falharem (TS, advisor).
+5a. **Primeiro antes/depois.** Corrigir os 1–2 achados mais graves (um PR cada), tabela
+   Before/After e README mínimo em EN com *At a Glance* (enquadramento "pre-launch review of
+   an AI-built app"), comparação com o scan do Lovable e uma seção curta
+   "What this review does not cover".
+
+### P1
+
+3b. **pgTAP.** Mesma matriz de isolamento da M3 testada dentro do banco (pgTAP + basejump),
+   KI via `todo_start`/`todo_end`, `supabase test db` como 3º portão no CI (RED volta a ser
+   3 portões). Camada que o Supabase recomenda para testar RLS; aqui é refinamento, não
+   requisito para o cliente decidir.
+5b. Demais correções, um PR por achado, em ordem de severidade.
+6. E2E das jornadas críticas (cadastro/login, criar/cancelar agendamento, convite de
+   funcionário, isolamento por URL direta), projeto mobile, axe.
+7. Vitrine completa: README EN + pt-BR, "How this maps to a client brief",
+   "What this review does not cover" expandido (a versão curta entra na M5a).
+7b. Ferramental extra: zizmor/workflow-audit, sondas RED para cada portão da Missão 0.
+
+### P2
+
+8. Camada de IA: revisão com agente (MCP do Supabase, `get_advisors`) comparada à manual.
+
+## Regras
+
+- Linguagem honesta: "security review of the Supabase configuration (RLS, auth, keys)",
+  nunca "penetration test".
+- Uma missão por chat, um PR aberto por vez, fechar com `/mission:close-mission`
+  (regras completas em [AGENTS.md](../AGENTS.md)).
+- Não mexer em outros repositórios em paralelo, exceto Dependabot.
+- Nenhuma menção a empregador, nomes reais de empresas ou domínios financeiros.
+- Toda versão de ferramenta e flag é conferida na doc oficial da versão usada, nunca de memória.
+
+## Registro de decisões
+
+- **2026-11-24:** o starter do claude.ai foi avaliado. Decidido: M0 enxuta (zizmor e sondas de
+  cada portão viram P1); correção dos achados críticos + README mínimo entram no MVP (M5a);
+  KI no pgTAP via TODO, no TypeScript via `test.fail` do Playwright; prompts incluem página
+  pública, convite e papéis; nunca plantar falhas.
+- **2026-11-24:** backend em projeto Supabase próprio (acesso total ao painel, `supabase link`
+  e advisors no banco real; é o cenário das vagas). Repo se chama `supabase-app-hardening`.
+- **2026-11-25:** revisão com a IA gerente de carreira. Decidido:
+  - pgTAP e basejump saem do MVP e viram a M3b (P1). O MVP prova o isolamento só com
+    supabase-js no runner do Playwright (ponta a ponta, ferramenta já dominada) + advisor no
+    CI; o RED da M4 passa a 2 portões. Motivo: o MVP acumulava tecnologias novas demais
+    para um portfólio que precisa sair rápido.
+  - Prazo do MVP: 2026-12-09, com marco citável (M0–M2 + 2–3 testes TS) e regra de corte
+    (o que faltar vira P1; o prazo não é esticado). Motivo: proteger as linhas B e C, que
+    vêm primeiro no plano de carreira.
+  - Scan do Lovable (Quick e Deep) é a linha de base, registrada no `GENERATION.md`, sem
+    aplicar nenhuma correção do scanner antes do 1º commit. Motivo: a comparação "revisão ×
+    scanner nativo" é conteúdo honesto mesmo se o app vier com poucos achados.
+  - Enquadramento da vitrine: "pre-launch review of an AI-built app", Supabase como caso
+    estudado, com "What this review does not cover" curto já na M5a para evitar overclaim.
+  - `project_scope.txt` movido para `docs/historico/` como obsoleto.
+- **2026-11-25:** harness instalado antes da geração do app. A fonte deixa de ser o
+  `playwright-nextjs-e2e-ci` (cópia à mão) e passa a ser o plugin `mission` + o formato
+  `AGENTS.md` do `doc-intake-pipeline`, o mais recente. Contratos `check`/`test` e
+  `REVIEW.md` ficam para a M0, porque dependem da stack gerada. Os arquivos do harness ficam
+  fora do 1º commit (app intacto). Skill nova `supabase-docs`, porque o site do Supabase só
+  mostra a versão mais recente.
+- **2026-11-27:** pesquisa das conferências que bloqueavam a geração (fontes nos itens da
+  seção "Conferências pendentes"). Decidido:
+  - Invariante 2 redefinida: em vez de "o 1º commit é o app intacto", vale "todo commit do
+    `lovable-dev[bot]` até a tag `generated-baseline` é o app intacto", e o Lovable é
+    desconectado do GitHub logo depois da tag. Motivo: a doc do Lovable não garante um commit
+    único do sync; a tag funciona com qualquer número de commits, é verificável por quem lê o
+    repo e dispensa gastar créditos num teste descartável. Squash foi descartado porque troca o
+    autor e apaga a prova de que o código veio do bot.
+  - Cliente simulado: estúdio de personal trainer. Motivo: notas de cliente tendem a conter
+    informação sensível (lesões), o que dá impacto concreto a um vazamento entre empresas sem
+    tocar em domínio financeiro.
+  - Três prompts (núcleo → equipe e papéis → página pública), na ordem em que um dono de
+    negócio pediria. O custo no modo Build varia com a complexidade (exemplos da doc: 0,50 a
+    2,00 créditos; <https://docs.lovable.dev/introduction/plans-and-credits>), então a geração
+    pode levar 2 dias. Sem modo Plan (cobra 1 crédito só para planejar). Se os créditos
+    acabarem, continuar no dia seguinte, sem encurtar prompt.
+- **2026-11-27:** revisão independente dos prompts antes do envio (nada bloqueante; melhorias
+  aceitas e listadas em `docs/generation/notas.txt`). No Prompt 2, o trainer vê só os próprios
+  clientes (os que têm agendamento com ele), não todos os do estúdio. Motivo: notas de cliente
+  têm dado de saúde, que é dado sensível (LGPD art. 5º, II), e o princípio da necessidade
+  limita o tratamento ao mínimo necessário (LGPD art. 6º, III;
+  <https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm>); least privilege
+  (<https://csrc.nist.gov/glossary/term/least_privilege>). Custo aceito: cliente novo entra
+  pelo dono ou pela página pública.
+- **2026-11-28:** M0 Parte B dividida em M0b (proveniência: tag, layout do repo,
+  `GENERATION.md`) e M0c (CI, contratos, `REVIEW.md`, ruleset). Motivo: PRs atômicos e
+  contexto curto; a proveniência não depende do CI. Custo aceito: o PR da M0b é o único sem
+  `ci-passed`, porque o portão ainda não existe.
+  - Tag `generated-baseline` **anotada** (autor, data e mensagem), porque o git indica tags
+    anotadas para marcos publicados e leves para rótulos temporários
+    (<https://git-scm.com/docs/git-tag>).
+  - Invariante 2 vale para todos os autores do gerador, não só o `lovable-dev[bot]` (ver a
+    conferência "Commits do sync"): o critério é "até a tag", não o autor.
+  - O `AGENTS.md` do gerador foi substituído pelo deste projeto, e o original fica na tag. Motivo:
+    o bloco do Lovable proíbe editar `supabase/migrations/`, que é por onde vêm as correções, e
+    as "Project rules" dele são alegações do gerador a conferir na M2, não regras nossas.

@@ -1,0 +1,80 @@
+# OBSOLETO (2026-11-25): substituído por docs/PLANO_INICIAL.md. Não seguir este arquivo,
+# inclusive o "Primeiro pedido" e a numeração de missões. Mantido só como histórico.
+
+# Escopo: supabase-app-hardening
+
+## Objetivo
+Repositório de portfólio que simula um serviço de cliente: revisar um app gerado por IA
+(Lovable + Supabase) antes do lançamento, achar falhas de segurança e de isolamento
+de dados, documentar com evidência, deixar testes e CI para não regredir e depois corrigir.
+Serve para responder a vagas como "Supabase security review", "pre-launch QA of a
+Lovable/vibe-coded app" e "review an app built with AI tools".
+Plano completo: docs/PLANO_INICIAL.md. Leia também o repositório
+brunoccalmeida/playwright-nextjs-e2e-ci, de onde vem o ferramental.
+
+## Cliente simulado
+- SaaS multiempresa de agendamento para pequenos negócios de serviço (estúdios de
+  personal trainer ou salões). Várias empresas no mesmo banco, separadas por RLS.
+- Sem pagamento, cobrança ou nada financeiro no app, nem nos dados fictícios.
+- Opção A (preferida): gerar no Lovable com prompts de "dono de negócio", sem pedir
+  segurança, e sincronizar com o GitHub. Conferir no dia se o plano Free sincroniza;
+  se não, no máximo 1 mês pago (US$ 25) ou a opção B.
+- Opção B: gerar o app com um agente de código num único prompt de dono de negócio,
+  sem revisão.
+- Regra: o 1º commit é o app exatamente como saiu do gerador, com os prompts, a data
+  e a versão em docs/GENERATION.md. Daí em diante, cada achado vira issue + teste que
+  falha no app original (test.fail com KI) + PR de correção (só a partir da Missão 5).
+
+## Ferramentas
+- Supabase CLI (supabase start / supabase test db), versão fixada no CI.
+- pgTAP + basejump-supabase_test_helpers (conferir versão e instalação via dbdev).
+- supabase-js em testes TypeScript, atacando pela API com a chave anon.
+  Atenção: update/delete bloqueado por RLS pode responder 200 com 0 linhas;
+  sempre conferir o estado do banco, não o status HTTP.
+- supabase db advisors --type security com --fail-on (sem a flag, sai sempre 0).
+  As flags mudaram na CLI v3; conferir na doc oficial e provar com sonda (RED).
+- Playwright + TypeScript (E2E, só depois do MVP), gitleaks, zizmor.
+- Reaproveitar do playwright-nextjs-e2e-ci: CLAUDE.md, .claude/ (travas, reviewer,
+  ship-pr, close-mission), ci.yml (actions por SHA, audit, secret-scan,
+  workflow-audit, ci-passed), dependabot.yml, env com zod, KNOWN_ISSUES + knownIssue(),
+  PROJECT_SESSION_SUMMARY.md, plugin mission.
+
+## MVP (Missões 0–4): o mínimo para citar o projeto em proposta
+0. Fundação: gerar o app, commit intacto + GENERATION.md, copiar regras e ferramental,
+   pnpm check, ruleset exigindo ci-passed. RED: sonda provando que cada portão reprova.
+1. Ambiente local: supabase init/start, migrations que vieram do app, seed
+   determinístico com 2 empresas × 2 usuários (dono e funcionário) criados pela Auth
+   local, agendamentos em cada empresa. README "rodar localmente em ~10 min".
+2. Auditoria (coração do MVP): inventário de tabelas expostas, RLS por tabela e por
+   operação, funções security definer, Edge Functions, buckets, chaves no front;
+   Security Advisor local; o que só é "protegido" escondendo botão no front.
+   Saída: docs/AUDIT_REPORT.md (EN), com severidade, reprodução, evidência, impacto
+   e correção recomendada para cada achado. Sem corrigir ainda.
+3. Testes de isolamento: pgTAP (RLS ligada; para cada tabela e operação, o que um
+   usuário da empresa A pode e não pode na B; anon não lê nada privado) + os mesmos
+   ataques via supabase-js. Cada achado da Missão 2 vira teste que falha no app
+   original (test.fail + KI).
+4. CI: job no GitHub Actions com Supabase local: start → migrations → seed →
+   supabase test db → testes TS de RLS → advisors com --fail-on; mais secret-scan,
+   workflow-audit, audit e ci-passed. RED: desligar a RLS de uma tabela numa
+   branch de sonda e ver 3 portões falharem (pgTAP, TS, advisor).
+
+## Depois do MVP (P1/P2)
+5. Correções: um PR por achado, em ordem de severidade; tabela Before/After no README.
+6. E2E das jornadas críticas (cadastro/login, criar/cancelar agendamento, convite de
+   funcionário, isolamento por URL direta), projeto mobile, axe.
+7. Vitrine: README EN + pt-BR com At a Glance, "How this maps to a client brief" e
+   "What this review does not cover".
+8. Camada de IA: revisão com agente (MCP do Supabase, get_advisors) comparada à manual.
+
+## Regras
+- Linguagem honesta: "security review of the Supabase configuration (RLS, auth, keys)",
+  nunca "penetration test".
+- Uma missão por chat, um PR aberto por vez, fechar com /close-mission.
+- Não mexer em outros repositórios em paralelo, exceto Dependabot.
+- Nenhuma menção a empregador, nomes reais de empresas ou domínios financeiros.
+
+## Primeiro pedido
+Leia docs/PLANO_INICIAL.md e brunoccalmeida/playwright-nextjs-e2e-ci. Crie as issues
+das Missões 0–8 com labels de prioridade (0–4 = P0, 5–7 = P1, 8 = P2) e proponha
+começar pela Missão 0, dizendo antes o que precisa ser conferido sobre o Lovable.
