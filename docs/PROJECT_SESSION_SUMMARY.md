@@ -33,6 +33,9 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 2. No início da M2a, o dono decide se o projeto remoto pausado é restaurado só para leitura
    (Auth, SMTP, allowlist de redirect, schemas expostos, chaves legadas, SSL, Network
    Restrictions) ou se isso vai para as limitações; vale para a M2a, a M2b e a M2c.
+3. Na M2a, conferir as regras `security-` da skill oficial `supabase-postgres-best-practices`
+   (sem instalar) e, depois de 2–3 achados, decidir se cria a skill `audit-finding`
+   (critérios no plano, registro de decisões, entrada de 2026-11-28 sobre skills e agentes).
 
 ## Armadilhas e lembretes
 

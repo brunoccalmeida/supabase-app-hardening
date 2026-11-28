@@ -453,6 +453,41 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - A M2 só relata: tirar o `.env` do Git e trocar chaves são correções da M5a/M5b (a exceção
     do `CLAUDE.md` some no PR dessa correção), não "até a M2" como dizia a entrada de
     2026-11-27.
+- **2026-11-28:** avaliado se o projeto ganha com skills e agentes especializados além dos
+  que já tem (`supabase-docs`, `github-docs`, `researcher`, `reviewer`). Critério oficial:
+  só acrescentar complexidade quando ela melhora o resultado de forma demonstrável
+  (<https://www.anthropic.com/engineering/building-effective-agents>); cada recurso custa
+  contexto e ruído, e descrições sobrepostas fazem carregar a skill errada; skill quando o
+  mesmo procedimento se repete, subagent quando uma tarefa lateral inunda a conversa
+  (<https://code.claude.com/docs/en/features-overview>). Decidido:
+  - Nenhum subagent novo. Auditoria em agentes paralelos (banco, chaves, Auth) não: as
+    partes da M2 dependem do mesmo contexto, caso em que multiagente não serve e custa cerca
+    de 15× os tokens de um chat
+    (<https://www.anthropic.com/engineering/multi-agent-research-system>). Verificador de
+    achados por modelo não (julgamento): a prova de um achado é a query e o estado do banco
+    depois dela (invariante 4), mais forte que a opinião de outro modelo.
+  - Skill `audit-finding` (reproduzir no stack local, registrar comando, saída e estado do
+    banco, nota OWASP, modelo de achado) só na M2a, depois de 2–3 achados feitos à mão, e só
+    se o modelo do `AUDIT_REPORT.md` não bastar; antes, 3 cenários com e sem a skill
+    (<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>).
+  - Convenções dos testes de isolamento (M3) vão para uma regra em `.claude/rules/` com
+    `paths:`, não para skill: valem para uma área do código
+    (<https://code.claude.com/docs/en/memory>).
+  - A skill oficial `supabase-postgres-best-practices` (<https://github.com/supabase/agent-skills>)
+    entra como fonte de conferência citada na M2a, não instalada: a descrição dela se
+    sobrepõe à da `supabase-docs`, e o `npx skills` não mostrou como fixar versão.
+  - Supabase MCP fica na missão 8 (P2): o stack local expõe só um subconjunto das
+    ferramentas (não verificado se inclui `get_advisors`), e o risco principal é injeção de
+    prompt (<https://supabase.com/docs/guides/getting-started/mcp>).
+  - `/security-review` e os plugins `claude-security`/`security-guidance` leem código e diff,
+    não um serviço rodando (<https://code.claude.com/docs/en/security-guidance>); daí
+    (inferência) não veem RLS nem grants no banco. Servem, no máximo, de comparação na
+    missão 8. Trail of Bits (<https://github.com/trailofbits/skills>) e Semgrep
+    (<https://github.com/semgrep/skills>, beta): nenhuma skill de Supabase, Postgres ou RLS
+    na tabela dos READMEs (o conteúdo das skills não foi lido).
+  - Plugin de terceiros executa código com os privilégios do usuário
+    (<https://code.claude.com/docs/en/plugins/security>): cada instalação precisa de motivo
+    registrado aqui.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
