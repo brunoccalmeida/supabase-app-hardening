@@ -6,3 +6,12 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+
+# Markdown is prose wrapped by hand: Prettier reflows it and turns "5a."
+# items into paragraphs.
+*.md
+
+# Owned by the automation-template and updated by copier update; editing
+# them here turns the next update into a conflict.
+.copier-answers.yml
+.github/rulesets/
