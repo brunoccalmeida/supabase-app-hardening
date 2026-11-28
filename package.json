@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
-    "smoke": "supabase db reset"
+    "db:seed": "bun scripts/seed/index.ts",
+    "smoke": "supabase db reset && bun run db:seed && bun scripts/seed/verify.ts"
   },
   "overrides": {
     "rolldown": "1.2.1",
