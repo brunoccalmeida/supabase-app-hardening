@@ -45,12 +45,32 @@ function Team() {
         return;
       }
       toast.success(`Invitation sent to ${email}`);
-      qc.invalidateQueries({ queryKey: ["members", studio.id] });
+      qc.invalidateQueries({ queryKey: ["invitations", studio.id] });
       setOpen(false);
       setEmail("");
       setName("");
     },
     onError: () => toast.error("The invitation couldn't be sent. Please try again."),
+  });
+  const { data: invitations = [] } = useQuery({
+    queryKey: ["invitations", studio.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("studio_invitations")
+        .select("id, email, display_name")
+        .eq("studio_id", studio.id)
+        .order("created_at");
+      if (error) throw error;
+      return data;
+    },
+  });
+  const cancel = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("studio_invitations").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["invitations", studio.id] }),
+    onError: (e) => toast.error(e.message),
   });
   const remove = useMutation({
     mutationFn: async (id: string) => {
@@ -101,6 +121,29 @@ function Team() {
           </li>
         ))}
       </ul>
+      {invitations.length > 0 && (
+        <>
+          <h2 className="mb-3 mt-8 text-lg font-semibold">Pending invitations</h2>
+          <ul className="divide-y rounded-lg border bg-card">
+            {invitations.map((i) => (
+              <li key={i.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{memberLabel(i)}</p>
+                  <p className="truncate text-sm text-muted-foreground">{i.email}</p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Cancel the invitation to ${i.email}`}
+                  onClick={() => cancel.mutate(i.id)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <form
@@ -114,7 +157,8 @@ function Team() {
               <DialogTitle>Invite a trainer</DialogTitle>
             </DialogHeader>
             <p className="text-sm text-muted-foreground">
-              They'll get an email with a link to create their password and join your studio.
+              They'll get an email to create their password. They join your studio once they accept
+              the invitation.
             </p>
             <div className="space-y-2">
               <Label htmlFor="t-name">Name</Label>

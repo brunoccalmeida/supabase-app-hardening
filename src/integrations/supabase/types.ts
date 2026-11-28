@@ -148,6 +148,38 @@ export type Database = {
           },
         ];
       };
+      studio_invitations: {
+        Row: {
+          created_at: string;
+          display_name: string;
+          email: string;
+          id: string;
+          studio_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          display_name?: string;
+          email: string;
+          id?: string;
+          studio_id: string;
+        };
+        Update: {
+          created_at?: string;
+          display_name?: string;
+          email?: string;
+          id?: string;
+          studio_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "studio_invitations_studio_id_fkey";
+            columns: ["studio_id"];
+            isOneToOne: false;
+            referencedRelation: "studios";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       studio_members: {
         Row: {
           created_at: string;
@@ -230,6 +262,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_studio_invitation: {
+        Args: { p_email: string; p_invitation_id: string; p_user_id: string };
+        Returns: undefined;
+      };
       claim_booking_attempt: { Args: { p_client_ip: unknown }; Returns: boolean };
       is_studio_member: { Args: { _studio_id: string }; Returns: boolean };
       is_studio_owner: { Args: { _studio_id: string }; Returns: boolean };

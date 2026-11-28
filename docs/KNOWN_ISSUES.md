@@ -26,15 +26,6 @@ Entries are numbered in the order they were found and never renumbered. A fixed 
 - **Impact:** none today, since they only answer about the caller; any later change to them runs with elevated privileges for every signed-in user.
 - **Test:** [`tests/isolation/f2-definer-helpers.test.ts`](../tests/isolation/f2-definer-helpers.test.ts), one test per function.
 
-## KI-3: an invite binds any e-mail address to the inviter's studio
-
-- **Where:** server function `inviteTrainer`, `src/lib/team.functions.ts` ([F-5](AUDIT_REPORT.md#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio)).
-- **Expected:** an invited address is not a member of the inviter's studio until the person who owns it accepts, as the invite form presents it ("invite") and as the report's fix direction asks.
-- **Actual:** owner A's `inviteTrainer` call for a new address answers `{"ok":true}`, and the database holds a `studio_members` row binding that address to studio A as `trainer`, before anyone opens the e-mail.
-- **Impact:** the address is locked into the inviter's studio; its owner cannot leave, create a studio, or be invited by another one.
-- **Depends on our local Auth settings:** the local stack delivers the invite to Mailpit for any address; on the hosted project the built-in e-mail service refuses addresses outside the project's team, so the invite fails there until custom SMTP is configured ([O-5](AUDIT_REPORT.md#observations)).
-- **Test:** [`tests/isolation/f5-invite-binds-any-email.test.ts`](../tests/isolation/f5-invite-binds-any-email.test.ts).
-
 ## KI-4: a public booking is filed under an existing client by e-mail alone
 
 - **Where:** server function `createBooking`, `src/lib/booking.functions.ts` ([F-6](AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone)).
