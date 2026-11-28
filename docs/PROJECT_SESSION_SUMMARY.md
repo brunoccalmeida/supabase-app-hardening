@@ -34,14 +34,20 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Próxima missão
 
-1. **M5a-2, correção do F-5** ([#45](https://github.com/brunoccalmeida/supabase-app-hardening/issues/45)), P0: convite pendente
-   que o convidado aceita; o KI-3 vira teste comum. Antes do SMTP próprio (O-5).
-2. Depois, M5a-3 ([#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46)): README mínimo e troca do nome.
-3. Pendente da M2a: conferir as regras `security-` da skill oficial
+1. **M5a-0, correção do F-7** ([#47](https://github.com/brunoccalmeida/supabase-app-hardening/issues/47)), P0, bloqueia a
+   [#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44): constraint de exclusão contra horários
+   sobrepostos; o KI-5 vira teste determinístico. Branch nova a partir da `main`.
+2. Depois do merge da #47: retomar a branch local `fix/f8-booking-limits` (M5a-1, [#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44)),
+   rebase sobre a `main`, rodar os portões e abrir o PR (reviewer já rodou; achados corrigidos no último commit).
+3. M5a-2 ([#45](https://github.com/brunoccalmeida/supabase-app-hardening/issues/45), F-5) e M5a-3 ([#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46), README e nome).
+4. Pendente da M2a: conferir as regras `security-` da skill oficial
    `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
 
 ## Armadilhas e lembretes
 
+- **KI-5 (F-7) instável com a correção do F-8:** com o Turnstile e o limite antes da leitura dos
+  horários, a corrida foi perdida em 2 de 10 rodadas (10 paralelos) e 7 de 22 (30 paralelos);
+  causa exata não confirmada (siteverify varia só 35–70 ms; o `delete` não bloqueou). Por isso a #47 vem antes.
 - **Chave de teste do Turnstile aceita qualquer token** (observado com `curl`: `forged.token` deu
   `success: true`); o pesquisador tinha relatado o contrário, por um resumo da página. Recusa de
   token só se prova com o `fetch` simulado.
