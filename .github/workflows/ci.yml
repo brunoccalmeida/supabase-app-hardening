@@ -68,9 +68,3 @@ jobs:
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
           jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
-
-  probe-orphan:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - run: echo orphan
