@@ -5,7 +5,7 @@ import { freeSlots, loadPublicPage } from "./booking.server";
 const slug = z.string().trim().min(1).max(64);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
-// PostgreSQL SQLSTATE exclusion_violation, which PostgREST passes through as the error code.
+// PostgreSQL SQLSTATE exclusion_violation, seen as the insert error's code (F-7 test runs).
 const EXCLUSION_VIOLATION = "23P01";
 const slotTaken = {
   ok: false as const,

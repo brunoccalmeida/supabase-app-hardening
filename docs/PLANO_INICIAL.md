@@ -608,7 +608,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     `ends_at` mantida por trigger (dado duplicado).
   - **Lock por trainer:** só a constraint não escolhe um vencedor. Com 10 pedidos paralelos, as
     inserções travaram umas nas outras (`40P01`, e os dois últimos por `statement timeout`),
-    e nenhum agendamento ficou: 1 execução em 5, observado. O próprio código do Postgres avisa
+    e nenhum agendamento ficou em 3 de 20 execuções locais. Um comentário no código do Postgres avisa
     (`execIndexing.c`: a exclusão é conferida depois de inserir no índice, e dois inserts
     simultâneos esperam um pelo outro). Um trigger `BEFORE INSERT OR UPDATE` toma
     `pg_advisory_xact_lock` pelo `trainer_id`, solto no fim da transação (PostgreSQL 17,

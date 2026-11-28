@@ -521,7 +521,8 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   active appointments cannot overlap ([PostgreSQL 17, constraints on ranges](https://www.postgresql.org/docs/17/rangetypes.html#RANGETYPES-CONSTRAINT);
   `btree_gist` for the `=` on the trainer), whatever path the row comes from. The constraint
   alone did not pick a winner: ten bookings sent at once deadlocked on each other (`40P01`)
-  until none was left, as PostgreSQL warns for concurrent inserts into an exclusion constraint.
+  until none was left (3 of 20 local runs), a case PostgreSQL's source describes for concurrent
+  inserts into an exclusion constraint ([`execIndexing.c`](https://github.com/postgres/postgres/blob/REL_17_STABLE/src/backend/executor/execIndexing.c)).
   A `BEFORE INSERT OR UPDATE` trigger therefore takes a transaction-level advisory lock on the
   trainer ([advisory locks](https://www.postgresql.org/docs/17/explicit-locking.html#ADVISORY-LOCKS)),
   so each write waits for the previous one and then gets `23P01`, which `createBooking` answers
