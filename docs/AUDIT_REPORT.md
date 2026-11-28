@@ -13,7 +13,7 @@ _Written when the review is complete (Auth settings and abuse paths are still be
 | Part | Status |
 | --- | --- |
 | Database layer: grants, RLS per table and operation, `SECURITY DEFINER` functions, triggers, views, Security Advisor, SSL enforcement, network restrictions | Done (this version) |
-| Keys and server-side access: secret key use, committed `.env`, legacy keys | Pending |
+| Keys and server-side access: server functions that use the secret key, the auth middleware, trainer invites, committed `.env`, legacy keys, front-end bundle, session token hand-off | Done (this version) |
 | Auth settings and abuse paths | Pending |
 
 ## Method
@@ -26,9 +26,16 @@ _Written when the review is complete (Auth settings and abuse paths are still be
   fictional studios, each with an owner and a trainer who can sign in
   ([`scripts/seed/`](../scripts/seed/)). Attacks go through the Data API with the publishable key and
   a signed-in user's token, as a real client would.
+- **Server-side layer:** the app runs locally (`bun run dev`) against the same seeded stack, with
+  the code at the `generated-baseline` tag. Server functions are called over HTTP directly, the way
+  their client stub calls them, not only through the UI: TanStack Start server functions are
+  "same-origin RPC endpoints", and access control is whatever the handler or its middleware
+  checks ([server functions](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions)).
+  The front-end bundle is read from a production build (`bun run build`).
 - **Hosted project:** settings the repository cannot show (exposed schemas, grants on the hosted
-  database, SSL enforcement, network restrictions, Security Advisor) were read from the dashboard and
-  with read-only SQL. Nothing was changed there.
+  database, SSL enforcement, network restrictions, Security Advisor, Auth Site URL and Redirect URLs,
+  API keys, JWT signing keys) were read from the dashboard and with read-only SQL. Nothing was
+  changed there.
 - **Severity:** [OWASP Risk Rating Methodology](https://owasp.org/www-community/OWASP_Risk_Rating_Methodology):
   likelihood and impact are each the average of their 0–9 factors (below 3 low, 3 to below 6
   medium, 6 to 9 high), combined in the method's severity matrix. Technical impact is used, since the
@@ -84,6 +91,9 @@ Policies: 16, all `TO authenticated`; none for `anon`. On the schema `public`, `
 | [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) | `SECURITY DEFINER` helpers are callable through the Data API | Low |
 | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | SSL is not enforced on database connections | Medium |
 | [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | The database accepts connections from any IP address | High |
+| [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Any signed-up user can lock any e-mail address into their studio | High |
+| [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | A public booking is filed under an existing client by e-mail alone | Medium |
+| [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Concurrent public bookings can double-book a trainer | Low |
 
 ### F-1: An appointment can point at another studio's service or client
 
@@ -224,6 +234,210 @@ Policies: 16, all `TO authenticated`; none for `anon`. On the schema `public`, `
   ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)) (the app does not use them; to be
   confirmed in the fix phase).
 
+### Calling a server function directly
+
+F-5 to F-7 call TanStack Start server functions over HTTP, without the UI. The client bundle holds,
+for each function, the stub that builds the call: `POST` (or `GET`) to `/_serverFn/<function id>`
+with the header `x-tsr-serverFn: true` and the input serialized with seroval, the library the stub
+uses. Any visitor can read the function IDs from the bundle. The CSRF middleware installed in
+`src/start.ts` answers `403` when a request carries none of `Sec-Fetch-Site`, `Origin` and `Referer`,
+and accepts it when `Origin` is the app's own origin
+([`createCsrfMiddleware.ts`](https://app.unpkg.com/@tanstack/start-client-core@1.170.35/files/src/createCsrfMiddleware.ts),
+the version in the lockfile). That protects signed-in browsers from
+cross-site requests; a script sets `Origin` itself, so it is not access control. Observed on the
+local app:
+
+```text
+getBookingPage, no Origin header           -> 403 Forbidden
+getBookingPage, Sec-Fetch-Site: cross-site -> 403 Forbidden
+getBookingPage, Origin: http://localhost:8080 -> 200, the studio's public page
+```
+
+The proofs below use this helper (run with `bun` from the repository root, the app on `bun run dev`).
+On the development server the function ID is the base64url of the JSON shown, as the dev stub
+`createClientRpc("<id>")` in `/src/lib/<file>` shows; the request and the response are seroval
+cross-JSON, as in the stub (`serverFnFetcher.js`).
+
+```ts
+import { toJSONAsync, fromCrossJSON } from "seroval";
+
+const APP = "http://localhost:8080";
+const fnId = (file: string, fn: string) =>
+  Buffer.from(
+    JSON.stringify({
+      file: `/src/lib/${file}?tss-serverfn-split`,
+      export: `${fn}_createServerFn_handler`,
+    }),
+  ).toString("base64url");
+
+export async function call(
+  file: string,
+  fn: string,
+  method: "GET" | "POST",
+  data: unknown,
+  headers: Record<string, string> = {},
+) {
+  const payload = JSON.stringify(await toJSONAsync({ data }));
+  const query = method === "GET" ? `?payload=${encodeURIComponent(payload)}` : "";
+  const res = await fetch(`${APP}/_serverFn/${fnId(file, fn)}${query}`, {
+    method,
+    body: method === "POST" ? payload : undefined,
+    headers: {
+      "x-tsr-serverFn": "true",
+      "content-type": "application/json",
+      Origin: APP,
+      ...headers,
+    },
+  });
+  return { status: res.status, text: await res.text() };
+}
+
+// A result decodes with plain seroval; a thrown error ("Unauthorized: …") needs the framework's
+// plugin, so read its message in the raw text instead.
+export const decode = (text: string) => fromCrossJSON(JSON.parse(text), { refs: new Map() });
+
+// e.g. decode((await call("booking.functions.ts", "getBookingPage", "GET", { slug: "studio-a" })).text)
+```
+
+Users are signed up with `POST $API/auth/v1/signup` and the publishable key; e-mails sent by the
+local stack are read in its Mailpit (`http://127.0.0.1:54324`).
+
+### F-5: Any signed-up user can lock any e-mail address into their studio
+
+- **Where:** server function `inviteTrainer`
+  ([`src/lib/team.functions.ts`](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/src/lib/team.functions.ts)),
+  together with `studio_members.user_id` being `UNIQUE` and the trigger `block_member_studio`, which
+  stops a member from creating a studio.
+- **Problem:** the function checks only that the caller owns a studio, then calls
+  `auth.admin.inviteUserByEmail` with the secret key for whatever address it receives, and inserts that
+  new user as a trainer of the caller's studio at once, before the person accepts anything. The
+  Supabase Auth server creates the user when the invite is sent
+  ([`invite.go`, Auth v2.199.0](https://github.com/supabase/auth/blob/v2.199.0/internal/api/invite.go)).
+  Nothing asks the owner of the address whether they want to join.
+- **Who can do it:** any signed-up user, since signing up lets a user create their own studio. The
+  app's own Team page is enough; no tooling is needed.
+- **Impact:** the address is bound to the inviter's studio and its real owner cannot undo it.
+  - Clicking the invite link signs them in as a trainer of the inviter's studio.
+  - They cannot leave: the delete answers `200` and removes nothing.
+  - They cannot create their own studio ("You already belong to a studio").
+  - No other studio can invite them ("This email already has an account"). Signing up again
+    answered `422` on the local stack, where e-mail confirmation is off (see the notes); how sign-up
+    behaves with the hosted setting belongs to the Auth part of the review.
+  - Within the app, only the inviter can release them, by removing the membership.
+  - The same message also tells the inviter which addresses already have an account.
+  - Each invite is an e-mail the platform sends in the app's name to an address the inviter chose.
+  How many invites go out is bounded by the Auth e-mail rate limits, which belong to the Auth part of
+  the review.
+- **Proof** (local stack, freshly seeded; `MALLORY_TOKEN` is the access token of a user who just
+  signed up and created the studio "Mallory Studio"):
+
+  ```text
+  inviteTrainer {"email":"victim@example.test","name":"Victim","redirectTo":"https://attacker.example/x"}
+    Authorization: Bearer $MALLORY_TOKEN, Origin: http://localhost:8080
+  -> {"result":{"ok":true}}
+
+  e-mail to victim@example.test, subject "You've been invited"
+  link: /auth/v1/verify?token=<redacted>&type=invite&redirect_to=http://127.0.0.1:3000
+  following it -> 303 to http://127.0.0.1:3000#access_token=<redacted>&...&type=invite
+
+  as the victim, with that session:
+  GET  /rest/v1/studios?select=name                -> [{"name":"Mallory Studio"}]
+  POST /rest/v1/studios {"owner_id":<victim>,...}  -> 400 P0001 "You already belong to a studio"
+  DELETE /rest/v1/studio_members?user_id=eq.<victim> -> 200 []
+  POST /auth/v1/signup victim@example.test         -> 422
+
+  inviteTrainer {"email":"owner.b@example.com",...} as Mallory
+  -> {"ok":false,"error":"This email already has an account, so it can't be invited."}
+  ```
+
+  Database state afterwards:
+
+  ```sql
+  select m.role, s.name from studio_members m join studios s on s.id = m.studio_id
+  where m.email = 'victim@example.test';
+  -- 1 row: trainer | Mallory Studio (also after the victim's delete)
+  ```
+
+- **Severity: High.** Likelihood 6.0, high (5, 4, 7, 6, 7, 5, 6, 8): it is the normal invite form,
+  and the builder's own scanner lists it ("Any signed-in studio owner can invite anyone by email",
+  [GENERATION.md](GENERATION.md)); impact 4.25, medium (2, 3, 5, 7): one person per invite loses the
+  use of the app, and the inviter reads whatever that person later records as a trainer.
+- **Fix (direction):** do not bind a membership until the invited person accepts it, and do not create
+  accounts for arbitrary addresses on someone else's behalf, for example a pending invitation the
+  invitee accepts after signing in, with the owner able to cancel it and the invitee able to decline.
+  Chosen and tested in the fix phase.
+
+### F-6: A public booking is filed under an existing client by e-mail alone
+
+- **Where:** server function `createBooking`
+  ([`src/lib/booking.functions.ts`](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/src/lib/booking.functions.ts)),
+  which writes with the secret key, so no RLS policy applies to it.
+- **Problem:** the booking form asks for name, e-mail and phone. If the studio already has a client
+  with that e-mail (compared case-insensitively), the appointment is attached to that client, and the
+  name and phone typed in the form are dropped. Nothing proves that the visitor owns the address.
+- **Who can do it:** any visitor, with no account, who knows the e-mail of one of the studio's
+  clients.
+- **Impact:** appointments appear in the studio's calendar under a real client's name and contact
+  details, booked by someone else, with nothing kept about who booked. The visitor learns nothing
+  back: the answer is the same `{"ok":true}` whether or not the client existed. The builder's
+  scanner lists it twice ("Anyone can book sessions under another client's profile", "Anyone can book
+  under another customer's record", [GENERATION.md](GENERATION.md)).
+- **Proof** (local stack, freshly seeded; studio A's client Casey is `casey.a@example.com`,
+  phone `555-0101`):
+
+  ```text
+  createBooking {"slug":"studio-a","serviceId":"a0000000-0000-4000-8000-0000000005a1",
+                 "trainerId":"a0000000-0000-4000-8000-0000000000a2",
+                 "date":"2026-12-01","startsAt":"2026-12-01T06:00:00.000Z",
+                 "name":"Not Casey","email":"CASEY.A@example.com","phone":"555-9999"}
+    no session, Origin: http://localhost:8080
+  -> {"result":{"ok":true}}
+  ```
+
+  ```sql
+  select a.client_id, c.name, c.phone, a.notes from appointments a
+  join clients c on c.id = a.client_id where a.starts_at = '2026-12-01T06:00:00Z';
+  -- a0000000-0000-4000-8000-000000000ca1 | Casey Client | 555-0101 | Booked online
+  select count(*) from clients where name = 'Not Casey';
+  -- 0
+  ```
+
+- **Severity: Medium.** Likelihood 5.9, medium (3, 4, 9, 9, 3, 5, 6, 8); impact 3.25, medium
+  (0, 3, 1, 9): the booking is anonymous, so it cannot be traced to anyone.
+- **Fix (direction):** do not let an unauthenticated form write into an existing client record:
+  keep online bookings as a separate, unconfirmed record that the studio reviews, or confirm the
+  address before attaching it. Chosen and tested in the fix phase.
+
+### F-7: Concurrent public bookings can double-book a trainer
+
+- **Where:** `createBooking` and `freeSlots`
+  ([`src/lib/booking.server.ts`](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/src/lib/booking.server.ts)).
+- **Problem:** the function reads the trainer's free slots, then inserts the appointment. Between
+  the two, another request can take the same slot. No database constraint forbids two active
+  appointments of one trainer at the same time.
+- **Who can do it:** any visitor, by sending requests at the same moment. Two real visitors can also
+  trigger it by chance.
+- **Impact:** overlapping appointments for one trainer; the calendar shows them and the studio has
+  to cancel one. Volume of fake bookings belongs to the Auth and abuse part of the review.
+- **Proof** (local stack): five `createBooking` calls for the same trainer and slot
+  (`2026-12-01T20:00:00Z`), sent in parallel with five different e-mails.
+
+  ```text
+  results: ok true, false, false, true, true
+  ```
+
+  ```sql
+  select count(*) from appointments
+  where starts_at = '2026-12-01T20:00:00Z' and trainer_id = 'a0000000-0000-4000-8000-0000000000a2'
+    and status <> 'cancelled';
+  -- 3
+  ```
+
+- **Severity: Low.** Likelihood 5.0, medium (6, 1, 9, 9, 3, 3, 1, 8); impact 2.75, low (0, 1, 1, 9).
+- **Fix (direction):** let the database refuse the overlap, for example an exclusion constraint on
+  the trainer and the appointment's time range for active appointments, and turn its error into "that
+  time was just taken". Chosen and tested in the fix phase.
+
 ## Observations
 
 Not findings: no risk was shown, but each goes beyond what is needed.
@@ -242,10 +456,43 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   ([CREATE FUNCTION](https://www.postgresql.org/docs/17/sql-createfunction.html)), and on the hosted
   database neither `anon` nor `authenticated` can create objects in `public`; every table name in
   the functions is already schema-qualified. The hosted advisor raises no search path lint.
+- **O-3: the builder committed `.env`.** It points the app at the hosted project; among its
+  variables are the project ref (`SUPABASE_PROJECT_ID`, `VITE_SUPABASE_PROJECT_ID`) and the
+  publishable key (`SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PUBLISHABLE_KEY`). The repository's
+  secret scan flags only the two publishable-key lines ([`.gitleaksignore`](../.gitleaksignore)), and
+  those values are public by design: the publishable key is
+  "Safe to expose online" ([API keys](https://supabase.com/docs/guides/api/api-keys)), and the `VITE_`
+  values ship in the bundle anyway. Not a finding, since nothing secret is exposed today, but two
+  things go beyond what is needed:
+  - `.gitignore` ignores `*.local` but not `.env`. Supabase says of secret keys "Never put one in … source
+    control" ([API keys](https://supabase.com/docs/guides/api/api-keys)), and of this file "Do NOT
+    commit your `.env` into git" ([managing config](https://supabase.com/docs/guides/local-development/cli/managing-config)).
+    The server code reads `SUPABASE_SERVICE_ROLE_KEY` from the environment, so a developer who adds it
+    to `.env` commits it.
+  - The Supabase CLI reads `.env` from the project root, and `SUPABASE_PROJECT_ID` there names the
+    local containers ([migrating to CLI v3](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3)):
+    on this repository the local Docker containers carry the hosted project's ref.
+- **O-4: the invite link's origin comes from the caller, and only the hosted allowlist stops a
+  foreign one.** `inviteTrainer` takes `redirectTo` from the request and puts its origin in the invite
+  link. Supabase Auth keeps a `redirect_to` only if it matches the project's Redirect URLs; otherwise
+  it uses the Site URL, without an error (dashboard: "the default redirect URL used when a redirect URL
+  is not specified or doesn't match one from the allow list"). Locally, `https://attacker.example` was
+  replaced by the Site URL (F-5 proof). The session travels in the URL fragment of that redirect
+  ([e-mail templates](https://supabase.com/docs/guides/auth/auth-email-templates)), so a broad allowlist
+  entry would hand it to whoever controls the matching host. Observed after the restore:
+  - Site URL `http://localhost:3000`.
+  - Redirect URLs: 5 entries, all on the builder's preview hosts (`*.lovableproject.com` and
+    `*.lovable.app` for this project's ID), each ending in `/**`, two with a `*` in the host name.
+    No entry matches an arbitrary host.
+  - Consequence: a foreign origin falls back to `http://localhost:3000`, which is also where a trainer
+    invited from any host not on the list lands, on the invitee's own machine.
+  - Reviewer's judgment: the function could build the link from the app's own origin instead of
+    trusting the caller, so the protection does not rest on a hosted setting alone.
 
 ## Checks that held
 
-Tested through the Data API on the local stack, with the database state checked after each write.
+Database layer, tested through the Data API on the local stack, with the database state checked
+after each write:
 
 - `anon` reads nothing: on the hosted database it has no `SELECT`, `INSERT`, `UPDATE` or `DELETE`
   on any table, and no policy targets it. All 16 policies are `TO authenticated`.
@@ -263,7 +510,53 @@ Tested through the Data API on the local stack, with the database state checked 
   also `update_updated_at_column`, the one trigger function that `PUBLIC` can execute. `anon` and
   `authenticated` have no `EXECUTE` on the three `SECURITY DEFINER` trigger functions.
 
-## Builder's claims about the database
+Server side, on the local app and a production build:
+
+- **The secret key stays on the server.** The client bundle holds no secret key, no `service_role`
+  string, no JWT, and none of the server function handlers (their error strings, such as "Only the
+  studio owner can invite trainers.", appear only in the server output). Its only `VITE_` values are
+  the project URL, the project ref and the publishable key. The secret key is read only in
+  `client.server.ts`, which only `booking.server.ts` and `team.functions.ts` load, inside handlers.
+- **The auth middleware checks the token's signature.** `requireSupabaseAuth` passes the bearer to
+  `auth.getClaims`, which verifies it against the project's published keys when the signing key is
+  asymmetric and asks the Auth server otherwise
+  ([`getClaims`](https://supabase.com/docs/reference/javascript/auth-getclaims)). `inviteTrainer` with
+  no header, with a token whose `sub` or `exp` was changed, or with `alg: none` was rejected
+  ("Unauthorized"); a valid user without a studio got "Only the studio owner can invite trainers."
+  and no account was created. The hosted project signs with an ECC (P-256) key; the legacy HS256
+  secret is revoked (observed after the restore, as recorded at generation in
+  [GENERATION.md](GENERATION.md)).
+- **The public booking functions stay inside the studio named by the slug.** `getBookingPage` returns
+  the studio's name, address, time zone and hours, its services (ID, name, duration) and its members
+  (user ID and display name, never e-mail). `createBooking` with studio B's trainer or service on
+  studio A's page was refused, with nothing written. `getFreeSlots` returns only the start times
+  still open for one trainer and day, within 60 days. Slots are recomputed on the server at booking,
+  as the builder claims (F-7 is the gap between that check and the insert). None of the three asks
+  who is calling: they are public by design. The client middleware `attachSupabaseAuth` adds the
+  signed-in user's access token to every server function call, public ones included; only
+  `inviteTrainer` reads it.
+- **Legacy API keys are off on the hosted project.** The dashboard offers "Re-enable JWT-based API
+  keys"; one publishable key (`default`) and one secret key (`server_2026_11_28`, created at
+  generation) are listed. Supabase deprecates the legacy `anon` and `service_role` keys in early 2027
+  ([API keys](https://supabase.com/docs/guides/api/api-keys)). The local stack still issues them
+  (`ANON_KEY`, `SERVICE_ROLE_KEY` in `supabase status`, CLI 3.4.0), which says nothing about the
+  hosted project.
+- **The session token leaves the page only on the builder's preview hosts.**
+  `previewAuthStorage.ts` posts the session by `postMessage` only when the page runs in a frame on
+  one of the builder's preview domains, and accepts replies only from the origins it posts to;
+  `postMessage` delivers only to a window whose origin matches `targetOrigin`
+  ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)). Who can receive it:
+  - On the preview domains (`lovableproject.com`, `lovable.app`, `gptengineer.run`): any
+    `https` origin on `lovable.dev` or `gptengineer.app` or one of their subdomains, when it is the
+    framing page; otherwise `https://lovable.dev`.
+  - On the builder's development domains (`lovableproject-dev.com`, `gpt-eng.com`): the same, plus
+    `http://localhost:3000`, so a page served on that port on the viewer's machine that frames the
+    preview receives the session.
+  - On any other host, such as the app's own domain, nothing: the session stays in `localStorage`.
+  These hosts belong to the builder's platform, not to this app's deployment; whether a third party
+  can serve a page on those origins was not tested (limitations).
+
+## Builder's claims
 
 The builder's own rules (`git show generated-baseline:AGENTS.md`, "Project rules"), checked as
 claims:
@@ -274,9 +567,9 @@ claims:
 | Roles live in `studio_members` because "roles must not sit on user-editable rows" | Holds: no insert or update policy, role change rejected |
 | Trainers see only their appointments and clients; "a DB trigger limits trainer edits to status (booked/completed) and notes" | Holds |
 | "no anon RLS policies" | Holds |
-
-Claims about invites, the public booking page and free slots belong to the keys and Auth parts of
-the review.
+| Trainer invites use `inviteUserByEmail`, "landing on public /set-password" so "the invited trainer sets a password and joins without creating a studio" | The invitee also cannot refuse or leave ([F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio)); the landing page depends on the hosted allowlist ([O-4](#observations)) |
+| Public booking runs only through server functions with the admin client, "returning only public studio fields", so visitors "must never read other client data" | Holds for reads; a visitor can still write under another client's record ([F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone)) |
+| Free slots are "rechecked at booking" so the server never trusts "a slot sent by the browser" | Holds for one request; concurrent requests get through ([F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer)) |
 
 ## Notes for the test and CI phases
 
@@ -290,6 +583,9 @@ the review.
   exposing new tables by default:
   [changelog](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically)).
   Isolation tests on the local stack therefore run against wider grants than production.
+- **Local Auth URLs and e-mail confirmation are ours.** The Site URL, Redirect URLs and "confirm
+  e-mail" off in `supabase/config.jsonc` were written for the local stack, not by the builder. Tests of
+  F-5 and O-4 that depend on them must say so.
 
 ## Limitations
 
@@ -302,3 +598,10 @@ the review.
 - PostgREST 17 documentation could not be read (rate-limited). The one statement that leans on
   PostgREST docs, that the Data API has no operation running `TRUNCATE` (O-1), rests on Supabase's
   own page and on the v12.2.3 docs. Everything else about the Data API comes from the tests above.
+- Server functions were exercised on the development server (`bun run dev`); the production build was
+  read, not run. The handlers are the same code in both.
+- Whether another user of the builder's hosting can obtain a host name that matches the wildcard
+  entries of the Redirect URLs (O-4), or serve a page on the origins that receive the preview
+  session, was not tested: that is the builder's platform, not this project.
+- How the invite flow behaves when the hosted "confirm e-mail" setting differs from the local one
+  belongs to the Auth part of the review.
