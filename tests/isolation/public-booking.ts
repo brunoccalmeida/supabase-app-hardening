@@ -1,5 +1,6 @@
 // The public booking page's two calls, getFreeSlots and createBooking, made by an anonymous
 // visitor against studio A's trainer, plus the observer's cleanup of what they leave behind.
+import { randomBytes } from "node:crypto";
 import { expect } from "vitest";
 import { studioA } from "../../scripts/seed/data";
 import { observer } from "./clients";
@@ -41,8 +42,35 @@ export async function freeSlots(date: string): Promise<string[]> {
 
 export type Visitor = { name: string; email: string; phone: string };
 
-export async function book(date: string, startsAt: string, visitor: Visitor) {
-  return callServerFn(FILE, "createBooking", "POST", { ...slotQuery(date), startsAt, ...visitor });
+// The token Cloudflare's Turnstile test sitekeys produce
+// (https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
+export const DUMMY_TURNSTILE_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+
+// A visitor's address, sent as CF-Connecting-IP, the header Cloudflare's edge sets to the
+// client IP (https://developers.cloudflare.com/fundamentals/reference/http-headers/). Random
+// in the IPv6 documentation prefix (RFC 3849), so each run and each test is a new visitor
+// to the rate limit, whose counts outlive the run.
+export function newVisitorIp(): string {
+  const groups = randomBytes(8).toString("hex").match(/.{4}/g) ?? [];
+  return `2001:db8:${groups.join(":")}::1`;
+}
+
+export type BookingOptions = { ip: string; turnstileToken?: string | null };
+
+export async function book(
+  date: string,
+  startsAt: string,
+  visitor: Visitor,
+  { ip, turnstileToken = DUMMY_TURNSTILE_TOKEN }: BookingOptions,
+) {
+  const token = turnstileToken === null ? {} : { turnstileToken };
+  return callServerFn(
+    FILE,
+    "createBooking",
+    "POST",
+    { ...slotQuery(date), startsAt, ...visitor, ...token },
+    { "cf-connecting-ip": ip },
+  );
 }
 
 // The trainer's active appointments starting in [from, from + minutes).

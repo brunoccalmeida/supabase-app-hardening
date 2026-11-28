@@ -230,6 +230,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      claim_booking_attempt: { Args: { p_client_ip: unknown }; Returns: boolean };
       is_studio_member: { Args: { _studio_id: string }; Returns: boolean };
       is_studio_owner: { Args: { _studio_id: string }; Returns: boolean };
       trainer_has_client: { Args: { _client_id: string }; Returns: boolean };

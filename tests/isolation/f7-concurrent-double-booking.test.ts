@@ -7,6 +7,7 @@ import {
   activeAppointments,
   book,
   freeSlots,
+  newVisitorIp,
   removeOnlineBookings,
   TEST_DOMAIN,
   upcomingWeekday,
@@ -27,11 +28,13 @@ beforeAll(async () => {
   slot = first;
   const replies = await Promise.all(
     Array.from({ length: PARALLEL }, (_, i) =>
-      book(date, slot, {
-        name: `Racer ${i}`,
-        email: `f7.racer${i}@${TEST_DOMAIN}`,
-        phone: "555-0000",
-      }),
+      // One visitor each, as in the report: the race is between visitors, not one visitor's burst.
+      book(
+        date,
+        slot,
+        { name: `Racer ${i}`, email: `f7.racer${i}@${TEST_DOMAIN}`, phone: "555-0000" },
+        { ip: newVisitorIp() },
+      ),
     ),
   );
   results = replies.map((r) => resultOf<{ ok: boolean; error?: string }>(r));
