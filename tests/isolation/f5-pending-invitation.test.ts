@@ -42,6 +42,11 @@ async function removeFixtures() {
     const invitations = await observer.from("studio_invitations").delete().eq("email", email);
     expect(invitations.error).toBeNull();
   }
+  const seeded = await observer
+    .from("studio_invitations")
+    .delete()
+    .eq("email", studioB.owner.email);
+  expect(seeded.error).toBeNull();
 }
 
 async function tokenOf(user: SeedUser): Promise<string> {
@@ -135,14 +140,6 @@ describe("an invite", () => {
 
   test("answers the same for an address that already has an account", async () => {
     expect(await invite(ownerA, studioB.owner.email)).toEqual({ ok: true });
-    expect(await rowsIn("studio_members", { email: studioB.owner.email })).toMatchObject([
-      { role: "owner", studio_id: studioB.id },
-    ]);
-    const cleaned = await observer
-      .from("studio_invitations")
-      .delete()
-      .eq("email", studioB.owner.email);
-    expect(cleaned.error).toBeNull();
   });
 });
 

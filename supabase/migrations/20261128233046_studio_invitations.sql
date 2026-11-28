@@ -3,8 +3,9 @@
 -- invitation, and membership starts only when the owner of the address accepts it.
 --
 -- The invitee reads, accepts and declines through server functions that check the signed-in user's
--- confirmed e-mail with the secret key: the e-mail claim in the access token is not a verified-e-mail
--- guarantee, and user_metadata is editable by the user ("not a good place to store authorization
+-- confirmed e-mail with the secret key: Supabase documents the access token's e-mail claim only as
+-- "User's email address" (https://supabase.com/docs/guides/auth/jwt-fields), not as verified, and
+-- user_metadata is editable by the user ("not a good place to store authorization
 -- data", https://supabase.com/docs/guides/database/postgres/row-level-security). So no policy here
 -- lets the invitee reach the table.
 

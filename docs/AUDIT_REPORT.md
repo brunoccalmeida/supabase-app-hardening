@@ -454,8 +454,9 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     through the Data API.
   - **Accept or decline:** the invitee, signed in, finds the invitation on the setup page.
     Server functions match it to the user's address only once Auth has confirmed it
-    (`auth.users.email_confirmed_at`), since the access token's e-mail claim carries no such
-    guarantee and `user_metadata` is editable by the user
+    (`auth.users.email_confirmed_at`), since Supabase documents the access token's e-mail claim
+    only as "User's email address" ([JWT fields](https://supabase.com/docs/guides/auth/jwt-fields)),
+    not as verified, and `user_metadata` is editable by the user
     ([RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security)). Accepting
     turns the invitation into a trainer membership in one transaction
     (`public.accept_studio_invitation`, which only `service_role` can run).
