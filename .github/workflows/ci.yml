@@ -127,7 +127,10 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # The CLI is the one pinned in package.json. The tests use the database,
+      # The CLI is the one pinned in package.json, not supabase/setup-cli with
+      # `version: latest` as in the Supabase CI guide
+      # (supabase.com/docs/guides/deployment/ci/testing): one pinned version,
+      # which Dependabot tracks, for local runs and CI. The tests use the database,
       # Auth (gotrue), the REST API (postgrest), the gateway (kong) and Mailpit
       # (the F-5 invite e-mail); the other services are not started.
       - name: Start the local Supabase stack
