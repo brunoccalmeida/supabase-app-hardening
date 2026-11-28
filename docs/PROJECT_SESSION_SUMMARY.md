@@ -50,8 +50,8 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 - **Backup de sonda fora do `$TMP`:** na M5a-1 um `cp` para o `$TMP` deixou a mutação no arquivo
   (não versionado); use um caminho absoluto do scratchpad e confira com `grep` depois de desfazer.
 - **Migration de branch rebaseada fica fora de ordem:** o CLI aplica as migrations pela ordem do
-  timestamp e, com um arquivo anterior à última aplicada, o `db push` pede `--include-all`
-  (fonte no PR da #44). Depois do rebase, se a `main` ganhou migration mais nova, renomeie a da
+  timestamp (guia de migrations do Supabase) e, no código do CLI v2.75.0 (não conferido no 3.4.0),
+  um arquivo anterior à última aplicada faz o `db push` pedir `--include-all`. Depois do rebase, se a `main` ganhou migration mais nova, renomeie a da
   branch para um timestamp novo (só se ela nunca foi aplicada no remoto).
 - **Vitest pelo Git Bash quebra o `vi.mock`** de `booking-guard.server.test.ts` (5 de 10 falharam
   com o caminho `/c/...`); pelo PowerShell ou `bun run test` passa. Sondas de mutação: rodar pelo PowerShell.
