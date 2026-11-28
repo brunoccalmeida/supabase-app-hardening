@@ -5,6 +5,13 @@ import { freeSlots, loadPublicPage } from "./booking.server";
 const slug = z.string().trim().min(1).max(64);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
+// PostgreSQL SQLSTATE exclusion_violation, which PostgREST passes through as the error code.
+const EXCLUSION_VIOLATION = "23P01";
+const slotTaken = {
+  ok: false as const,
+  error: "Sorry, that time was just taken. Please pick another slot.",
+};
+
 export const getBookingPage = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ slug }).parse(d))
   .handler(({ data }) => loadPublicPage(data.slug));
@@ -46,12 +53,7 @@ export const createBooking = createServerFn({ method: "POST" })
       data.date,
     );
     const startsAt = new Date(data.startsAt).toISOString();
-    if (!service || !slots.includes(startsAt)) {
-      return {
-        ok: false as const,
-        error: "Sorry, that time was just taken. Please pick another slot.",
-      };
-    }
+    if (!service || !slots.includes(startsAt)) return slotTaken;
     const escaped = data.email.replace(/[\\%_]/g, (c) => `\\${c}`);
     const { data: existing } = await db
       .from("clients")
@@ -83,6 +85,9 @@ export const createBooking = createServerFn({ method: "POST" })
       status: "booked",
       notes: "Booked online",
     });
+    // A booking that read the slot as free before another one took it is refused by the
+    // appointments_no_trainer_overlap exclusion constraint (F-7).
+    if (error?.code === EXCLUSION_VIOLATION) return slotTaken;
     if (error) {
       console.error("appointment insert failed", error);
       return { ok: false as const, error: "Booking failed. Please try again." };
