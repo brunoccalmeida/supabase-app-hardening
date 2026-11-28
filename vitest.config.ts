@@ -29,6 +29,8 @@ export default defineConfig(({ mode }) => ({
           // Vitest exposes only VITE_ variables by default; the isolation tests read the
           // local stack's URL and keys from .env.local (https://vitest.dev/guide/features.html).
           env: loadEnv(mode, process.cwd(), ""),
+          // The server-function tests call the app over HTTP; this starts its dev server.
+          globalSetup: ["./tests/isolation/app-server.ts"],
           // Every file talks to the same local database.
           fileParallelism: false,
         },
