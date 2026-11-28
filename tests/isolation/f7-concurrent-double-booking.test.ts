@@ -1,7 +1,8 @@
 // F-7 (docs/AUDIT_REPORT.md): createBooking reads the trainer's free slots and then inserts,
-// and no database constraint forbids two active appointments of one trainer at the same
-// time, so bookings sent at the same moment can all take one slot.
-import { afterAll, beforeAll, expect } from "vitest";
+// so only the database can stop bookings sent at the same moment from all taking one slot:
+// the appointments_no_trainer_overlap exclusion constraint, with a per-trainer lock that
+// queues the writes so one wins and the rest get "that time was just taken".
+import { beforeAll, afterAll, expect, test } from "vitest";
 import {
   activeAppointments,
   book,
@@ -10,22 +11,21 @@ import {
   TEST_DOMAIN,
   upcomingWeekday,
 } from "./public-booking";
-import { knownIssue } from "./known-issue";
+import { resultOf } from "./server-fn";
 
-// The report saw 3 of 5 parallel requests win; 10 makes a lost race unlikely enough that
-// the test does not pass by chance while the defect is open.
+// The report saw 3 of 5 parallel requests win before the fix; 10 makes the race likely.
 const PARALLEL = 10;
+const TAKEN = "Sorry, that time was just taken. Please pick another slot.";
 const date = upcomingWeekday(1);
 let slot: string;
+let results: { ok: boolean; error?: string }[];
 
-// The burst runs in the hook: with no booking at all the body's assertion would fail too
-// and count as an expected fail, so a broken call fails the file here instead.
 beforeAll(async () => {
   await removeOnlineBookings();
   const [first] = await freeSlots(date);
   if (!first) throw new Error(`no free slot for studio A's trainer on ${date}`);
   slot = first;
-  await Promise.all(
+  const replies = await Promise.all(
     Array.from({ length: PARALLEL }, (_, i) =>
       book(date, slot, {
         name: `Racer ${i}`,
@@ -34,17 +34,16 @@ beforeAll(async () => {
       }),
     ),
   );
-  if ((await activeAppointments(slot, 1)).length === 0) {
-    throw new Error(`none of ${PARALLEL} bookings for ${slot} became an appointment`);
-  }
+  results = replies.map((r) => resultOf<{ ok: boolean; error?: string }>(r));
 });
 
 afterAll(removeOnlineBookings);
 
-knownIssue(
-  "KI-5",
-  "bookings sent at the same moment for one free slot leave exactly one active appointment",
-  async () => {
-    expect(await activeAppointments(slot, 1)).toHaveLength(1);
-  },
-);
+test("bookings sent at the same moment for one free slot leave exactly one active appointment", async () => {
+  expect(await activeAppointments(slot, 1)).toHaveLength(1);
+});
+
+test("every booking that loses the slot is told the time was just taken", () => {
+  expect(results.filter((r) => r.ok)).toHaveLength(1);
+  expect(results.filter((r) => !r.ok).map((r) => r.error)).toEqual(Array(PARALLEL - 1).fill(TAKEN));
+});

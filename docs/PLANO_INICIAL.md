@@ -593,6 +593,34 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **KI-5 (F-7, corrida):** deu `expected fail` em todos os runs da M4. Uma passagem inesperada
     reprova o `ci-passed`, e é rodada de novo antes de ser lida como correção. Retry automático
     não entra, porque esconderia a passagem.
+- **2026-11-28 (M5a-0, [#47]):** correção do F-7 no banco, numa migration nova.
+  - **Constraint de exclusão** `appointments_no_trainer_overlap`: `EXCLUDE USING gist (trainer_id
+    WITH =, tsrange(...) WITH &&) WHERE (status <> 'cancelled')`, com `btree_gist` no schema
+    `extensions`. Fontes: PostgreSQL 17, "Constraints on Ranges" e `btree-gist.html` (uuid na
+    lista); o Supabase instala extensões em `extensions` (guia "Postgres Extensions"); o
+    `btree_gist` está nas `privileged_extensions` do `supautils.conf.j2` do repositório
+    `supabase/postgres` (branch `develop`, não conferida contra a imagem hospedada).
+  - **`tsrange` em UTC, não `tstzrange`:** expressão de índice exige `IMMUTABLE`, e
+    `timestamptz + interval` é `STABLE` (`timestamptz_pl_interval`, `provolatile = 's'`, lido no
+    catálogo do Postgres 17.12 local). `timezone('UTC', timestamptz)` e `timestamp + interval`
+    são `IMMUTABLE`, e a conversão para UTC preserva a ordem, então a sobreposição é a mesma.
+    Descartados: função `IMMUTABLE` que esconde um operador `STABLE` (rótulo falso) e coluna
+    `ends_at` mantida por trigger (dado duplicado).
+  - **Lock por trainer:** só a constraint não escolhe um vencedor. Com 10 pedidos paralelos, as
+    inserções travaram umas nas outras (`40P01`, e os dois últimos por `statement timeout`),
+    e nenhum agendamento ficou em 3 de 20 execuções locais. Um comentário no código do Postgres avisa
+    (`execIndexing.c`: a exclusão é conferida depois de inserir no índice, e dois inserts
+    simultâneos esperam um pelo outro). Um trigger `BEFORE INSERT OR UPDATE` toma
+    `pg_advisory_xact_lock` pelo `trainer_id`, solto no fim da transação (PostgreSQL 17,
+    "Advisory Locks"): as escritas do mesmo trainer entram em fila, e a seguinte recebe `23P01`.
+    A chave sai de `hashtextextended(trainer_id::text, 0)`, que existe no catálogo
+    (`IMMUTABLE`), mas não está na documentação; uma colisão de hash só faz dois trainers
+    esperarem um pelo outro, sem afetar o resultado.
+  - **Prova:** o KI-5 virou dois testes comuns (exatamente um agendamento ativo; os outros nove
+    recebem "that time was just taken"), 25 execuções locais seguidas verdes.
+  - **Calendário da equipe:** a constraint vale para qualquer escrita, então o dono também não
+    grava mais um horário sobreposto (achado do reviewer). O calendário mostra o texto cru do
+    Postgres num toast; a mensagem legível fica fora do escopo da #47 e foi para a [#48].
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -608,3 +636,5 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#27]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/27
 [#39]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/39
 [#40]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/40
+[#47]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/47
+[#48]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/48
