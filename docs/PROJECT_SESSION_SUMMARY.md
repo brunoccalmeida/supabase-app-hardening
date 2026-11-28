@@ -17,6 +17,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Núcleo do automation-template | v1.0.1 adotado na M0c-a ([#4](https://github.com/brunoccalmeida/supabase-app-hardening/issues/4)); `copier update` funciona |
 | Portões do núcleo no CI | `core-checks` (encoding, gitleaks, zizmor) e `ci-passed`; vistos falhando no CI, exceto o secret-scan, visto falhando num clone local (ver o plano) |
 | Portões da stack no CI | `check`, `test` e `audit` (bun 1.4.5 de `.bun-version`), no `needs` do `ci-passed` (M0c-b, [#5](https://github.com/brunoccalmeida/supabase-app-hardening/issues/5)) |
+| Portões de RLS no CI | Job `rls-gates`, no `needs` do `ci-passed` (M4, [#26](https://github.com/brunoccalmeida/supabase-app-hardening/issues/26)): stack local com o CLI do `package.json`, `supabase db advisors --type security --level info --fail-on info`, `bun run smoke` e `bun run test:isolation`; cerca de 80 s. Sonda RED (RLS desligada em `clients`) reprovou os dois; decisões no plano |
 | Ruleset na `main` | "Protect main" ativo desde 2026-11-27 (`/new-project`, da branch da M0c-a): só PR com squash, `ci-passed` obrigatório e branch atualizada, sem bypass; labels e merge (só squash, auto-merge) aplicados e lidos de volta |
 | Dependabot | Alertas e security updates ligados à mão; o template não liga ([automation-template#98](https://github.com/brunoccalmeida/automation-template/issues/98)) |
 | Dependabot version updates | `github-actions` e `bun`, semanais, cooldown de 7 dias |
@@ -25,16 +26,16 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Seed | `bun run db:seed` (`scripts/seed/`): 2 estúdios × (dono + trainer) com login, IDs fixos em `scripts/seed/data.ts`; só roda depois de `supabase db reset` (M1b, [#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)) |
 | App local | `bun run dev` em <http://localhost:8080>, contra a stack local pelo `.env.local`; passos no README, "Run locally" |
 | Milestone "MVP" | Prazo 2026-12-09; issues [#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21) (M2, mãe de #22–#24) a [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) (M5a), divididas na missão de plano ([#20](https://github.com/brunoccalmeida/supabase-app-hardening/issues/20)) |
-| Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado e a porta 8080 livre (o `globalSetup` sobe o servidor de dev do app): matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes, M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)); falhas conhecidas KI-1 (F-1), KI-2 (F-2), e pelas server functions KI-3 (F-5), KI-4 (F-6), KI-5 (F-7), KI-6 (F-8) (M3c, [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40)). Fora do CI até a M4; convenções em `.claude/rules/isolation-tests.md` |
-| M3 | Issue-mãe [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25): M3a [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39) e M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40) feitas; fechar a #25 à mão depois do merge da M3c. F-3, F-4 e F-9 sem teste local (configuração do projeto hospedado) |
+| Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado e a porta 8080 livre (o `globalSetup` sobe o servidor de dev do app): matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes, M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)); falhas conhecidas KI-1 (F-1), KI-2 (F-2), e pelas server functions KI-3 (F-5), KI-4 (F-6), KI-5 (F-7), KI-6 (F-8) (M3c, [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40)). No CI pelo job `rls-gates` (M4); convenções em `.claude/rules/isolation-tests.md` |
+| M3 | Issue-mãe [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25): M3a [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39) e M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40) feitas; #25 fechada. F-3, F-4 e F-9 sem teste local (configuração do projeto hospedado) |
 | Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. **M4, portões de RLS no CI** ([#26](https://github.com/brunoccalmeida/supabase-app-hardening/issues/26)), a P0 de menor número aberta depois de fechar a
-   [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25). O CI precisa da porta 8080 livre e das variáveis do `.env.local` (o `globalSetup`
-   as lê pelo `loadEnv`, e o shell vence); o KI-5 (F-7) depende de ganhar a corrida, e uma
-   passagem inesperada é rodada de novo antes de ser lida como correção.
+1. **M5a, primeiro antes/depois** ([#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27)), a única P0 aberta: corrigir os 1–2 achados mais
+   graves (ordem do resumo executivo do relatório) e README mínimo. Cada correção vira um
+   `knownIssue` que passa a passar: o `test.fails` estrito reprova, e o `knownIssue` vira
+   `test` comum no mesmo PR. O `rls-gates` prova a correção no CI.
 2. Pendente da M2a: conferir as regras `security-` da skill oficial
    `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
@@ -42,6 +43,10 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Armadilhas e lembretes
 
+- **KI-5 (F-7) é uma corrida:** se ele passar no CI (`ci-passed` vermelho), rode o job de novo
+  antes de ler como correção; nunca ponha retry automático.
+- **Comandos Git encadeados com `&&`, nunca `;`:** na M4 um `git revert -q` inválido seguido
+  de `; git commit --amend` reescreveu a mensagem do commit da sonda em vez de revertê-lo.
 - **Fontes antes de interpretar:** na M2a, três interpretações saíram antes da fonte e
   precisaram de nova pesquisa. Ordem: fatos, depois fontes, depois classificação.
 - **Backup do remoto** (`~/Downloads/db_cluster-28-11-2026@00-53-55.backup.gz`, sha256

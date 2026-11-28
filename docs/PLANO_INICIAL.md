@@ -104,9 +104,9 @@ Cada item vira uma linha em `docs/GENERATION.md` com a evidência (print, link, 
       **v3.4.0** (2026-11-24; <https://github.com/supabase/cli/releases/tag/v3.4.0>), em que
       `supabase init` gera `config.jsonc` em vez de `config.toml`. O Lovable gerou um
       `config.toml` só com o `project_id`, e a versão fixada usa o `config.jsonc`.
-- [ ] `supabase db advisors`: flags na versão fixada (`--help`), níveis aceitos por `--fail-on`
+- [x] `supabase db advisors`: flags na versão fixada (`--help`), níveis aceitos por `--fail-on`
       (`warn` × `warning`) e saída 0 sem a flag. A M2a roda e confere os lints da 3.4.0; a M4
-      prova o `--fail-on` com sonda RED.
+      prova o `--fail-on` com sonda RED. **Resolvido na M4 ([#26]):** ver o Registro de decisões.
 
 **Bloqueiam a geração** (resolver antes do 1º prompt): revisão dos prompts e auto-fix
 desligado. As demais podem esperar a missão que as usa.
@@ -560,6 +560,39 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - F-8 é provado num dia de um trainer (30 slots), não na janela de 60 dias do relatório: o
     mesmo defeito (nenhum limite) em cerca de 1 s. F-7 usa 10 pedidos paralelos (o relatório
     viu 3 de 5 vencerem) para que uma corrida perdida por acaso seja improvável.
+- **2026-11-28 (M4, [#26]):** portões de RLS no CI, no job `rls-gates`, que está no `needs` do `ci-passed`.
+  - **Advisor:** `supabase db advisors --type security --level info --fail-on info`, no stack local.
+    - Fonte: o código do CLI na tag v3.4.0 (`apps/cli/src/command-internal/fail-on.ts` e
+      `commands/db/advisors/advisors.handler.ts`). O `--fail-on` reprova um lint de nível `>=` ao
+      pedido, mas só vê o que passou pelo `--level`, cujo padrão é `warn`. Por isso vai `--level
+      info`. Os valores aceitos são `none|info|warn|error` (padrão `none`, exit 0 sem a flag).
+      `warning` é recusado como valor inválido, com exit 1. Medido no CLI 3.4.0 local.
+    - Sonda INFO, no local: uma tabela com RLS e sem policy gera `rls_enabled_no_policy`
+      (INFO). Com o comando do gate, exit 1. Sem `--level info` ou com `--fail-on warn`, exit 0.
+      As duas flags são necessárias. Os lints ERROR da sonda do CI reprovam em qualquer nível.
+    - Nenhuma exceção para achado conhecido. No schema gerado, o advisor local de segurança não
+      acusa nada, em nenhum nível (medido). O lint 0029 do F-2 não está no SQL de lints embutido
+      no CLI. O F-2 fica travado pelo KI-2, e o advisor do painel segue fora do CI.
+    - Motivo do nível mais estrito (fail fast): a linha de base está limpa, então qualquer lint de
+      segurança novo é regressão.
+    - Os lints de performance ficam fora (`--type security`): `auth_rls_initplan` e
+      `multiple_permissive_policies` disparam no app gerado, e performance não é o escopo desta
+      revisão.
+  - **CLI:** o do `package.json`, via `bun x supabase`, não o `supabase/setup-cli` com `version:
+    latest` do guia de CI do Supabase (<https://supabase.com/docs/guides/deployment/ci/testing>).
+    Motivo: uma versão fixada só, acompanhada pelo Dependabot, no local e no CI.
+    - O `start` exclui os serviços que os testes não usam. Ficam o banco, o gotrue, o postgrest, o
+      kong e o Mailpit, que o F-5 usa.
+  - **Variáveis:** as do `.env.local` saem do `supabase status -o json` do próprio run. A senha do
+    seed é gerada por run, e o segredo e a senha são mascarados no log.
+  - **Sonda RED:** uma migration com `alter table public.clients disable row level security`,
+    revertida no mesmo PR. Reprovou os dois portões: o advisor com `rls_disabled_in_public` e
+    `policy_exists_rls_disabled` (exit 1), e os testes com 13 falhas, todas em `clients`.
+    - O passo dos testes roda mesmo com o advisor reprovado (`!cancelled()`), para a sonda mostrar
+      os dois portões.
+  - **KI-5 (F-7, corrida):** deu `expected fail` em todos os runs da M4. Uma passagem inesperada
+    reprova o `ci-passed`, e é rodada de novo antes de ser lida como correção. Retry automático
+    não entra, porque esconderia a passagem.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5

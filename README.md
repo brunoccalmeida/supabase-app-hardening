@@ -83,6 +83,17 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    Tests for open defects are counted as `expected fail`; see
    [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
+   CI runs the same tests on every pull request, on a fresh local stack, together with the
+   Security Advisor's security lints (the `rls-gates` job in
+   [.github/workflows/ci.yml](.github/workflows/ci.yml)). The local advisor runs fewer lints
+   than the one in the Supabase dashboard: it lacks lint 0029, which the dashboard raises for
+   F-2, so F-2 is gated by its known-issue test (KI-2), and the dashboard advisor stays outside
+   CI. To run the advisor locally:
+
+   ```sh
+   bun x supabase db advisors --type security --level info --fail-on info
+   ```
+
 6. Start the app and sign in at <http://localhost:8080/auth> with one of the users below and
    your `SEED_USER_PASSWORD`:
 

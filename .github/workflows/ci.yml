@@ -106,6 +106,78 @@ jobs:
       - name: Audit the dependencies
         run: bun audit --prod --audit-level=high
 
+  # RLS gates against the local Supabase stack (M4): the Security Advisor and
+  # the isolation tests (tests/isolation/). Nothing here reaches the hosted
+  # project: readSeedEnv refuses a SUPABASE_URL that is not localhost.
+  rls-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # The CLI is the one pinned in package.json, not supabase/setup-cli with
+      # `version: latest` as in the Supabase CI guide
+      # (supabase.com/docs/guides/deployment/ci/testing): one pinned version,
+      # which Dependabot tracks, for local runs and CI. The tests use the database,
+      # Auth (gotrue), the REST API (postgrest), the gateway (kong) and Mailpit
+      # (the F-5 invite e-mail); the other services are not started.
+      - name: Start the local Supabase stack
+        run: bun x supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      # The values .env.local holds on a developer machine ("Run locally" in
+      # README.md), from this run's stack. The shell wins over the .env files
+      # in bun and in Vite's loadEnv. The keys belong to this run's throwaway
+      # stack, and `supabase start` has already printed them in its own step
+      # (seen in run 46190073937); ::add-mask:: only hides later lines. The seed
+      # users get a password made for this run, masked before any use.
+      - name: Export the local stack's URL and keys
+        run: |
+          status=$(bun x supabase status -o json)
+          url=$(jq -er .API_URL <<< "$status")
+          publishable=$(jq -er .PUBLISHABLE_KEY <<< "$status")
+          secret=$(jq -er .SECRET_KEY <<< "$status")
+          password=$(openssl rand -hex 16)
+          echo "::add-mask::$secret"
+          echo "::add-mask::$password"
+          {
+            echo "VITE_SUPABASE_URL=$url"
+            echo "VITE_SUPABASE_PUBLISHABLE_KEY=$publishable"
+            echo "SUPABASE_URL=$url"
+            echo "SUPABASE_PUBLISHABLE_KEY=$publishable"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$secret"
+            echo "SEED_USER_PASSWORD=$password"
+          } >> "$GITHUB_ENV"
+
+      # Security lints only, at every level: on the generated schema the local
+      # advisor reports none (measured in M4), so no known finding needs an
+      # exception. The local linter does not report lint 0029, which the hosted
+      # advisor raises for F-2 (docs/AUDIT_REPORT.md); F-2 is gated by KI-2.
+      - name: Run the Security Advisor
+        id: advisor
+        run: bun x supabase db advisors --type security --level info --fail-on info
+
+      # Runs even when the advisor fails, so a probe shows both gates.
+      - name: Seed the database
+        id: seed
+        if: ${{ !cancelled() }}
+        run: bun run smoke
+
+      - name: Run the isolation tests
+        if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
+        run: bun run test:isolation
+
   # The single required check of the ruleset (contract `gate`,
   # .github/rulesets/protect-main.json). Requiring each job by name would
   # mean editing the ruleset whenever a job is added or renamed; this job's
@@ -115,7 +187,7 @@ jobs:
   ci-passed:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [core-checks, check, test, audit]
+    needs: [core-checks, check, test, audit, rls-gates]
     if: ${{ always() }}
 
     steps:
