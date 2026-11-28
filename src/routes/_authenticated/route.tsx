@@ -43,26 +43,47 @@ function Layout() {
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 md:flex">
           <div className="min-w-0">
-            <p className="font-display text-lg font-semibold leading-tight text-primary">Studiobook</p>
-            <p className="truncate text-xs text-muted-foreground">{studio.name}{ctx?.role === "trainer" ? " · Trainer" : ""}</p>
+            <p className="font-display text-lg font-semibold leading-tight text-primary">
+              Studiobook
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {studio.name}
+              {ctx?.role === "trainer" ? " · Trainer" : ""}
+            </p>
           </div>
           <nav className="ml-6 hidden flex-1 gap-1 md:flex">
             {nav.map((n) => (
-              <Link key={n.to} to={n.to} className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-                activeProps={{ className: "bg-secondary text-foreground font-medium" }}>{n.label}</Link>
+              <Link
+                key={n.to}
+                to={n.to}
+                className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                activeProps={{ className: "bg-secondary text-foreground font-medium" }}
+              >
+                {n.label}
+              </Link>
             ))}
           </nav>
-          <button onClick={signOut} className="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+          <button
+            onClick={signOut}
+            className="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
             <LogOut className="size-4" /> <span className="hidden sm:inline">Sign out</span>
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6"><Outlet /></main>
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        <Outlet />
+      </main>
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-background md:hidden">
         {nav.map((n) => (
-          <Link key={n.to} to={n.to} className="flex flex-1 flex-col items-center gap-1 py-2 text-xs text-muted-foreground"
-            activeProps={{ className: "text-primary font-medium" }}>
-            <n.icon className="size-5" />{n.label}
+          <Link
+            key={n.to}
+            to={n.to}
+            className="flex flex-1 flex-col items-center gap-1 py-2 text-xs text-muted-foreground"
+            activeProps={{ className: "text-primary font-medium" }}
+          >
+            <n.icon className="size-5" />
+            {n.label}
           </Link>
         ))}
       </nav>

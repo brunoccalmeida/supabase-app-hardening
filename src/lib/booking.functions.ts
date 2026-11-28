@@ -10,38 +10,82 @@ export const getBookingPage = createServerFn({ method: "GET" })
   .handler(({ data }) => loadPublicPage(data.slug));
 
 export const getFreeSlots = createServerFn({ method: "GET" })
-  .inputValidator((d) => z.object({ slug, serviceId: z.string().uuid(), trainerId: z.string().uuid(), date }).parse(d))
-  .handler(async ({ data }) => (await freeSlots(data.slug, data.serviceId, data.trainerId, data.date)).slots);
+  .inputValidator((d) =>
+    z.object({ slug, serviceId: z.string().uuid(), trainerId: z.string().uuid(), date }).parse(d),
+  )
+  .handler(
+    async ({ data }) =>
+      (await freeSlots(data.slug, data.serviceId, data.trainerId, data.date)).slots,
+  );
 
 export const createBooking = createServerFn({ method: "POST" })
   .inputValidator((d) =>
-    z.object({
-      slug, serviceId: z.string().uuid(), trainerId: z.string().uuid(), date, startsAt: z.string().datetime(),
-      name: z.string().trim().min(1).max(100),
-      email: z.string().trim().toLowerCase().email().max(255),
-      phone: z.string().trim().min(5).max(30).regex(/^[0-9+()\-.\s]+$/),
-    }).parse(d),
+    z
+      .object({
+        slug,
+        serviceId: z.string().uuid(),
+        trainerId: z.string().uuid(),
+        date,
+        startsAt: z.string().datetime(),
+        name: z.string().trim().min(1).max(100),
+        email: z.string().trim().toLowerCase().email().max(255),
+        phone: z
+          .string()
+          .trim()
+          .min(5)
+          .max(30)
+          .regex(/^[0-9+()\-.\s]+$/),
+      })
+      .parse(d),
   )
   .handler(async ({ data }) => {
-    const { db, studio, service, slots } = await freeSlots(data.slug, data.serviceId, data.trainerId, data.date);
+    const { db, studio, service, slots } = await freeSlots(
+      data.slug,
+      data.serviceId,
+      data.trainerId,
+      data.date,
+    );
     const startsAt = new Date(data.startsAt).toISOString();
     if (!service || !slots.includes(startsAt)) {
-      return { ok: false as const, error: "Sorry, that time was just taken. Please pick another slot." };
+      return {
+        ok: false as const,
+        error: "Sorry, that time was just taken. Please pick another slot.",
+      };
     }
     const escaped = data.email.replace(/[\\%_]/g, (c) => `\\${c}`);
-    const { data: existing } = await db.from("clients").select("id").eq("studio_id", studio.id).ilike("email", escaped).limit(1).maybeSingle();
+    const { data: existing } = await db
+      .from("clients")
+      .select("id")
+      .eq("studio_id", studio.id)
+      .ilike("email", escaped)
+      .limit(1)
+      .maybeSingle();
     let clientId = existing?.id;
     if (!clientId) {
-      const { data: created, error } = await db.from("clients")
+      const { data: created, error } = await db
+        .from("clients")
         .insert({ studio_id: studio.id, name: data.name, email: data.email, phone: data.phone })
-        .select("id").single();
-      if (error || !created) { console.error("client insert failed", error); return { ok: false as const, error: "Booking failed. Please try again." }; }
+        .select("id")
+        .single();
+      if (error || !created) {
+        console.error("client insert failed", error);
+        return { ok: false as const, error: "Booking failed. Please try again." };
+      }
       clientId = created.id;
     }
     const { error } = await db.from("appointments").insert({
-      studio_id: studio.id, client_id: clientId, service_id: service.id, trainer_id: data.trainerId,
-      starts_at: startsAt, duration_minutes: service.duration_minutes, status: "booked", notes: "Booked online",
+      studio_id: studio.id,
+      client_id: clientId,
+      service_id: service.id,
+      trainer_id: data.trainerId,
+      starts_at: startsAt,
+      duration_minutes: service.duration_minutes,
+      status: "booked",
+      notes: "Booked online",
     });
-    if (error) { console.error("appointment insert failed", error); return { ok: false as const, error: "Booking failed. Please try again." }; }
+    if (error) {
+      console.error("appointment insert failed", error);
+      return { ok: false as const, error: "Booking failed. Please try again." };
+    }
     return { ok: true as const };
   });

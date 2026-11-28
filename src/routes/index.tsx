@@ -4,9 +4,15 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Studiobook — studio bookings" },
-      { name: "description", content: "Manage your personal training studio's bookings, clients and services." },
+      {
+        name: "description",
+        content: "Manage your personal training studio's bookings, clients and services.",
+      },
       { property: "og:title", content: "Studiobook — studio bookings" },
-      { property: "og:description", content: "Manage your personal training studio's bookings, clients and services." },
+      {
+        property: "og:description",
+        content: "Manage your personal training studio's bookings, clients and services.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
