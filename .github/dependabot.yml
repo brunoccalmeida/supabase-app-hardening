@@ -22,3 +22,17 @@ updates:
       # Low risk and reviewed together: one PR for all actions
       github-actions:
         patterns: ["*"]
+
+  # The app's packages (package.json and the text bun.lock; Dependabot
+  # supports bun >= 1.1.39). The GitHub docs do not say whether Dependabot
+  # honours the 24h minimumReleaseAge in bunfig.toml, so the cooldown does
+  # not rely on it.
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "build"
+      include: "scope"
