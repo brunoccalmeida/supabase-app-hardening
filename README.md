@@ -83,8 +83,8 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
 | Alder Street Studio | `owner.a@example.com` | `trainer.a@example.com` |
 | Birch Lane Studio   | `owner.b@example.com` | `trainer.b@example.com` |
 
-The seeded appointments are in the weeks of 30 November and 7 December 2026; use "Next week"
-on the calendar. The public booking pages are `/book/studio-a` and `/book/studio-b`. All
+The seeded appointments have fixed dates in the weeks of 30 November and 7 December 2026;
+move the calendar to those weeks to see them. The public booking pages are `/book/studio-a` and `/book/studio-b`. All
 names, emails and IDs are fictional and fixed in [`scripts/seed/data.ts`](scripts/seed/data.ts).
 
 Stop the stack with `bun run db:stop`.

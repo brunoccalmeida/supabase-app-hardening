@@ -372,8 +372,15 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
   (<https://supabase.com/docs/guides/local-development/cli-workflows>).
   - Os dados seguem os caminhos do app: o dono logado grava estúdio, serviços, clientes e
     agendamentos sob a RLS, e o vínculo do trainer sai do mesmo insert com a secret key do
-    `inviteTrainer`. Única troca: `auth.admin.createUser` com senha no lugar do
-    `inviteUserByEmail`, que deixa o usuário sem senha até ele seguir o link do e-mail.
+    `inviteTrainer`. Três desvios, cada um com motivo:
+    - `auth.admin.createUser` com senha no lugar do `inviteUserByEmail`, que deixa o
+      usuário sem senha até ele seguir o link do e-mail;
+    - `slug` fixo (`studio-a`, `studio-b`) no insert do estúdio, que no app sai do default
+      aleatório da coluna: sem ele, nem o dado nem a URL `/book/...` seriam determinísticos;
+    - agendamentos `completed` e `cancelled` inseridos já com esse status. Pela UI, todo
+      agendamento nasce `booked` e muda por update. O insert direto do dono é o mesmo que o
+      trigger `check_appointment_write` aceita, e evita um passo a mais. A M3 não deve tomar
+      esses dois como o caminho do app para chegar a esses estados.
   - IDs, e-mails e datas fixos em `scripts/seed/data.ts`, que a M3 importa. O seed só roda num
     banco recém-resetado e falha com mensagem clara se o usuário já existe; a repetição se
     prova com reset + seed duas vezes (dump idêntico, menos `created_at`/`updated_at`).
