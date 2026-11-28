@@ -47,7 +47,7 @@ security, auth and functions", "Supabase / PostgreSQL RLS Security Expert — In
 - **Opção A (preferida):** Lovable, sincronizado com o GitHub.
 - **Opção B:** agente de código, um único prompt de dono de negócio, sem revisão.
 - **Regra:** todo commit até a tag `generated-baseline` é o app exatamente como saiu do
-  gerador. Prompts, data e versão vão em `docs/GENERATION.md` (no 1º commit depois da tag). Os
+  gerador. Prompts, data e versão vão em `docs/GENERATION.md` (depois da tag). Os
   arquivos de planejamento entraram depois da tag, na M0b (2026-11-28).
 
 ## Conferências pendentes (antes/durante a Missão 0)

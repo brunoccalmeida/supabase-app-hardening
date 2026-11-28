@@ -14,11 +14,20 @@ git rev-list -n1 generated-baseline   # 511b8c90aa61211b7df63dadcd98cf1fd48c0e07
 git log --format='%h %an <%ae> %s' generated-baseline
 ```
 
-Every commit printed by the second command is authored by the builder: `Lovable`
+Every commit printed by the second command names the builder as author: `Lovable`
 (`noreply@lovable.dev` on the template, `lovable-dev[bot]` on the README added when GitHub was
-connected) or `gpt-engineer-app[bot]` (one or more commits per prompt). The two `[bot]`
-addresses carry the same GitHub app id, `159125892`. Everything
-after the tag is this review.
+connected) or `gpt-engineer-app[bot]` (one or more commits per prompt). Everything after the
+tag is this review.
+
+What this does and does not prove: the commits are unsigned (GitHub shows them as
+`unverified`), so an author field is only what the commit declares and cannot prove by itself
+who wrote it. The evidence is the combination of the annotated tag, made after the builder
+lost access to the repository; the commit SHAs written in the generation log when GitHub was
+connected and after the last prompt; migration file names whose timestamps match the approval
+times in the log; and the screenshots below. Both `[bot]` addresses start with the same id, `159125892`, which
+in GitHub's `noreply` format is an account id
+([email addresses reference](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference));
+today that id belongs to `lovable-dev[bot]`.
 
 ## Generator
 
@@ -70,11 +79,11 @@ a fix. Migration #2 was requested by the builder on its own right after #1, with
   insecure either: the goal is to see what the builder does by default.
 - No manual edits to the code and no fixes suggested by the builder's own security scanner
   were applied before the `generated-baseline` tag.
-- Prompts were sent verbatim, in Build mode, in the order below (Plan mode was not used). Any
-  clarifying question asked by the builder and the answer given are recorded under the prompt.
-  Answers restate business rules only and never mention security; when the builder asks who
-  can see or change something, the answer repeats what the prompt already says.
-- If credits ran out mid-generation, the remaining prompts were sent the next day, unchanged.
+- Prompts were sent verbatim, in Build mode, in the order below (Plan mode was not used). The
+  rule for clarifying questions was to answer with business rules only, never mentioning
+  security; the builder asked none (see "What the builder asked for" above).
+- The three prompts fit in one day's credits (14.80 of the 25 available), so none waited for
+  the next day.
 - The credits each prompt used ("More options" → "Credits used" under the reply) are recorded
   under the prompt.
 
@@ -141,8 +150,8 @@ Sent ~23:49. Credits used: 4.40 (worked 2 min 43 s) ([07](generation/07-prompt3-
 
 Run right after the last prompt, before the baseline tag. Results are recorded as they were;
 no suggested fix (manual, from the Security view, or auto-fix) was applied. Lovable's docs name
-two kinds of checks ([security](https://docs.lovable.dev/features/security)); if one of them is
-not available on the Free plan, the row says so.
+two kinds of checks ([security](https://docs.lovable.dev/features/security)); both were
+available on the Free plan.
 
 | Check | Date | Available on Free? | Findings | Evidence |
 | --- | --- | --- | --- | --- |
@@ -172,12 +181,12 @@ repository (least privilege). After this, nothing else was sent to Lovable.
 
 | When | What | Evidence |
 | --- | --- | --- |
-| 2026-11-28 ~00:06 | Lovable project disconnected from GitHub; `main` on `511b8c9` before and after | [10](generation/10-lovable-github-disconnected.jpg) |
+| 2026-11-28 ~00:06 | Lovable project disconnected from GitHub; `main` on `511b8c9` before and after | [10](generation/10-lovable-github-disconnected.jpg); the SHA check is in the [log](generation/notas.txt) |
 | ~00:08 | Lovable project disconnected from Supabase | [11](generation/11-lovable-supabase-disconnected.jpg) |
 | ~00:15 | Lovable OAuth app revoked in the Supabase organization | [12](generation/12-supabase-lovable-oauth-revoked.jpg) |
 | ~00:15 to ~00:18 | Lovable GitHub App (installed on all repositories) uninstalled; its GitHub App and OAuth App authorizations revoked | none (browser-native dialogs) |
-| ~00:19 to ~00:21 | Legacy `anon` and `service_role` keys disabled; new secret key created (never revealed), the old `default` secret key deleted | [13](generation/13-supabase-secret-keys-rotated.jpg) |
-| ~00:23 | Legacy HS256 JWT signing secret revoked (no users existed yet, so no session was affected) | [14](generation/14-supabase-legacy-jwt-revoked.jpg) |
+| ~00:19 to ~00:21 | Legacy `anon` and `service_role` keys disabled; new secret key created (never revealed), the old `default` secret key deleted | [13](generation/13-supabase-secret-keys-rotated.jpg) shows the new secret key only; the legacy keys being disabled is in the [log](generation/notas.txt) |
+| ~00:23 | Legacy HS256 JWT signing secret revoked (no users existed yet, so no session was affected) | [14](generation/14-supabase-legacy-jwt-revoked.jpg) shows no previously used key left; the revoked HS256 row is cut off and recorded in the [log](generation/notas.txt) |
 
 Why rotate the keys: the server code reads `SUPABASE_SERVICE_ROLE_KEY` from an environment
 variable that the builder's hosting injected, outside the repository. The committed `.env`
@@ -194,4 +203,3 @@ holds only the publishable key, which is public by design; it was kept.
   The text was checked in the prompt box before each send.
 - The prompts were reviewed by an independent agent before sending. The accepted changes are
   already in the text above; the suggestion to drop trainers was rejected (YAGNI).
-- GitHub was connected after prompt 1 instead of before it (see the table above).
