@@ -18,13 +18,73 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.
 - **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
-## Development
+## Run locally in ~10 minutes
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Runs the app against a local Supabase stack seeded with two fictional studios. Nothing here
+touches the hosted project.
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-started/get-docker/)
+(running), and [bun](https://bun.com/docs/installation) at the version in `.bun-version`.
+
+1. Clone and install:
+
+   ```sh
+   git clone https://github.com/brunoccalmeida/supabase-app-hardening.git
+   cd supabase-app-hardening
+   bun install --frozen-lockfile
+   ```
+
+2. Start the local stack (the first run downloads the Docker images and takes a few minutes):
+
+   ```sh
+   bun run db:start
+   ```
+
+3. Print the local keys:
+
+   ```sh
+   bun x supabase status -o env
+   ```
+
+4. Create a file named `.env.local` in the repository root (Git ignores it). Put the
+   `PUBLISHABLE_KEY` and `SECRET_KEY` values from step 3 in place of the placeholders, and
+   choose a password of at least 6 characters for the seeded users:
+
+   ```sh
+   VITE_SUPABASE_URL=http://127.0.0.1:54321
+   VITE_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY>
+   SUPABASE_URL=http://127.0.0.1:54321
+   SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY>
+   SUPABASE_SERVICE_ROLE_KEY=<SECRET_KEY>
+   SEED_USER_PASSWORD=<choose-a-password>
+   ```
+
+   `.env.local` overrides the committed `.env`, which points at the hosted project. The seed
+   refuses to run unless `SUPABASE_URL` is a local address.
+
+5. Reset the database, seed it, and check that every seeded user can sign in:
+
+   ```sh
+   bun run smoke
+   ```
+
+   It ends with four `ok:` lines. To reseed later, run it again: the seed only runs on a
+   freshly reset database.
+
+6. Start the app and sign in at <http://localhost:8080/auth> with one of the users below and
+   your `SEED_USER_PASSWORD`:
+
+   ```sh
+   bun run dev
+   ```
+
+| Studio              | Owner                 | Trainer                 |
+| ------------------- | --------------------- | ----------------------- |
+| Alder Street Studio | `owner.a@example.com` | `trainer.a@example.com` |
+| Birch Lane Studio   | `owner.b@example.com` | `trainer.b@example.com` |
+
+The seeded appointments have fixed dates in the weeks of 30 November and 7 December 2026;
+move the calendar to those weeks to see them. The public booking pages are `/book/studio-a` and `/book/studio-b`. All
+names, emails and IDs are fictional and fixed in [`scripts/seed/data.ts`](scripts/seed/data.ts).
+
+Stop the stack with `bun run db:stop`.

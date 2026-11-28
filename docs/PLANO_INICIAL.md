@@ -366,6 +366,30 @@ e o repo segue sendo citado a partir do marco citável. O prazo não é esticado
     stack de pé não reaplica nada. Ele apaga os dados locais, que o seed da M1b recria.
   - A "stack experimental" que o CLI oferece (`experimental.stack`) não foi adotada: é
     experimental, e o CLI pede para perguntar ao dono antes.
+- **2026-11-28 (M1b):** seed em TypeScript (`scripts/seed/`), rodado pelo bun depois do
+  `supabase db reset`, e não em `seed.sql`. Motivo: a linha em `auth.users` de um `seed.sql`
+  não tem senha e não serve para login
+  (<https://supabase.com/docs/guides/local-development/cli-workflows>).
+  - Os dados seguem os caminhos do app: o dono logado grava estúdio, serviços, clientes e
+    agendamentos sob a RLS, e o vínculo do trainer sai do mesmo insert com a secret key do
+    `inviteTrainer`. Três desvios, cada um com motivo:
+    - `auth.admin.createUser` com senha no lugar do `inviteUserByEmail`, que deixa o
+      usuário sem senha até ele seguir o link do e-mail;
+    - `slug` fixo (`studio-a`, `studio-b`) no insert do estúdio, que no app sai do default
+      aleatório da coluna: sem ele, nem o dado nem a URL `/book/...` seriam determinísticos;
+    - agendamentos `completed` e `cancelled` inseridos já com esse status. Pela UI, todo
+      agendamento nasce `booked` e muda por update. O insert direto do dono é o mesmo que o
+      trigger `check_appointment_write` aceita, e evita um passo a mais. A M3 não deve tomar
+      esses dois como o caminho do app para chegar a esses estados.
+  - IDs, e-mails e datas fixos em `scripts/seed/data.ts`, que a M3 importa. O seed só roda num
+    banco recém-resetado e falha com mensagem clara se o usuário já existe; a repetição se
+    prova com reset + seed duas vezes (dump idêntico, menos `created_at`/`updated_at`).
+  - O seed recusa uma `SUPABASE_URL` que não seja local. Motivo: o `.env` versionado traz a
+    URL e a publishable key do projeto remoto; sem `.env.local`, o seed iria para a nuvem.
+  - Variáveis em `.env.local`, que o bun carrega depois do `.env` e com precedência sobre ele
+    (<https://bun.com/docs/runtime/environment-variables>). Que elas chegam ao servidor do app
+    sob `bun run dev` foi visto rodando (a doc não diz), não documentado.
+  - `smoke` = reset + seed + login de cada usuário do seed com a publishable key.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
