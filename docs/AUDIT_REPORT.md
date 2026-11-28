@@ -231,7 +231,8 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   function in an exposed schema is callable over the Data API with the creator's privileges" and
   "Never create one in a schema listed under 'Exposed schemas'"
   ([RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security)).
-- **Evidence:** the hosted Security Advisor reports all three as warnings of lint
+- **Who can do it:** any signed-in user; `anon` has no `EXECUTE` on them.
+- **Proof:** the hosted Security Advisor reports all three as warnings of lint
   [0029 `authenticated_security_definer_function_executable`](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable),
   "any signed-in user can call it through `POST /rest/v1/rpc/<name>`".
 - **Impact today:** none shown. The three functions only answer about the caller
@@ -245,7 +246,8 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   # rpc/is_studio_member {"_studio_id":"b0000000-…0001"} as owner A -> 200 false
   # rpc/trainer_has_client {"_client_id":"b0000000-…0cb1"} as owner A -> 200 false
   ```
- The risk is the pattern: any later change to these functions is reachable by
+
+  The risk is the pattern: any later change to these functions is reachable by
   every signed-in user with elevated privileges.
 - **Severity: Low.** Likelihood 5.1, medium (3, 1, 7, 6, 9, 1, 6, 8); impact 0, low (0, 0, 0, 0).
 - **Fix (direction):** move the helpers to a schema that is not exposed (the RLS guide's example
@@ -258,6 +260,9 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 - **Recommendation it misses:** "Turn on SSL Enforcement in the Database > Settings > SSL
   Configuration section of the Dashboard"
   ([production checklist](https://supabase.com/docs/guides/security/production-checklist)).
+- **Who can do it:** anyone on the network path of a client that connects to the database directly
+  without SSL; not the app's visitors, since the app makes no direct connections.
+- **Proof:** the setting above, read in the dashboard after the restore; no connection was attempted.
 - **Impact:** only direct Postgres and pooler connections. The Data API used by the app already
   enforces TLS: "all HTTP APIs offered by Supabase (e.g., PostgREST, Storage, Auth) automatically
   enforce SSL" ([SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)). A
@@ -278,6 +283,9 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)).
 - **Recommendation it misses:** "Enable Network Restrictions in the Database > Settings > Network
   Restrictions section of the Dashboard" ([production checklist](https://supabase.com/docs/guides/security/production-checklist)).
+- **Who can do it:** anyone on the internet who holds the database password, through a leak or a
+  guess; without it, nobody.
+- **Proof:** the setting above, read in the dashboard after the restore; no connection was attempted.
 - **Impact:** the Postgres port and the pooler are reachable from anywhere; a connection still needs
   the database password. Restrictions do not cover the Data API or supabase-js.
 - **Severity: High.** Likelihood 5.1, medium (6, 4, 0, 9, 9, 1, 4, 8); impact 8.5, high (9, 9, 9, 7).
@@ -533,6 +541,26 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   `createBooking` for every slot returned, one request at a time, each with a new e-mail
   `fake<n>@example.test` (helper from [Calling a server function directly](#calling-a-server-function-directly)):
 
+  ```ts
+  const F = "booking.functions.ts";
+  const page = decode((await call(F, "getBookingPage", "GET", { slug: "studio-a" })).text).result;
+  const service = page.services[0];
+  let n = 0;
+  for (const trainer of page.trainers) {
+    for (let d = 0; d < 61; d++) {
+      const date = new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
+      const q = { slug: "studio-a", serviceId: service.id, trainerId: trainer.id, date };
+      const slots: string[] = decode((await call(F, "getFreeSlots", "GET", q)).text).result;
+      for (const startsAt of slots) {
+        n++;
+        await call(F, "createBooking", "POST", {
+          ...q, startsAt, name: `Fake ${n}`, email: `fake${n}@example.test`, phone: "555-0000",
+        });
+      }
+    }
+  }
+  ```
+
   ```text
   studio Alder Street Studio, service Intro session (30 min), trainers 2
   bookings ok 2735, refused 0, in 56.8 s (48.1/s)
@@ -633,6 +661,11 @@ Not findings: no risk was shown, but each goes beyond what is needed.
     No entry matches an arbitrary host.
   - Consequence: a foreign origin falls back to `http://localhost:3000`, which is also where a trainer
     invited from any host not on the list lands, on the invitee's own machine.
+  - The owner's sign-up takes the same path: `src/routes/auth.tsx` calls `signUp` with
+    `emailRedirectTo: window.location.origin`, and "Confirm email" is on, so the confirmation link
+    carries that origin. Served from the builder's preview hosts, it matches the list; served from
+    any other domain, such as the studio's own, the confirmation lands on `http://localhost:3000`.
+    Not tested on the hosted project (no sign-up was sent to it).
   - Reviewer's judgment: the function could build the link from the app's own origin instead of
     trusting the caller, so the protection does not rest on a hosted setting alone.
 - **O-5: Auth e-mail runs on the built-in service, so the app cannot take real users yet.** Custom
