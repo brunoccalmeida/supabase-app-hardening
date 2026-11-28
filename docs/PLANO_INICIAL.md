@@ -507,6 +507,12 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     reproduzidas no stack local; o remoto é só comparação.
   As chaves legadas não dependem da restauração: foram desligadas na geração, antes da
   pausa, com print e log em [GENERATION.md](GENERATION.md).
+- **2026-11-28 (M2c, [#24]):** o nome "Studiobook", escolhido pelo gerador, coincide com um
+  produto real de agendamento para estúdios (busca na web em 2026-11-28), o que fere a
+  invariante 6. Decidido com o dono: o app é renomeado na M5a ([#27]), junto com a reescrita
+  do README; o histórico até `generated-baseline` fica como está, e o relatório (O-6) não
+  cita o produto real. Alternativas descartadas: issue própria (a M5a já mexe na
+  apresentação) e manter o nome (contraria a invariante).
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
