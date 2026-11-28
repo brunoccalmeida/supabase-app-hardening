@@ -18,11 +18,25 @@ const PARALLEL = 10;
 const date = upcomingWeekday(1);
 let slot: string;
 
+// The burst runs in the hook: with no booking at all the body's assertion would fail too
+// and count as an expected fail, so a broken call fails the file here instead.
 beforeAll(async () => {
   await removeOnlineBookings();
   const [first] = await freeSlots(date);
   if (!first) throw new Error(`no free slot for studio A's trainer on ${date}`);
   slot = first;
+  await Promise.all(
+    Array.from({ length: PARALLEL }, (_, i) =>
+      book(date, slot, {
+        name: `Racer ${i}`,
+        email: `f7.racer${i}@${TEST_DOMAIN}`,
+        phone: "555-0000",
+      }),
+    ),
+  );
+  if ((await activeAppointments(slot, 1)).length === 0) {
+    throw new Error(`none of ${PARALLEL} bookings for ${slot} became an appointment`);
+  }
 });
 
 afterAll(removeOnlineBookings);
@@ -31,16 +45,6 @@ knownIssue(
   "KI-5",
   "bookings sent at the same moment for one free slot leave exactly one active appointment",
   async () => {
-    await Promise.all(
-      Array.from({ length: PARALLEL }, (_, i) =>
-        book(date, slot, {
-          name: `Racer ${i}`,
-          email: `f7.racer${i}@${TEST_DOMAIN}`,
-          phone: "555-0000",
-        }),
-      ),
-    );
-
     expect(await activeAppointments(slot, 1)).toHaveLength(1);
   },
 );

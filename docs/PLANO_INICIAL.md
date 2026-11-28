@@ -554,6 +554,9 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - A chamada de server function no corpo de um `knownIssue` nunca lança: chamada quebrada não
     grava nada, o teste passa e o `test.fails` estrito reprova a execução. Visto no primeiro
     RED do F-5, que passou por causa do ID recusado. Lançar a faria contar como `expected fail`.
+    Só vale quando "nada gravado" faz a asserção passar; no F-7 ("exatamente um") zero linhas
+    também reprova, e a rajada foi para o `beforeAll`, que exige ao menos um agendamento
+    (achado do reviewer).
   - F-8 é provado num dia de um trainer (30 slots), não na janela de 60 dias do relatório: o
     mesmo defeito (nenhum limite) em cerca de 1 s. F-7 usa 10 pedidos paralelos (o relatório
     viu 3 de 5 vencerem) para que uma corrida perdida por acaso seja improvável.
