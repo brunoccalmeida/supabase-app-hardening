@@ -1,0 +1,10 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v1.0.1
+_src_path: gh:brunoccalmeida/automation-template
+cmd_check: ''
+cmd_smoke: ''
+cmd_test: ''
+gate: ci-passed
+main_branch: main
+pack: none
+project_name: supabase-app-hardening

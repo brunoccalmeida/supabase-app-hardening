@@ -1,0 +1,13 @@
+# Triaged gitleaks findings (core-checks.yml, secret-scan). Each fingerprint
+# embeds the commit SHA, so only commits already on main are listed here.
+#
+# Generator commit 9fb9e61b (before generated-baseline, never rewritten:
+# AGENTS.md, invariant 2) versioned .env with the Supabase publishable key,
+# SUPABASE_PUBLISHABLE_KEY (line 2) and VITE_SUPABASE_PUBLISHABLE_KEY
+# (line 5). The publishable key is public by design: it ships in the browser
+# bundle and access is controlled by RLS
+# (https://supabase.com/docs/guides/api/api-keys). Not a secret, so not
+# rotated; a secret key in .env would not match these fingerprints and would
+# still fail the scan.
+9fb9e61be154852aae314900f5856af70658aab6:.env:generic-api-key:2
+9fb9e61be154852aae314900f5856af70658aab6:.env:generic-api-key:5

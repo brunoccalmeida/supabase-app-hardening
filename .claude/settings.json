@@ -7,37 +7,29 @@
       "Bash(git push -f*)",
       "Bash(git push * -f*)",
       "Bash(git push * +*)",
-      "Bash(git push * main)",
-      "Bash(git push * main *)",
-      "Bash(git push *:main)",
-      "Bash(git push *:main *)",
-      "Bash(git push * refs/heads/main)",
-      "Bash(git push * refs/heads/main *)",
-      "Bash(git push *:refs/heads/main)",
-      "Bash(git push *:refs/heads/main *)",
       "PowerShell(gh pr merge *--admin*)",
       "PowerShell(git push *--force*)",
       "PowerShell(git push -f*)",
       "PowerShell(git push * -f*)",
       "PowerShell(git push * +*)",
-      "PowerShell(git push * main)",
-      "PowerShell(git push * main *)",
-      "PowerShell(git push *:main)",
-      "PowerShell(git push *:main *)",
-      "PowerShell(git push * refs/heads/main)",
-      "PowerShell(git push * refs/heads/main *)",
-      "PowerShell(git push *:refs/heads/main)",
-      "PowerShell(git push *:refs/heads/main *)",
       "Read(.env)",
       "Read(.env.*)",
-      "Read(!.env.example)",
-      "Edit(.env)",
-      "Edit(.env.*)",
-      "Edit(!.env.example)"
+      "Read(!.env.example)"
     ]
   },
-  "enabledPlugins": {
-    "mission@brunoccalmeida-plugins": true
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/session-start.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   },
   "extraKnownMarketplaces": {
     "brunoccalmeida-plugins": {
@@ -47,5 +39,8 @@
       },
       "autoUpdate": false
     }
+  },
+  "enabledPlugins": {
+    "mission@brunoccalmeida-plugins": true
   }
 }
