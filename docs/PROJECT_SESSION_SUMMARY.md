@@ -10,7 +10,9 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Item | Estado |
 | --- | --- |
 | Repositório | `brunoccalmeida/supabase-app-hardening`, **público** (ruleset exige; ver o plano) |
-| Projeto Supabase ao vivo | Pausado (API responde `540`) até as correções; restaurável por 1 ano |
+| Projeto Supabase ao vivo | **Restaurado** em 2026-11-28 (16:14 UTC) só para leitura (M2a-c); pausar de novo depois da M2c (plano, registro de decisões). Postgres `17.12.0.002`, Auth `2.199.0`, PostgREST `17.1` |
+| Relatório de auditoria | `docs/AUDIT_REPORT.md`: camada de banco feita (M2a, [#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)): F-1 Low, F-2 Low, F-3 Medium, F-4 High, 2 observações; resumo executivo pendente até a M2c |
+| Skill `audit-finding` | Avaliação adiada para [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35) (P2), com teste em 3 casos |
 | Linha de base | Tag anotada `generated-baseline` em `511b8c90`, no GitHub; nunca mover |
 | Núcleo do automation-template | v1.0.1 adotado na M0c-a ([#4](https://github.com/brunoccalmeida/supabase-app-hardening/issues/4)); `copier update` funciona |
 | Portões do núcleo no CI | `core-checks` (encoding, gitleaks, zizmor) e `ci-passed`; vistos falhando no CI, exceto o secret-scan, visto falhando num clone local (ver o plano) |
@@ -27,17 +29,27 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Próxima missão
 
-1. **M2a, auditoria do banco** ([#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)),
-   a primeira das três sub-issues da M2 ([#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21));
-   cria o `docs/AUDIT_REPORT.md`. Depois, M2b (#23) e M2c (#24).
-2. No início da M2a, o dono decide se o projeto remoto pausado é restaurado só para leitura
-   (Auth, SMTP, allowlist de redirect, schemas expostos, chaves legadas, SSL, Network
-   Restrictions) ou se isso vai para as limitações; vale para a M2a, a M2b e a M2c.
-3. Na M2a, conferir as regras `security-` da skill oficial `supabase-postgres-best-practices`
-   (sem instalar) e, depois de 2–3 achados, decidir se cria a skill `audit-finding`
-   (critérios no plano, registro de decisões, entrada de 2026-11-28 sobre skills e agentes).
+1. **M2b, chaves e acesso pelo servidor** ([#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)):
+   acrescenta ao `docs/AUDIT_REPORT.md` a parte de chaves (secret key no servidor, `.env`
+   versionado). As chaves legadas já foram desligadas na geração ([GENERATION.md](GENERATION.md)).
+   Depois, M2c ([#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)), que fecha o resumo executivo.
+2. Pendente da M2a: conferir as regras `security-` da skill oficial
+   `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
+3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
+   evidência do banco vinda das migrations da tag no stack local.
 
 ## Armadilhas e lembretes
+
+- **Fontes antes de interpretar:** na M2a, três interpretações saíram antes da fonte e
+  precisaram de nova pesquisa. Ordem: fatos, depois fontes, depois classificação.
+- **Backup do remoto** (`~/Downloads/db_cluster-28-11-2026@00-53-55.backup.gz`, sha256
+  `98aa7667…1c624c4`) fica fora do Git: o histórico de migrations dele grava o e-mail da conta.
+- **Advisor local ≠ advisor do painel:** o CLI 3.4.0 não acusa o lint 0029 que o remoto acusa
+  (anotado na [#26](https://github.com/brunoccalmeida/supabase-app-hardening/issues/26)).
+- **Projeto Free restaurado volta a pausar por inatividade** (cerca de uma semana sem uso,
+  segundo a página de pausa do Supabase); se pausar antes da M2c, restaurar de novo e registrar.
+- **SQL Editor do painel:** rascunho não salvo bloqueia a navegação ("Leave site?"); a grade de
+  resultados é virtualizada, role para ler todas as linhas.
 
 - **O `.env` está versionado** pelo gerador (URL e publishable key); segredo local só em
   `.env.local`. As 2 publishable keys estão triadas no `.gitleaksignore`; qualquer outra
@@ -80,12 +92,11 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   as armadilhas); reforça o achado de tirar o `.env` do Git (#23).
 - Página pública acessa o banco pelo servidor: `client.server.ts` usa
   `SUPABASE_SERVICE_ROLE_KEY` (ignora a RLS) (#23).
+- `/book/$slug` devolve a qualquer visitante o `id` dos serviços e o `user_id` (Auth) dos
+  membros; os IDs de serviço tornam o F-1 alcançável (#23).
 - Chaves JWT legadas `anon`/`service_role` e o JWT secret HS256: já desligados na geração,
   antes da pausa ([GENERATION.md](GENERATION.md), linhas da linha do tempo ~00:19 e ~00:23) (#23).
 - Sem proteção contra agendamentos falsos (admitido pelo próprio Lovable) (#24).
-- O calendário mostrou um agendamento das 09:00Z às 06:00, no fuso do navegador (UTC−3):
-  parece ignorar o `timezone` do estúdio (visto na M1b, sem análise); vai para as limitações como bug funcional (#22).
-- Várias funções `SECURITY DEFINER`; `GRANT SELECT, DELETE` em `studio_members` (#22).
 - Nome "Studiobook" inventado pelo gerador: conferir contra a invariante 6 (#24).
 - Scanner não acusou nada sobre isolamento entre estúdios nem sobre o acesso via servidor (comparação na M5a, #27).
 - "Project rules" do `AGENTS.md` do gerador (`git show generated-baseline:AGENTS.md`) são
