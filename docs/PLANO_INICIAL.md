@@ -482,7 +482,9 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - `/security-review` e os plugins `claude-security`/`security-guidance` leem código e diff,
     não um serviço rodando (<https://code.claude.com/docs/en/security-guidance>); daí
     (inferência) não veem RLS nem grants no banco. Servem, no máximo, de comparação na
-    missão 8. Trail of Bits e Semgrep: nada específico de Supabase/RLS.
+    missão 8. Trail of Bits (<https://github.com/trailofbits/skills>) e Semgrep
+    (<https://github.com/semgrep/skills>, beta): nenhuma skill de Supabase, Postgres ou RLS
+    na tabela dos READMEs (o conteúdo das skills não foi lido).
   - Plugin de terceiros executa código com os privilégios do usuário
     (<https://code.claude.com/docs/en/plugins/security>): cada instalação precisa de motivo
     registrado aqui.
