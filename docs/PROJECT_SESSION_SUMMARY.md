@@ -22,12 +22,16 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Supabase local | CLI 3.4.0 fixado no `package.json`; `supabase/config.jsonc`; as 5 migrations do gerador aplicam sem alteração (M1a, [#15](https://github.com/brunoccalmeida/supabase-app-hardening/issues/15)) |
 | Seed | `bun run db:seed` (`scripts/seed/`): 2 estúdios × (dono + trainer) com login, IDs fixos em `scripts/seed/data.ts`; só roda depois de `supabase db reset` (M1b, [#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)) |
 | App local | `bun run dev` em <http://localhost:8080>, contra a stack local pelo `.env.local`; passos no README, "Run locally" |
+| Milestone "MVP" | Prazo 2026-12-09; issues [#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21) (M2, mãe de #22–#24) a [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) (M5a), divididas na missão de plano ([#20](https://github.com/brunoccalmeida/supabase-app-hardening/issues/20)) |
 | Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. **M2, auditoria** (ainda sem issue): abrir a issue no início do ciclo, a partir do plano e
-   das pistas abaixo; usa a stack e o seed da M1.
+1. **M2a, auditoria do banco** ([#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)),
+   a primeira das três sub-issues da M2 ([#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21));
+   cria o `docs/AUDIT_REPORT.md`. Depois, M2b (#23) e M2c (#24).
+2. No início da M2b e da M2c, o dono decide se o projeto remoto pausado é restaurado só para
+   leitura (Auth, allowlist de redirect, chaves legadas) ou se isso vai para as limitações.
 
 ## Armadilhas e lembretes
 
@@ -63,18 +67,21 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 - `core.autocrlf=true` na máquina, mas o `.gitattributes` (`eol=lf`) manda; o repositório
   guarda LF.
 
-## Pistas para a M2 (sem análise ainda)
+## Pistas para a M2 (sem análise ainda; issue de cada uma entre parênteses)
+
+- O `supabase/config.jsonc` é nosso (M1a), não do gerador: nunca é evidência da configuração
+  do cliente.
 
 - O `SUPABASE_PROJECT_ID` do `.env` versionado aponta o CLI local para o projeto remoto (ver
-  as armadilhas); reforça o achado de tirar o `.env` do Git.
+  as armadilhas); reforça o achado de tirar o `.env` do Git (#23).
 - Página pública acessa o banco pelo servidor: `client.server.ts` usa
-  `SUPABASE_SERVICE_ROLE_KEY` (ignora a RLS).
-- Chaves JWT legadas `anon`/`service_role` ainda habilitadas ao lado das novas.
-- Sem proteção contra agendamentos falsos (admitido pelo próprio Lovable).
+  `SUPABASE_SERVICE_ROLE_KEY` (ignora a RLS) (#23).
+- Chaves JWT legadas `anon`/`service_role` ainda habilitadas ao lado das novas (#23).
+- Sem proteção contra agendamentos falsos (admitido pelo próprio Lovable) (#24).
 - O calendário mostrou um agendamento das 09:00Z às 06:00, no fuso do navegador (UTC−3):
-  parece ignorar o `timezone` do estúdio (visto na M1b, sem análise).
-- Várias funções `SECURITY DEFINER`; `GRANT SELECT, DELETE` em `studio_members`.
-- Nome "Studiobook" inventado pelo gerador: conferir contra a invariante 6.
-- Scanner não acusou nada sobre isolamento entre estúdios nem sobre o acesso via servidor.
+  parece ignorar o `timezone` do estúdio (visto na M1b, sem análise); vai para as limitações como bug funcional (#22).
+- Várias funções `SECURITY DEFINER`; `GRANT SELECT, DELETE` em `studio_members` (#22).
+- Nome "Studiobook" inventado pelo gerador: conferir contra a invariante 6 (#24).
+- Scanner não acusou nada sobre isolamento entre estúdios nem sobre o acesso via servidor (comparação na M5a, #27).
 - "Project rules" do `AGENTS.md` do gerador (`git show generated-baseline:AGENTS.md`) são
-  alegações a conferir (ex.: "no anon RLS policies").
+  alegações a conferir (ex.: "no anon RLS policies"), cada uma na sub-issue da sua superfície.

@@ -178,7 +178,8 @@ falham no app original. Isso já mostra **problema → prova**. M4 e M5a complet
 e o repo segue sendo citado a partir do marco citável. O prazo não é esticado.
 
 Estado: M0 e M1 concluídas. As missões do MVP que faltam estão no milestone "MVP" do GitHub,
-com data de 2026-12-09, e cada uma tem issue própria.
+com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a [#22], M2b
+[#23], M2c [#24]), M3 [#25], M4 [#26], M5a [#27].
 
 0. **Fundação enxuta (concluída).** Gerar o app, tag `generated-baseline` (app intacto), `docs/GENERATION.md`, regras, CI
    (audit, secret-scan, `ci-passed`), `check` e ruleset exigindo `ci-passed`; o CI veio do
@@ -422,7 +423,7 @@ com data de 2026-12-09, e cada uma tem issue própria.
     (<https://bun.com/docs/runtime/environment-variables>). Que elas chegam ao servidor do app
     sob `bun run dev` foi visto rodando (a doc não diz), não documentado.
   - `smoke` = reset + seed + login de cada usuário do seed com a publishable key.
-- **2026-11-28 (#20):** plano conferido contra o repositório e missões do MVP abertas como
+- **2026-11-28 ([#20]):** plano conferido contra o repositório e missões do MVP abertas como
   issues no milestone "MVP" (2026-12-09). Decidido:
   - M2 dividida em M2a (banco), M2b (chaves e servidor) e M2c (Auth e abuso), como sub-issues
     de uma issue-mãe. Motivo: uma mudança por PR, que se sustenta sozinha
@@ -456,3 +457,11 @@ com data de 2026-12-09, e cada uma tem issue própria.
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
 [#15]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/15
 [#16]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/16
+[#20]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/20
+[#21]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/21
+[#22]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/22
+[#23]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/23
+[#24]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/24
+[#25]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/25
+[#26]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/26
+[#27]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/27
