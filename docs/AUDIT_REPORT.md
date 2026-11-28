@@ -33,8 +33,9 @@ _Written when the review is complete (Auth settings and abuse paths are still be
   checks ([server functions](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions)).
   The front-end bundle is read from a production build (`bun run build`).
 - **Hosted project:** settings the repository cannot show (exposed schemas, grants on the hosted
-  database, SSL enforcement, network restrictions, Security Advisor) were read from the dashboard and
-  with read-only SQL. Nothing was changed there.
+  database, SSL enforcement, network restrictions, Security Advisor, Auth Site URL and Redirect URLs,
+  API keys, JWT signing keys) were read from the dashboard and with read-only SQL. Nothing was
+  changed there.
 - **Severity:** [OWASP Risk Rating Methodology](https://owasp.org/www-community/OWASP_Risk_Rating_Methodology):
   likelihood and impact are each the average of their 0–9 factors (below 3 low, 3 to below 6
   medium, 6 to 9 high), combined in the method's severity matrix. Technical impact is used, since the
@@ -252,6 +253,55 @@ getBookingPage, Sec-Fetch-Site: cross-site -> 403 Forbidden
 getBookingPage, Origin: http://localhost:8080 -> 200, the studio's public page
 ```
 
+The proofs below use this helper (run with `bun` from the repository root, the app on `bun run dev`).
+On the development server the function ID is the base64url of the JSON shown, as the dev stub
+`createClientRpc("<id>")` in `/src/lib/<file>` shows; the request and the response are seroval
+cross-JSON, as in the stub (`serverFnFetcher.js`).
+
+```ts
+import { toJSONAsync, fromCrossJSON } from "seroval";
+
+const APP = "http://localhost:8080";
+const fnId = (file: string, fn: string) =>
+  Buffer.from(
+    JSON.stringify({
+      file: `/src/lib/${file}?tss-serverfn-split`,
+      export: `${fn}_createServerFn_handler`,
+    }),
+  ).toString("base64url");
+
+export async function call(
+  file: string,
+  fn: string,
+  method: "GET" | "POST",
+  data: unknown,
+  headers: Record<string, string> = {},
+) {
+  const payload = JSON.stringify(await toJSONAsync({ data }));
+  const query = method === "GET" ? `?payload=${encodeURIComponent(payload)}` : "";
+  const res = await fetch(`${APP}/_serverFn/${fnId(file, fn)}${query}`, {
+    method,
+    body: method === "POST" ? payload : undefined,
+    headers: {
+      "x-tsr-serverFn": "true",
+      "content-type": "application/json",
+      Origin: APP,
+      ...headers,
+    },
+  });
+  return { status: res.status, text: await res.text() };
+}
+
+// A result decodes with plain seroval; a thrown error ("Unauthorized: …") needs the framework's
+// plugin, so read its message in the raw text instead.
+export const decode = (text: string) => fromCrossJSON(JSON.parse(text), { refs: new Map() });
+
+// e.g. decode((await call("booking.functions.ts", "getBookingPage", "GET", { slug: "studio-a" })).text)
+```
+
+Users are signed up with `POST $API/auth/v1/signup` and the publishable key; e-mails sent by the
+local stack are read in its Mailpit (`http://127.0.0.1:54324`).
+
 ### F-5: Any signed-up user can lock any e-mail address into their studio
 
 - **Where:** server function `inviteTrainer`
@@ -270,8 +320,9 @@ getBookingPage, Origin: http://localhost:8080 -> 200, the studio's public page
   - Clicking the invite link signs them in as a trainer of the inviter's studio.
   - They cannot leave: the delete answers `200` and removes nothing.
   - They cannot create their own studio ("You already belong to a studio").
-  - They cannot sign up again (`422`), and no other studio can invite them ("This email already has
-    an account").
+  - No other studio can invite them ("This email already has an account"). Signing up again
+    answered `422` on the local stack, where e-mail confirmation is off (see the notes); how sign-up
+    behaves with the hosted setting belongs to the Auth part of the review.
   - Within the app, only the inviter can release them, by removing the membership.
   - The same message also tells the inviter which addresses already have an account.
   - Each invite is an e-mail the platform sends in the app's name to an address the inviter chose.
@@ -335,7 +386,8 @@ getBookingPage, Origin: http://localhost:8080 -> 200, the studio's public page
   phone `555-0101`):
 
   ```text
-  createBooking {"slug":"studio-a","serviceId":"a0000000-…05a1","trainerId":"a0000000-…00a2",
+  createBooking {"slug":"studio-a","serviceId":"a0000000-0000-4000-8000-0000000005a1",
+                 "trainerId":"a0000000-0000-4000-8000-0000000000a2",
                  "date":"2026-12-01","startsAt":"2026-12-01T06:00:00.000Z",
                  "name":"Not Casey","email":"CASEY.A@example.com","phone":"555-9999"}
     no session, Origin: http://localhost:8080
@@ -345,7 +397,7 @@ getBookingPage, Origin: http://localhost:8080 -> 200, the studio's public page
   ```sql
   select a.client_id, c.name, c.phone, a.notes from appointments a
   join clients c on c.id = a.client_id where a.starts_at = '2026-12-01T06:00:00Z';
-  -- a0000000-…0ca1 | Casey Client | 555-0101 | Booked online
+  -- a0000000-0000-4000-8000-000000000ca1 | Casey Client | 555-0101 | Booked online
   select count(*) from clients where name = 'Not Casey';
   -- 0
   ```
@@ -376,7 +428,8 @@ getBookingPage, Origin: http://localhost:8080 -> 200, the studio's public page
 
   ```sql
   select count(*) from appointments
-  where starts_at = '2026-12-01T20:00:00Z' and trainer_id = 'a0000000-…00a2' and status <> 'cancelled';
+  where starts_at = '2026-12-01T20:00:00Z' and trainer_id = 'a0000000-0000-4000-8000-0000000000a2'
+    and status <> 'cancelled';
   -- 3
   ```
 
@@ -488,12 +541,20 @@ Server side, on the local app and a production build:
   ([API keys](https://supabase.com/docs/guides/api/api-keys)). The local stack still issues them
   (`ANON_KEY`, `SERVICE_ROLE_KEY` in `supabase status`, CLI 3.4.0), which says nothing about the
   hosted project.
-- **The session token goes to the builder's editor only on its preview hosts.**
+- **The session token leaves the page only on the builder's preview hosts.**
   `previewAuthStorage.ts` posts the session by `postMessage` only when the page runs in a frame on
-  one of the builder's preview domains, with `targetOrigin` set to the builder's editor origins, and
-  accepts replies only from them; `postMessage` delivers only to a window whose origin matches
-  `targetOrigin` ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)). On any
-  other host the session stays in `localStorage`.
+  one of the builder's preview domains, and accepts replies only from the origins it posts to;
+  `postMessage` delivers only to a window whose origin matches `targetOrigin`
+  ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)). Who can receive it:
+  - On the preview domains (`lovableproject.com`, `lovable.app`, `gptengineer.run`): any
+    `https` origin on `lovable.dev` or `gptengineer.app` or one of their subdomains, when it is the
+    framing page; otherwise `https://lovable.dev`.
+  - On the builder's development domains (`lovableproject-dev.com`, `gpt-eng.com`): the same, plus
+    `http://localhost:3000`, so a page served on that port on the viewer's machine that frames the
+    preview receives the session.
+  - On any other host, such as the app's own domain, nothing: the session stays in `localStorage`.
+  These hosts belong to the builder's platform, not to this app's deployment; whether a third party
+  can serve a page on those origins was not tested (limitations).
 
 ## Builder's claims
 
@@ -540,7 +601,7 @@ claims:
 - Server functions were exercised on the development server (`bun run dev`); the production build was
   read, not run. The handlers are the same code in both.
 - Whether another user of the builder's hosting can obtain a host name that matches the wildcard
-  entries of the Redirect URLs (O-4) was not tested: that is the builder's platform, not this
-  project.
+  entries of the Redirect URLs (O-4), or serve a page on the origins that receive the preview
+  session, was not tested: that is the builder's platform, not this project.
 - How the invite flow behaves when the hosted "confirm e-mail" setting differs from the local one
   belongs to the Auth part of the review.
