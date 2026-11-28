@@ -33,6 +33,9 @@ _Written when the review is complete (Auth settings and abuse paths are still be
   likelihood and impact are each the average of their 0–9 factors (below 3 low, 3 to below 6
   medium, 6 to 9 high), combined in the method's severity matrix. Technical impact is used, since the
   app has no real business behind it. Each finding shows its factor scores in this order (likelihood factors: skill, motive, opportunity, size, ease of discovery, ease of exploit, awareness, intrusion detection; impact factors: confidentiality, integrity, availability, accountability); the scores are the reviewer's judgment.
+- **Finding template:** where, problem, who can do it, impact, proof (command or query and its
+  output, plus the database state after any write), severity with its factor scores, and the fix
+  direction. Fixes are chosen and tested in a later phase.
 - **Sources:** each recommendation cites the official documentation it comes from; anything not
   backed by a source is labelled as the reviewer's judgment.
 
@@ -51,6 +54,28 @@ read its settings, and restoring creates a new instance
   migration is the builder's last one (`20261127235048`). Auth and PostgREST versions before the
   restore were not recorded.
 
+## Inventory of the exposed schemas
+
+Exposed through the Data API (hosted dashboard, Data API settings): `public` and `graphql_public`;
+"Automatically expose new tables" is off. `graphql_public` has no tables or functions of the app.
+
+`public` holds 5 tables, all with RLS enabled, no views, and 7 functions. Grants on the hosted
+database, read with `information_schema.role_table_grants` (`MAINTAIN` read from the ACL):
+
+| Table | `anon` | `authenticated` |
+| --- | --- | --- |
+| `studios`, `services`, `clients`, `appointments` | `REFERENCES`, `TRIGGER`, `TRUNCATE`, `MAINTAIN` | all |
+| `studio_members` | `REFERENCES`, `TRIGGER`, `TRUNCATE`, `MAINTAIN` | `SELECT`, `DELETE`, `REFERENCES`, `TRIGGER`, `TRUNCATE`, `MAINTAIN` |
+
+| Function | Kind | `EXECUTE` (besides `postgres`, `service_role`) |
+| --- | --- | --- |
+| `is_studio_owner`, `is_studio_member`, `trainer_has_client` | `SECURITY DEFINER`, used in policies | `authenticated` |
+| `add_owner_member`, `block_member_studio`, `check_appointment_write` | `SECURITY DEFINER` trigger | none |
+| `update_updated_at_column` | `SECURITY INVOKER` trigger | `PUBLIC` (so `anon` and `authenticated`) |
+
+Policies: 16, all `TO authenticated`; none for `anon`. On the schema `public`, `anon`,
+`authenticated` and `service_role` have `USAGE` but not `CREATE`.
+
 ## Findings
 
 | ID | Finding | Severity |
@@ -64,17 +89,19 @@ read its settings, and restoring creates a new instance
 
 - **Where:** `public.appointments`; policies `Owners manage appointments` and
   `Trainers book own appointments`
-  ([migration](../supabase/migrations/20261127234348_98192bb2-07c6-4895-a2ec-36b0e7056b43.sql)).
+  ([first migration](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/supabase/migrations/20261127233325_a91ee6c9-6aac-49df-a5a3-6e4c4f44eca9.sql), [later migration](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/supabase/migrations/20261127234348_98192bb2-07c6-4895-a2ec-36b0e7056b43.sql), at the `generated-baseline` tag).
 - **Problem:** the policies check that the appointment's `studio_id` belongs to the caller, but
   nothing checks that `service_id` and `client_id` belong to that same studio. The foreign keys only
   require the rows to exist.
-- **Who can do it:** any signed-up user, since signing up lets a user create their own studio. The
-  IDs needed are public: the booking page `/book/<slug>` returns every service ID of a studio to
-  anyone.
+- **Who can do it:** any signed-up user, since signing up lets a user create their own studio.
+  Service IDs are public: the booking page `/book/<slug>` returns every service ID of a studio to
+  anyone. Client IDs are not exposed anywhere found so far.
 - **Impact:** the owner of studio A can create, in studio A, an appointment that uses studio B's
   service. `appointments.service_id` is `ON DELETE RESTRICT`, so studio B can then no longer delete
-  that service, and cannot see or remove the appointment that blocks it. No data of studio B is
-  read: the embedded service comes back empty under RLS.
+  that service, and cannot see or remove the appointment that blocks it. A foreign `client_id` is
+  accepted the same way, but `appointments.client_id` is `ON DELETE CASCADE`: studio B deleting its
+  client silently deletes studio A's appointment, so the harm falls on the attacker's own data. No
+  data of studio B was read in these tests.
 - **Proof** (local stack, seeded data; `A_OWNER_TOKEN` and `B_OWNER_TOKEN` are the owners' access
   tokens):
 
@@ -107,6 +134,25 @@ read its settings, and restoring creates a new instance
   -- 1 row: the service still exists
   ```
 
+  The client path, on a freshly seeded database:
+
+  ```shell
+  # Owner A books, in studio A, studio B's client
+  curl -X POST "$API/rest/v1/appointments" ... \
+    -d '{"studio_id":"a0000000-0000-4000-8000-000000000001",
+         "client_id":"b0000000-0000-4000-8000-000000000cb1",
+         "service_id":"a0000000-0000-4000-8000-0000000005a1",
+         "trainer_id":"a0000000-0000-4000-8000-0000000000a1",
+         "starts_at":"2026-12-11T10:00:00Z"}'
+  # -> 201 Created
+  ```
+
+  ```sql
+  select a.studio_id, a.client_id, c.studio_id from appointments a
+  join clients c on c.id = a.client_id where a.studio_id <> c.studio_id;
+  -- 1 row: studio a0000000-…0001, client b0000000-…0cb1 of studio b0000000-…0001
+  ```
+
 - **Severity: Low.** Likelihood 5.25, medium (5, 4, 7, 6, 3, 5, 4, 8); impact 0.75, low (0, 1, 1, 1).
 - **Fix (direction):** make the studio part of the reference, for example composite foreign keys
   `(studio_id, service_id)` and `(studio_id, client_id)` against unique `(studio_id, id)` keys, or
@@ -125,8 +171,17 @@ read its settings, and restoring creates a new instance
   [0029 `authenticated_security_definer_function_executable`](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable),
   "any signed-in user can call it through `POST /rest/v1/rpc/<name>`".
 - **Impact today:** none shown. The three functions only answer about the caller
-  (`auth.uid()`): owner A asking about studio B gets `false` from each, `anon` gets `401
-  permission denied`. The risk is the pattern: any later change to these functions is reachable by
+  (`auth.uid()`). On the local stack:
+
+  ```shell
+  curl -X POST "$API/rest/v1/rpc/is_studio_owner" -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Content-Type: application/json" -d '{"_studio_id":"b0000000-0000-4000-8000-000000000001"}'
+  # anon -> 401 {"code":"42501","message":"permission denied for function is_studio_owner"}
+  # same call with -H "Authorization: Bearer $A_OWNER_TOKEN" -> 200 false
+  # rpc/is_studio_member {"_studio_id":"b0000000-…0001"} as owner A -> 200 false
+  # rpc/trainer_has_client {"_client_id":"b0000000-…0cb1"} as owner A -> 200 false
+  ```
+ The risk is the pattern: any later change to these functions is reachable by
   every signed-in user with elevated privileges.
 - **Severity: Low.** Likelihood 5.1, medium (3, 1, 7, 6, 9, 1, 6, 8); impact 0, low (0, 0, 0, 0).
 - **Fix (direction):** move the helpers to a schema that is not exposed (the RLS guide's example
@@ -149,7 +204,7 @@ read its settings, and restoring creates a new instance
 - **Severity: Medium.** Likelihood 3.9, medium (6, 4, 2, 2, 3, 1, 4, 9): it needs a client that
   connects directly without SSL and someone on its network path; impact 4.25, medium (6, 3, 1, 7).
 - **Fix (direction):** turn it on. Supabase warns that it "immediately closes existing connections
-  that don't use SSL".
+  that don't use SSL" ([SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)).
 
 ### F-4: The database accepts connections from any IP address
 
@@ -165,7 +220,8 @@ read its settings, and restoring creates a new instance
   It only takes effect if the database password leaks or is guessed: the rating is for that
   scenario, as the method asks, and the finding is a missing layer of defence, not a way in by itself.
 - **Fix (direction):** allow only the addresses that need direct access. Supabase notes that Edge
-  Functions lose direct database access once restrictions apply (the app does not use them; to be
+  Functions lose direct database access once restrictions apply
+  ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)) (the app does not use them; to be
   confirmed in the fix phase).
 
 ## Observations
@@ -202,8 +258,10 @@ Tested through the Data API on the local stack, with the database state checked 
   that is not `booked` is rejected.
 - An owner cannot remove the owner membership or add members through the Data API.
 - No policy or function reads `user_metadata` or `app_metadata`.
-- No views in the exposed schemas. Trigger functions cannot be called through `/rpc` (`404`,
-  `PGRST202`), and no role has `EXECUTE` on them.
+- No views in the exposed schemas. Trigger functions cannot be called through `/rpc`: owner A gets
+  `404` (`PGRST202`, not in the schema cache) for `check_appointment_write`, `add_owner_member` and
+  also `update_updated_at_column`, the one trigger function that `PUBLIC` can execute. `anon` and
+  `authenticated` have no `EXECUTE` on the three `SECURITY DEFINER` trigger functions.
 
 ## Builder's claims about the database
 
@@ -222,9 +280,10 @@ the review.
 
 ## Notes for the test and CI phases
 
-- **The local Security Advisor misses lint 0029.** `supabase db advisors --type security --level info`
-  (CLI 3.4.0) returns no results on the same schema where the hosted advisor reports F-2. A CI gate
-  built on the local CLI would not catch it.
+- **The local Security Advisor did not report lint 0029.** `supabase db advisors --type security
+  --level info` (CLI 3.4.0) returns `{"results":[]}` on the same schema where the hosted advisor
+  reports F-2. The CLI does not print which lints it runs, so whether its linter lacks 0029 or skips
+  it was not established. A CI gate built on the local CLI would not have caught F-2.
 - **The local stack grants more than the hosted project.** Locally, the default privileges still give
   `anon` and `authenticated` every privilege on new tables in `public`; the hosted project gives
   them only `REFERENCES`, `TRIGGER`, `TRUNCATE` and `MAINTAIN` (the platform change that stopped
@@ -240,5 +299,6 @@ the review.
 - Hosted settings are the state after the restore described above.
 - The dashboard's Data API page shows "0 of 5 tables exposed" while `authenticated` has table grants
   and the app works; what that counter means was not sourced, so it is not used as evidence.
-- PostgREST 17 documentation could not be read (rate-limited); its behaviour was taken from the
-  v12.2.3 docs and from the tests above.
+- PostgREST 17 documentation could not be read (rate-limited). The one statement that leans on
+  PostgREST docs, that the Data API has no operation running `TRUNCATE` (O-1), rests on Supabase's
+  own page and on the v12.2.3 docs. Everything else about the Data API comes from the tests above.

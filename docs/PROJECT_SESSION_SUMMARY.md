@@ -32,7 +32,9 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 1. **M2b, chaves e acesso pelo servidor** ([#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)):
    acrescenta ao `docs/AUDIT_REPORT.md` a parte de chaves (secret key no servidor, `.env`
    versionado). As chaves legadas já foram desligadas na geração ([GENERATION.md](GENERATION.md)).
-   Depois, M2c ([#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)), que fecha o resumo executivo.
+   Depois, M2c ([#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)), que fecha o resumo executivo;
+   nele, o F-4 (High) aparece como camada de defesa ausente, que só pesa se a senha do banco
+   vazar, não como acesso aberto.
 2. Pendente da M2a: conferir as regras `security-` da skill oficial
    `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
