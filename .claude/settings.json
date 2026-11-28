@@ -36,8 +36,19 @@
       "Edit(!.env.example)"
     ]
   },
-  "enabledPlugins": {
-    "mission@brunoccalmeida-plugins": true
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/session-start.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   },
   "extraKnownMarketplaces": {
     "brunoccalmeida-plugins": {
@@ -47,5 +58,8 @@
       },
       "autoUpdate": false
     }
+  },
+  "enabledPlugins": {
+    "mission@brunoccalmeida-plugins": true
   }
 }
