@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { claimBookingAttempt, clientIp, verifyTurnstile } from "./booking-guard.server";
+import { guardBooking } from "./booking-guard.server";
 import { freeSlots, loadPublicPage } from "./booking.server";
 
 const slug = z.string().trim().min(1).max(64);
@@ -48,23 +48,8 @@ export const createBooking = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data }) => {
-    const ip = clientIp();
-    if (!ip) {
-      console.error("createBooking: the request carries no client IP");
-      return { ok: false as const, error: "Booking failed. Please try again." };
-    }
-    if (!(await verifyTurnstile(data.turnstileToken, ip))) {
-      return {
-        ok: false as const,
-        error: "We could not confirm you are not a robot. Please try again.",
-      };
-    }
-    if (!(await claimBookingAttempt(ip))) {
-      return {
-        ok: false as const,
-        error: "Too many bookings from your connection. Please try again in an hour.",
-      };
-    }
+    const refusal = await guardBooking(data.turnstileToken);
+    if (refusal) return { ok: false as const, error: refusal };
     const { db, studio, service, slots } = await freeSlots(
       data.slug,
       data.serviceId,

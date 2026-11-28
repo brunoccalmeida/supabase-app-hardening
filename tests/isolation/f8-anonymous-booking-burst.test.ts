@@ -2,7 +2,7 @@
 // so a script repeating the booking page's two calls filled a studio's online calendar. The
 // report filled the whole 60-day window in about a minute; one trainer's day (30 slots of
 // the 30-minute service) shows the same gap in about a second. Fixed by a per-visitor rate
-// limit on createBooking: 5 bookings per client IP per rolling hour.
+// limit on createBooking: 5 bookings per visitor (IPv4 address or IPv6 /64) per rolling hour.
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { anonClient, observer } from "./clients";
 import {
@@ -18,7 +18,6 @@ import {
 const LIMIT_PER_VISITOR = 5;
 
 const date = upcomingWeekday(2);
-let offered: string[];
 
 const bookedAt = async (slots: string[]) => {
   const times = new Set(slots.map((s) => new Date(s).getTime()));
@@ -27,18 +26,17 @@ const bookedAt = async (slots: string[]) => {
   );
 };
 
-beforeAll(async () => {
-  await removeOnlineBookings();
-  offered = await freeSlots(date);
-  if (offered.length <= LIMIT_PER_VISITOR + 1) {
-    throw new Error(`too few free slots on ${date}: ${offered.length}`);
-  }
-});
+beforeAll(removeOnlineBookings);
 
 afterAll(removeOnlineBookings);
 
 test("one anonymous visitor's burst of bookings stops at the per-visitor limit", async () => {
   const ip = newVisitorIp();
+  // The slots free now, so the other tests' bookings do not count, whatever the order.
+  const offered = await freeSlots(date);
+  if (offered.length <= LIMIT_PER_VISITOR) {
+    throw new Error(`too few free slots on ${date}: ${offered.length}`);
+  }
   // One request at a time, as the report's script: the gap is the missing limit, not a race.
   for (const [i, startsAt] of offered.entries()) {
     await book(
@@ -97,7 +95,7 @@ test("an anonymous caller cannot use up a visitor's limit through the Data API",
   expect(await bookedAt([slot])).toHaveLength(1);
 });
 
-// The per-IP lock in claim_booking_attempt keeps parallel attempts of one IP from all counting
+// The per-visitor lock in claim_booking_attempt keeps parallel attempts of one visitor from all counting
 // under the limit before any is recorded. Through createBooking the Siteverify call spreads
 // the requests out: with the lock removed, 25 parallel bookings never passed the limit in 4
 // probe runs. So the claims go straight to the function, as the server calls it, with the
@@ -127,4 +125,27 @@ test("parallel attempts of one IP are counted one at a time", async () => {
 
   expect(claims.filter((c) => c.data === true)).toHaveLength(LIMIT_PER_VISITOR);
   expect(await bookedAt([slot])).toEqual([]);
+});
+
+// One IPv6 host gets a whole /64 and makes new random addresses inside it (RFC 4291 section
+// 2.5.1, RFC 8981 section 3.4), so the limit counts an IPv6 visitor by its /64, as Cloudflare's
+// previous rate limiting did ("an individual IPv4 address or IPv6 /64 IP range",
+// https://developers.cloudflare.com/waf/reference/legacy/old-rate-limiting/).
+test("a visitor who changes address inside one IPv6 /64 shares one limit", async () => {
+  const prefix = newVisitorIp().replace(/::1$/, "");
+  const free = await freeSlots(date);
+  if (free.length <= LIMIT_PER_VISITOR + 1) {
+    throw new Error(`too few free slots left on ${date}: ${free.length}`);
+  }
+  const tried = free.slice(0, LIMIT_PER_VISITOR + 1);
+  for (const [i, startsAt] of tried.entries()) {
+    await book(
+      date,
+      startsAt,
+      { name: `Rotating ${i}`, email: `f8.rotating${i}@${TEST_DOMAIN}`, phone: "555-0000" },
+      { ip: `${prefix}::${(i + 2).toString(16)}` },
+    );
+  }
+
+  expect(await bookedAt(tried)).toHaveLength(LIMIT_PER_VISITOR);
 });

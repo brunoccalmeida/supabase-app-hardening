@@ -11,7 +11,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | --- | --- |
 | Repositório | `brunoccalmeida/supabase-app-hardening`, **público** (ruleset exige; ver o plano) |
 | Projeto Supabase ao vivo | Restaurado em 2026-11-28 (16:14 UTC) só para leitura (M2a-c); leituras encerradas na M2c; **pausado** de novo em 2026-11-28, pelo painel, a pedido do dono (a API responde `540`). Postgres `17.12.0.002`, Auth `2.199.0`, PostgREST `17.1` |
-| Relatório de auditoria | `docs/AUDIT_REPORT.md`: banco (M2a, [#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)) e chaves/servidor (M2b, [#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)) e Auth/abuso (M2c, [#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)) feitos: F-1 Low, F-2 Low, F-3 Medium, F-4 High, F-5 High, F-6 Medium, F-7 Low, F-8 High, F-9 Medium, 6 observações, resumo executivo com a ordem das correções. Relatório completo. F-8 **mitigado** na M5a-1 ([#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44)): Turnstile e limite de 5 por IP por hora; a confirmação por e-mail fica com o F-6 |
+| Relatório de auditoria | `docs/AUDIT_REPORT.md`: banco (M2a, [#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)) e chaves/servidor (M2b, [#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)) e Auth/abuso (M2c, [#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)) feitos: F-1 Low, F-2 Low, F-3 Medium, F-4 High, F-5 High, F-6 Medium, F-7 Low, F-8 High, F-9 Medium, 6 observações, resumo executivo com a ordem das correções. Relatório completo. F-8 **mitigado** na M5a-1 ([#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44)): Turnstile e limite de 5 por visitante (IPv4 ou /64 do IPv6) por hora; a confirmação por e-mail fica com o F-6 |
 | Skill `audit-finding` | Avaliação adiada para [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35) (P2), com teste em 3 casos |
 | Linha de base | Tag anotada `generated-baseline` em `511b8c90`, no GitHub; nunca mover |
 | Núcleo do automation-template | v1.0.1 adotado na M0c-a ([#4](https://github.com/brunoccalmeida/supabase-app-hardening/issues/4)); `copier update` funciona |
@@ -45,7 +45,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 - **Chave de teste do Turnstile aceita qualquer token** (observado com `curl`: `forged.token` deu
   `success: true`); o pesquisador tinha relatado o contrário, por um resumo da página. Recusa de
   token só se prova com o `fetch` simulado.
-- **Limite por IP dura uma hora no banco:** teste e uso manual do app no mesmo IP gastam a cota;
+- **Limite por visitante dura uma hora no banco:** teste e uso manual do app no mesmo IP gastam a cota;
   nos testes, `newVisitorIp()`; no navegador local (IP `::1`), `bun run smoke` zera.
 - **Backup de sonda fora do `$TMP`:** na M5a-1 um `cp` para o `$TMP` deixou a mutação no arquivo
   (não versionado); use um caminho absoluto do scratchpad e confira com `grep` depois de desfazer.

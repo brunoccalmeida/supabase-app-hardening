@@ -1,7 +1,8 @@
 // F-8 (docs/AUDIT_REPORT.md): the two layers that stand between an anonymous visitor and
 // createBooking, which writes with the secret key. A Cloudflare Turnstile token, validated on
-// the server, makes each booking cost a solved challenge; a per-IP rate limit, counted in
-// Postgres, caps what one visitor books even when the challenges are solved.
+// the server, makes each booking cost a solved challenge; a per-visitor rate limit (IPv4
+// address or IPv6 /64), counted in Postgres, caps what one visitor books even when the
+// challenges are solved.
 import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -11,7 +12,7 @@ const SITEVERIFY_TIMEOUT_MS = 5000;
 // (https://developers.cloudflare.com/fundamentals/reference/http-headers/). X-Forwarded-For is
 // not used: Cloudflare appends to a value the client sent, so its first entry can be forged.
 // Off Cloudflare (the dev server), the socket address.
-export function clientIp(): string | undefined {
+function clientIp(): string | undefined {
   return getRequestHeader("cf-connecting-ip") ?? getRequestIP();
 }
 
@@ -49,12 +50,32 @@ export async function verifyTurnstile(token: string, remoteIp: string): Promise<
 
 // Records the attempt and answers whether this IP is still within the limit
 // (public.claim_booking_attempt, migration booking_rate_limit).
-export async function claimBookingAttempt(ip: string): Promise<boolean> {
+async function claimBookingAttempt(ip: string): Promise<"granted" | "limited" | "failed"> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin.rpc("claim_booking_attempt", { p_client_ip: ip });
   if (error) {
     console.error("claim_booking_attempt failed", error);
-    return false;
+    return "failed";
   }
-  return data === true;
+  return data === true ? "granted" : "limited";
+}
+
+// Both layers, in order, for createBooking: null lets the booking through, a string is the
+// refusal shown to the visitor. The Turnstile check runs first, so a request without a solved
+// challenge does not spend the visitor's limit.
+export async function guardBooking(turnstileToken: string): Promise<string | null> {
+  const ip = clientIp();
+  if (!ip) {
+    console.error("createBooking: the request carries no client IP");
+    return "Booking failed. Please try again.";
+  }
+  if (!(await verifyTurnstile(turnstileToken, ip))) {
+    return "We could not confirm you are not a robot. Please try again.";
+  }
+  const claim = await claimBookingAttempt(ip);
+  if (claim === "limited") {
+    return "Too many bookings from your connection. Please try again in an hour.";
+  }
+  if (claim === "failed") return "Booking failed. Please try again.";
+  return null;
 }

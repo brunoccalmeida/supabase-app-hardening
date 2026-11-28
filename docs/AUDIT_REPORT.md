@@ -12,13 +12,14 @@ anonymous visitors. Database and server attacks ran against a local copy of the 
 hosted settings were read, not changed. Not covered: see [Limitations](#limitations).
 
 **Bottom line:** studios cannot read each other's data, and the secret key stays on the server. The
-risks sit in what the app lets people do to each other: an anonymous visitor can flood a studio's
-calendar, and any signed-up user can bind someone else's e-mail to their studio. As generated, the
-app also cannot onboard real users, since Auth e-mail still runs on the built-in service (O-5).
+risks sit in what the app lets people do to each other: an anonymous visitor could flood a studio's
+calendar (F-8, now mitigated by a bot check and a per-visitor rate limit), and any signed-up user
+can bind someone else's e-mail to their studio. As generated, the app also cannot onboard real
+users, since Auth e-mail still runs on the built-in service (O-5).
 
 | Severity | Findings |
 | --- | --- |
-| High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor; [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio; [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks |
+| High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio; [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks |
 | Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections; [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client; [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords |
 | Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references; [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API; [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
 
@@ -146,7 +147,7 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 | [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Any signed-up user can lock any e-mail address into their studio | High |
 | [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | A public booking is filed under an existing client by e-mail alone | Medium |
 | [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Concurrent public bookings can double-book a trainer | Low |
-| [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | One anonymous visitor can fill a studio's whole online calendar | High |
+| [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | One anonymous visitor can fill a studio's whole online calendar | High (mitigated) |
 | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | The password policy accepts six-character passwords | Medium |
 
 ### F-1: An appointment can point at another studio's service or client
@@ -609,7 +610,8 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   describe are in place:
   - **Bot check:** the booking form carries a Cloudflare Turnstile token, and `createBooking`
     refuses a booking unless Siteverify validates it; an unreachable Siteverify refuses too.
-  - **Rate limit:** at most 5 booking attempts per client IP in a rolling hour, counted in Postgres
+  - **Rate limit:** at most 5 booking attempts per visitor in a rolling hour, a visitor being an
+    IPv4 address or the /64 of an IPv6 address (one IPv6 host gets a whole /64), counted in Postgres
     (`private.booking_attempts`, outside the Data API) by `public.claim_booking_attempt`, which
     only `service_role` can run. Each attempt deletes every recorded attempt older than an hour, so
     an IP address stays only until the next attempt after its hour.
@@ -620,8 +622,9 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     [`booking-guard.server.test.ts`](../src/lib/booking-guard.server.test.ts), since Cloudflare's
     always-pass test secret accepted any token when tried.
   - **Still open:** a booking still takes the slot before anyone confirms the e-mail (the third
-    layer, with F-6, after custom SMTP, O-5). An attacker with many IP addresses who solves the
-    challenges gets 5 bookings per address and hour. Visitors who share one address (an office, a
+    layer, with F-6, after custom SMTP, O-5). An attacker with many IPv4 addresses or IPv6 /64s who
+    solves the challenges gets 5 bookings per address and hour; one IPv6 customer often holds
+    many /64s, since a site may get a /56 or a /48 ([RFC 6177](https://www.rfc-editor.org/rfc/rfc6177)). Visitors who share one address (an office, a
     mobile carrier) share its limit; Cloudflare advises against IP keys for that reason
     ([rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)),
     but an anonymous form has no other key the visitor does not choose. The client IP comes from

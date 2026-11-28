@@ -626,8 +626,8 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   F-9) é configuração do painel: sem teste local, sem prova no CI, e o projeto está pausado. Vai
   para a M5b com os outros do painel. Decidido com o dono. Sub-issues: [#44] (F-8), [#45] (F-5),
   [#46] (README e nome).
-  - **F-8 em duas camadas:** Turnstile validado no servidor e limite de 5 tentativas por IP por
-    hora, no Postgres. Fontes: OWASP API6:2023 (detecção de humano para fluxos sensíveis, com o
+  - **F-8 em duas camadas:** Turnstile validado no servidor e limite de 5 tentativas por visitante
+    (IPv4, ou o /64 do IPv6) por hora, no Postgres. Fontes: OWASP API6:2023 (detecção de humano para fluxos sensíveis, com o
     exemplo da reserva), o guia do Cloudflare para formulários (Turnstile mais rate limiting, "the
     client-side widget alone does not protect your forms") e o ASVS 5.0 2.1.3/2.3.2/2.4.1 (limites
     documentados e anti-automação). A terceira camada, confirmar o e-mail antes de ocupar o
@@ -636,6 +636,11 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     é aproximado e conta em cada local separado, e ele não roda no `vite dev`, então o CI não o
     provaria. O padrão segue o exemplo "Rate limit per IP" da Supabase (tabela em schema não
     exposto). A função é `security invoker` e só o `service_role` a executa.
+  - **IPv6 contado pelo /64** (achado do reviewer): um host recebe o /64 inteiro e cria endereços
+    aleatórios nele (RFC 4291 2.5.1, RFC 8981 3.4), e o rate limiting anterior do Cloudflare contava
+    "IPv6 /64 IP range" (<https://developers.cloudflare.com/waf/reference/legacy/old-rate-limiting/>).
+    Nenhuma norma fixa o prefixo da chave; /64 é julgamento, e um cliente com /56 ou /48 (RFC 6177)
+    ainda tem muitas chaves.
   - **Chave do limite = IP**, apesar de o Cloudflare desaconselhar IP como chave (NAT, celular):
     num formulário anônimo, o e-mail é escolhido pelo atacante, e o IP é o único identificador que
     ele não escolhe (julgamento). O IP vem do `CF-Connecting-IP`, nunca do `X-Forwarded-For`, em
