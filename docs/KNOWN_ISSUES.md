@@ -26,14 +26,6 @@ Entries are numbered in the order they were found and never renumbered. A fixed 
 - **Impact:** none today, since they only answer about the caller; any later change to them runs with elevated privileges for every signed-in user.
 - **Test:** [`tests/isolation/f2-definer-helpers.test.ts`](../tests/isolation/f2-definer-helpers.test.ts), one test per function.
 
-## KI-4: a public booking is filed under an existing client by e-mail alone
-
-- **Where:** server function `createBooking`, `src/lib/booking.functions.ts` ([F-6](AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone)).
-- **Expected:** an anonymous booking does not write into an existing client's record, since nothing proves the visitor owns the address.
-- **Actual:** an anonymous booking with `CASEY.A@example.com`, name "Not Casey", creates an active appointment whose `client_id` is Casey Client's.
-- **Impact:** appointments appear under a real client's name and contact details, booked by someone else, with nothing kept about who booked.
-- **Test:** [`tests/isolation/f6-booking-existing-client.test.ts`](../tests/isolation/f6-booking-existing-client.test.ts).
-
 Each new entry follows this shape:
 
 ```markdown

@@ -821,6 +821,27 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **CAPTCHA no cadastro e no login:** fica para a [#72] (P2). Ligado, exige token em todo
     login com senha (seed, `smoke`, `signedIn()` dos testes), e nenhuma fonte achada diz se o
     plano Free o inclui; com 15 caracteres, adivinhar fica bem mais caro.
+- **2026-11-29 (M5b-4, [#59]):** correção do F-6: **todo agendamento online cria uma ficha
+  própria**, marcada em `clients.source = 'online'` (as demais ficam `'staff'`), com o selo
+  "Booked online, e-mail not confirmed" na lista de clientes e no seletor do calendário. A
+  confirmação do e-mail antes de ligar ao cliente existente ficou de fora, porque exige SMTP
+  próprio (O-5, [#60]) e juntaria duas missões num PR. Decidido com o dono.
+  - **Fontes:** Supabase Auth (<https://supabase.com/docs/guides/auth/identities>, "How Auth
+    links identities": *"Linking an identity to a user with an unverified email address could
+    lead to pre-account takeover attacks"*) e OWASP Authentication Cheat Sheet ("Secure Federated
+    Account Linking": *"Do not automatically link accounts solely because their `email` … match"*),
+    ambas conferidas literalmente. As duas falam de contas de login; a ficha de cliente é
+    analogia (juízo).
+  - **Impacto novo, achado na missão:** o agendamento anônimo com o e-mail de um cliente torna
+    `trainer_has_client` verdadeiro para o trainer escolhido, que passa a ler a ficha (com as
+    notas de saúde). Visto falhando como teste comum; nota do F-6 refeita com a skill
+    `writing-audit-findings`: confidencialidade 0 → 6, impacto 3.25 → 4.75, segue Medium.
+  - **Ficha órfã:** se o insert do agendamento falha (horário tomado), a ficha criada para ele
+    é apagada; teste no `f7-concurrent-double-booking.test.ts`, visto falhando por mutação (10
+    fichas em vez de 1).
+  - **Fica aberto:** uma pessoa pode ter duas fichas, e o app não tem como juntá-las; o estúdio
+    faz isso à mão. A terceira camada do F-8 (confirmar antes de ocupar o horário) segue com o
+    SMTP.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -846,5 +867,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#56]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/56
 [#57]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/57
 [#58]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/58
+[#59]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/59
+[#60]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/60
 [#67]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/67
 [#72]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/72

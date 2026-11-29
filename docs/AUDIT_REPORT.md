@@ -21,7 +21,7 @@ users, since Auth e-mail still runs on the built-in service (O-5).
 | Severity | Findings |
 | --- | --- |
 | High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed in config, not yet applied to the hosted project) |
-| Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed in config, not yet applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client; [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords (fixed in config and in the app, not yet applied to the hosted project; no leaked-password check on the Free plan) |
+| Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed in config, not yet applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client (fixed); [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords (fixed in config and in the app, not yet applied to the hosted project; no leaked-password check on the Free plan) |
 | Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references; [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API; [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
 
 **Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
@@ -146,7 +146,7 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | SSL is not enforced on database connections | Medium |
 | [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | The database accepts connections from any IP address | High |
 | [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Any signed-up user can lock any e-mail address into their studio | High (fixed) |
-| [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | A public booking is filed under an existing client by e-mail alone | Medium |
+| [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | A public booking is filed under an existing client by e-mail alone | Medium (fixed) |
 | [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Concurrent public bookings can double-book a trainer | Low |
 | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | One anonymous visitor can fill a studio's whole online calendar | High (mitigated) |
 | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | The password policy accepts six-character passwords | Medium |
@@ -546,10 +546,18 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   with that e-mail (compared case-insensitively), the appointment is attached to that client, and the
   name and phone typed in the form are dropped. Nothing proves that the visitor owns the address.
 - **Who can do it:** any visitor, with no account, who knows the e-mail of one of the studio's
-  clients.
+  clients. That includes a trainer of the studio using the public form without signing in.
 - **Impact:** appointments appear in the studio's calendar under a real client's name and contact
   details, booked by someone else, with nothing kept about who booked. The visitor learns nothing
-  back: the answer is the same `{"ok":true}` whether or not the client existed. The builder's
+  back: the answer is the same `{"ok":true}` whether or not the client existed. The appointment
+  also opens the client's record to the trainer the visitor picks: the policy
+  `Trainers view their clients` lets a trainer read every client with whom
+  `public.trainer_has_client` finds an appointment of theirs
+  ([migration](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/supabase/migrations/20261127234348_98192bb2-07c6-4895-a2ec-36b0e7056b43.sql)),
+  and the record holds the client's e-mail, phone and the notes the studio's form labels
+  "injuries, health conditions". A trainer who books this way under a client's e-mail reads the
+  record of a client they do not train. This part was found in the fix phase
+  ([#59](https://github.com/brunoccalmeida/supabase-app-hardening/issues/59)). The builder's
   scanner lists it twice ("Anyone can book sessions under another client's profile", "Anyone can book
   under another customer's record", [GENERATION.md](GENERATION.md)).
 - **Proof** (local stack, freshly seeded; studio A's client Casey is `casey.a@example.com`,
@@ -572,11 +580,53 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   -- 0
   ```
 
-- **Severity: Medium.** Likelihood 5.9, medium (3, 4, 9, 9, 3, 5, 6, 8); impact 3.25, medium
-  (0, 3, 1, 9): the booking is anonymous, so it cannot be traced to anyone.
+  Trainer A reading the record of Jordan, owner A's client, before and after an anonymous booking
+  with Jordan's e-mail and trainer A
+  ([`f6-booking-existing-client.test.ts`](../tests/isolation/f6-booking-existing-client.test.ts),
+  run as a regular test before the fix):
+
+  ```text
+  bun run test:isolation tests/isolation/f6-booking-existing-client.test.ts
+  × an anonymous booking with an existing client's e-mail does not let the booked trainer read that client
+  AssertionError: expected [ { …(2) } ] to deeply equal []
+  ```
+
+  Before the booking the same read returned no rows; after it, trainer A received Jordan's row.
+
+- **Severity: Medium.** Likelihood 5.9, medium (3, 4, 9, 9, 3, 5, 6, 8); impact 4.75, medium
+  (6, 3, 1, 9): the booking is anonymous, so it cannot be traced to anyone, and each booking
+  discloses one client's record, health notes included, to one trainer of the same studio. Rated
+  again in the fix phase, when the disclosure was found (impact before: 3.25, with confidentiality
+  0); the level did not change. The factor scores are the reviewer's judgment.
 - **Fix (direction):** do not let an unauthenticated form write into an existing client record:
   keep online bookings as a separate, unconfirmed record that the studio reviews, or confirm the
   address before attaching it. Chosen and tested in the fix phase.
+- **Status: fixed** ([#59](https://github.com/brunoccalmeida/supabase-app-hardening/issues/59)).
+  - **Own record:** `createBooking` no longer looks up a client by e-mail; every online booking
+    creates a new client record with the name, e-mail and phone typed in the form, so the chosen
+    trainer reads only what the visitor typed. If the appointment insert then fails (the slot was
+    just taken), the record is deleted with it.
+  - **Marked for review:** the new column `clients.source` is `online` for those records and
+    `staff` for every other
+    ([migration](../supabase/migrations/20261129180000_clients_source.sql)); the client list and
+    the calendar's client picker show "Booked online, e-mail not confirmed" next to them, so the
+    studio can tell a visitor's record from its own.
+  - **Why this fix:** an address that nobody confirmed is not enough to link records. Supabase
+    Auth: "Linking an identity to a user with an unverified email address could lead to
+    pre-account takeover attacks" ([identities](https://supabase.com/docs/guides/auth/identities));
+    OWASP: "Do not automatically link accounts solely because their `email` … match"
+    ([Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html),
+    "Secure Federated Account Linking"). Judgment: both sources are about login accounts; a client record without login is the same
+    case by analogy. Confirming the address by e-mail before attaching was not chosen, because
+    it needs custom SMTP (O-5).
+  - **Proof:** [`f6-booking-existing-client.test.ts`](../tests/isolation/f6-booking-existing-client.test.ts)
+    (the booking gets its own record marked `online`; the trainer still cannot read the existing
+    client) and the orphan check in
+    [`f7-concurrent-double-booking.test.ts`](../tests/isolation/f7-concurrent-double-booking.test.ts),
+    in the `rls-gates` CI job.
+  - **Still open:** the studio's client list can now hold two records for one person, which the
+    studio merges by hand; the app has no merge. A booking still takes the slot before anyone
+    confirms the e-mail (F-8).
 
 ### F-7: Concurrent public bookings can double-book a trainer
 
@@ -712,7 +762,7 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     [`booking-guard.server.test.ts`](../src/lib/booking-guard.server.test.ts), since Cloudflare's
     always-pass test secret accepted any token when tried.
   - **Still open:** a booking still takes the slot before anyone confirms the e-mail (the third
-    layer, with F-6, after custom SMTP, O-5). An attacker with many IPv4 addresses or IPv6 /64s who
+    layer, after custom SMTP, O-5; the F-6 fix does not confirm addresses). An attacker with many IPv4 addresses or IPv6 /64s who
     solves the challenges gets 5 bookings per address and hour; one IPv6 customer often holds
     many /64s, since a site may get a /56 or a /48 ([RFC 6177](https://www.rfc-editor.org/rfc/rfc6177)). Visitors who share one address (an office, a
     mobile carrier) share its limit; Cloudflare advises against IP keys for that reason
@@ -942,7 +992,7 @@ claims:
 | Trainers see only their appointments and clients; "a DB trigger limits trainer edits to status (booked/completed) and notes" | Holds |
 | "no anon RLS policies" | Holds |
 | Trainer invites use `inviteUserByEmail`, "landing on public /set-password" so "the invited trainer sets a password and joins without creating a studio" | The invitee also cannot refuse or leave ([F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio)); the landing page depends on the hosted allowlist ([O-4](#observations)) |
-| Public booking runs only through server functions with the admin client, "returning only public studio fields", so visitors "must never read other client data" | Holds for reads; a visitor can still write under another client's record ([F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone)) |
+| Public booking runs only through server functions with the admin client, "returning only public studio fields", so visitors "must never read other client data" | Holds for reads; as generated, a visitor could still write under another client's record and open it to a trainer ([F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone), fixed) |
 | Free slots are "rechecked at booking" so the server never trusts "a slot sent by the browser" | Holds for one request; concurrent requests get through ([F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer)) |
 
 ## Notes for the test and CI phases
