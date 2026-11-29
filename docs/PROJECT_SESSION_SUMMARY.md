@@ -136,10 +136,9 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   (comparação completa no README, "Compared with the builder's own scanner"). O próprio gerador admitiu a falta de proteção contra agendamentos
   falsos (F-8).
 - Da avaliação da [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35), a conferir com fonte antes de mudar o relatório: a página de pausa
-  (<https://supabase.com/docs/guides/platform/free-project-pausing>) diz que o projeto restaurado
-  "will return to its previous state, including data and configurations", o que pode afinar a
-  ressalva "observed after that restore"; um juiz cego achou o Medium do F-3 inflado pelo
-  fator de detecção. Nos agentes de avaliação, limpeza de dados de teste só pelo ID criado:
-  um apagou, pelo padrão de e-mail, os dados de outro agente no mesmo stack.
+  (<https://supabase.com/docs/guides/platform/project-pausing>, segundo um juiz a URL atual)
+  diz que o projeto restaurado "will return to its previous state, including data and
+  configurations", o que pode afinar a ressalva "observed after that restore"; um juiz cego
+  achou o Medium do F-3 inflado pelo fator de detecção.
 - Ordem das correções: a do resumo executivo do relatório; o SMTP próprio (O-5) só depois da
   correção do F-5, porque o torna alcançável no remoto.
