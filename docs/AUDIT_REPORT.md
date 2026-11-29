@@ -20,7 +20,7 @@ users, since Auth e-mail still runs on the built-in service (O-5).
 
 | Severity | Findings |
 | --- | --- |
-| High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks |
+| High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed in config, not yet applied to the hosted project) |
 | Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections; [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client; [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords |
 | Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references; [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API; [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
 
@@ -297,6 +297,24 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   Functions lose direct database access once restrictions apply
   ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)) (the app does not use them; to be
   confirmed in the fix phase).
+- **Status: fixed in config, not yet applied to the hosted project**
+  ([#56](https://github.com/brunoccalmeida/supabase-app-hardening/issues/56)).
+  - **The change:** [`supabase/config.jsonc`](../supabase/config.jsonc) turns network restrictions
+    on with empty IPv4 and IPv6 allow lists. The CLI's own config template says an empty list
+    blocks every address ("Set empty array to block all IPs"), and in CLI 3.4.0
+    `supabase config push` sends this section to the hosted project
+    ([source](https://github.com/supabase/cli/tree/v3.4.0/apps/cli/src/commands/config/push)).
+  - **No one needs direct access:** the repository has no Edge Functions, and the app and its
+    server functions reach the database only through supabase-js, which restrictions do not cover.
+  - **Proof so far:** [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts) checks
+    what the file declares. The local stack does not apply network restrictions: with this config,
+    `bun run smoke` still connected to the local database directly (`supabase db reset`), so no local
+    test shows a connection being refused.
+  - **Still open:** the hosted project stays paused, because it runs the app as generated, without
+    the other fixes. The config is pushed together with the fixed migrations
+    ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)), and the proof then
+    is a connection attempt with a wrong password from outside, before and after: refused by the
+    password first, then by the network.
 
 ### Calling a server function directly
 

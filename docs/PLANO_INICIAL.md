@@ -685,6 +685,31 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   "My Studio Sessions", "Studio Manager", "Session Studio"). Alternativas oferecidas e não
   escolhidas: os nomes inventados "Repwell" e "Slotwise". O README mínimo afirma só o que o relatório e os testes provam; o item do
   scanner que o relatório não classifica (lista da equipe) ficou como "Not rated" e foi para a [#54].
+- **2026-11-28 (M5b-1, [#56]):** as três correções de configuração do projeto hospedado, F-4
+  ([#56]), F-3 ([#57]) e F-9 ([#58]), entram como **configuração versionada** no
+  `supabase/config.jsonc`, não por clique no painel, e o projeto remoto **segue pausado**.
+  Decidido com o dono, que estranhou a primeira proposta (restaurar para mudar o painel):
+  - **Fonte:** no CLI 3.4.0 o `supabase config push` envia `db.network_restrictions`,
+    `db.ssl_enforcement` e a política de senha do `auth` (código em
+    <https://github.com/supabase/cli/tree/v3.4.0/apps/cli/src/commands/config/push>; o `--help`
+    do binário: *"Pushes the properties your local config file declares to the linked
+    project"*, com diff antes de gravar). O próprio `config.jsonc` gerado pelo CLI diz, nas
+    listas de rede, *"Set empty array to block all IPs"*; o guia só descreve a lista vazia do
+    estado nunca aplicado, em que *"All IPs can connect"*
+    (<https://supabase.com/docs/guides/platform/network-restrictions>), daí a prova na
+    aplicação, abaixo.
+  - **Por que não restaurar agora:** o remoto roda o app como gerado, e as correções (F-5, F-7,
+    F-8) só existem nas migrations locais; restaurar para mudar três configurações poria no ar
+    a versão vulnerável, contra a decisão de 2026-11-27 (pausado até as correções). Sobre
+    projeto pausado, a doc não diz se dá para mudar configuração, e não fala de expor projeto
+    com falhas conhecidas.
+  - **Aplicar no remoto** vira uma missão de implantação ([#67]), depois das correções da M5b:
+    `db push` e `config push` juntos, com sonda de conexão (senha errada, de um container
+    `postgres` local) antes e depois. Antes, a recusa vem da senha; depois, da rede. Até lá, o
+    relatório e o README dizem "fixed in config, not yet applied to the hosted project".
+  - Prova local do F-4: só um teste que lê o `config.jsonc` (o stack local não aplica
+    restrição de rede). Alternativas descartadas: restaurar e clicar no painel (sem rastro no
+    repositório, expõe a versão vulnerável) e restaurar só para o `config push`.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -706,3 +731,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#47]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/47
 [#48]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/48
 [#54]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/54
+[#56]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/56
+[#57]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/57
+[#58]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/58
+[#67]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/67
