@@ -31,4 +31,9 @@ describe("hosted project settings in supabase/config.jsonc", () => {
       allowed_cidrs_v6: [],
     });
   });
+
+  // F-3: the Data API already enforces TLS; this covers direct Postgres and pooler connections.
+  it("rejects database connections that do not use SSL (F-3)", () => {
+    expect(readConfig().db.ssl_enforcement).toEqual({ enabled: true });
+  });
 });

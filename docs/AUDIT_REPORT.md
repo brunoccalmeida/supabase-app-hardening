@@ -21,7 +21,7 @@ users, since Auth e-mail still runs on the built-in service (O-5).
 | Severity | Findings |
 | --- | --- |
 | High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed in config, not yet applied to the hosted project) |
-| Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections; [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client; [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords |
+| Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed in config, not yet applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client; [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords |
 | Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references; [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API; [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
 
 **Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
@@ -276,6 +276,27 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   connects directly without SSL and someone on its network path; impact 4.25, medium (6, 3, 1, 7).
 - **Fix (direction):** turn it on. Supabase warns that it "immediately closes existing connections
   that don't use SSL" ([SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)).
+- **Status: fixed in config, not yet applied to the hosted project**
+  ([#57](https://github.com/brunoccalmeida/supabase-app-hardening/issues/57)).
+  - **The change:** [`supabase/config.jsonc`](../supabase/config.jsonc) declares
+    `db.ssl_enforcement.enabled: true`. The setting covers connections to Postgres, the shared
+    pooler (Supavisor) and the dedicated pooler (PgBouncer)
+    ([SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)).
+  - **Nothing relies on a connection without SSL:** the app and its server functions reach the
+    database only through supabase-js over HTTPS, and the repository has no Edge Functions. The
+    only direct connection is the migration deploy, and CLI 3.4.0 tries TLS first when the
+    connection string sets no `sslmode`
+    ([`db-connection.sql-pg.layer.ts`](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/command-internal/db-connection.sql-pg.layer.ts)).
+  - **Proof so far:** [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts) checks
+    what the file declares, not what the hosted project applies. The local stack does not apply
+    SSL enforcement: with this config, the local Postgres still reported `ssl` off, and
+    `bun run smoke` passed. No local test shows a connection without SSL being refused.
+  - **Still open:** the hosted project stays paused, as for F-4. Applying it is
+    [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67): the fixed migrations
+    first, then `supabase ssl-enforcement update --enable-db-ssl-enforcement`, not a
+    `supabase config push` of this file. The proof then is `supabase ssl-enforcement get`
+    reporting enforcement on, and a connection with `sslmode=disable` through the pooler, from an
+    address the F-4 restrictions allow, refused for the missing SSL.
 
 ### F-4: The database accepts connections from any IP address
 

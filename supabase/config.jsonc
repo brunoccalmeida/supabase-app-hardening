@@ -97,10 +97,12 @@
       "allowed_cidrs_v6": [],
     },
 
-    // Uncomment to reject non-secure connections to the database.
-    // "ssl_enforcement": {
-    //   "enabled": true
-    // },
+    // Reject non-secure connections to the database.
+    // F-3: on. Apply with `supabase ssl-enforcement update --enable-db-ssl-enforcement`, never a
+    // `supabase config push` of this file, whose Auth settings are for the local stack (#67).
+    "ssl_enforcement": {
+      "enabled": true,
+    },
   },
 
   "realtime": {
