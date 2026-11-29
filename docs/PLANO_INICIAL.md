@@ -842,6 +842,28 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **Fica aberto:** uma pessoa pode ter duas fichas, e o app não tem como juntá-las; o estúdio
     faz isso à mão. A terceira camada do F-8 (confirmar antes de ocupar o horário) segue com o
     SMTP.
+- **2026-11-29 (M5b-5, [#60]):** O-5 **configurada, não aplicada**: SMTP do **Resend** (escolha
+  do dono) e no máximo **4 e-mails do Auth por hora**, declarados em
+  `supabase/hosted/auth-config.json`, que é o corpo exato do `PATCH /v1/projects/{ref}/config/auth`
+  da Management API, sem o `smtp_pass`. A [#67] envia o arquivo como está, com a API key vinda do
+  ambiente. Decidido com o dono.
+  - **Por que não no `supabase/config.jsonc`:** no código do CLI v3.4.0 (`gotrue.service.ts`),
+    com `auth.email.smtp` ligado, o Auth local envia por esse servidor em vez do Mailpit, e os
+    testes de convite leem o Mailpit. O bloco `remotes` foi descartado por três motivos: não ficou
+    confirmado que o `start` o ignora, o `.env` versionado dá ao stack local a ref do projeto
+    hospedado, e aplicá-lo exigiria `config push`.
+  - **Limite de 4 por hora (juízo, com fontes):** com SMTP próprio o projeto começa em 30 por
+    hora (<https://supabase.com/docs/guides/auth/auth-smtp>). O plano Free do Resend manda "100
+    emails/day" e pode pausar o envio acima de "4%" de bounce
+    (<https://resend.com/docs/knowledge-base/account-quotas-and-limits.md>). Sem CAPTCHA no
+    cadastro ([#72]), um abuso esgotaria a cota em cerca de 3 horas; 4 por hora dá 96 por dia.
+    Sobe junto com o plano.
+  - **Remetente provisório:** `no-reply@auth.example.com`. O Resend só envia a outros
+    destinatários a partir de um domínio verificado
+    (<https://resend.com/docs/knowledge-base/403-error-domain-mismatch.md>), e num serviço real o
+    domínio é do cliente. `example.com` é reservado pelo IANA "which can be used as examples"
+    (RFC 2606, seção 3). A [#67] recusa aplicar enquanto o remetente for `example.com`; até a
+    troca, o app não recebe usuários reais.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
