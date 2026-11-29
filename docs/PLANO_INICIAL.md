@@ -755,7 +755,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     Inferência: as regras "source before proposing" do `core.md` e do `CLAUDE.md` global já
     cobrem isso. As lacunas reais: severidade sem método (3 de 3, dois a um nível do gabarito) e
     julgamento sem rótulo (2 de 3).
-  - **v1** (severidade OWASP + rótulos): 13/15 contra 6/15 da linha de base nas asserções que
+  - **v1** (severidade OWASP + rótulos): 13/15 contra 8/15 da linha de base nas asserções que
     discriminam, mas **1 a 2 contra a skill no comparador cego**. A rubrica media obediência à
     convenção; a skill piorou a correção do F-2 (moveria a função sem refazer a
     `check_appointment_write`, que a chama pelo nome) e afirmou "não documentado" sobre o
@@ -768,7 +768,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     de achado × observação): **6 a 0 no comparador cego** contra a linha de base, 3 a 0 com a v2
     em X e 3 a 0 com ela em Y, o que descarta o viés de posição nesta amostra. Os juízes citam a
     correção testada, as dependências mapeadas e a prova reproduzível, não a severidade. Nas
-    asserções, 11/15 contra 6/15: o ganho mensurável ali é só de convenção (rótulos 3/3 contra
+    asserções, 11/15 contra 8/15: o ganho mensurável ali é só de convenção (rótulos 3/3 contra
     1/3, linha OWASP 2/3 contra 0/3); o nível igual ao gabarito empatou (1/3) e a
     classificação piorou (2/3 contra 3/3), porque a regra fixa levou o F-3 a observação.
   - **v3, a instalada:** a v2 sem a regra fixa (a fronteira achado × observação passa a ser
