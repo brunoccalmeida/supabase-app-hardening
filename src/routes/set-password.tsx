@@ -62,7 +62,7 @@ function SetPassword() {
       toast.error(error.message);
       return;
     }
-    toast.success("Welcome to the team!");
+    toast.success("Password saved. Accept your invitation to join the studio.");
     navigate({ to: "/calendar", replace: true });
   }
 

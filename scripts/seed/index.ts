@@ -63,7 +63,8 @@ async function seedStudio(env: SeedEnv, admin: Db, studio: SeedStudio): Promise<
     ).error,
   );
 
-  // Same insert as lib/team.functions.ts (inviteTrainer), which uses the admin client.
+  // Same row public.accept_studio_invitation inserts when a trainer accepts an invitation
+  // (acceptInvitation in lib/team.functions.ts); the seed skips the invite and the accept.
   check(
     `add trainer to ${studio.slug}`,
     (

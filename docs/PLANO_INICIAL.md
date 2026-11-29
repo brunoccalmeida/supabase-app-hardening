@@ -653,6 +653,33 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     token quando testada (`curl` no siteverify com `forged.token`: `success: true`), então o caminho
     "token rejeitado" é provado no teste unitário de `verifyTurnstile`, com o `fetch` simulado.
 
+- **2026-11-28 (M5a-2, [#45]):** correção do F-5 com convite pendente que o convidado aceita.
+  - **Vínculo só no aceite:** o `inviteTrainer` grava em `public.studio_invitations` e não em
+    `studio_members`. O dono vê, cria e cancela os convites do estúdio pela RLS; o convidado só
+    chega à tabela pelas server functions (`listMyInvitations`, `acceptInvitation`,
+    `declineInvitation`), com a secret key.
+  - **Casamento pelo e-mail confirmado:** `auth.users.email` com `email_confirmed_at`, lido pelo
+    admin API, e nunca o claim `email` do access token, que a doc descreve só como "User's email
+    address" (<https://supabase.com/docs/guides/auth/jwt-fields>), sem dizer que é verificado, nem o
+    `user_metadata`, editável pelo usuário (guia de RLS). O aceite é
+    `public.accept_studio_invitation`, `security invoker` e executável só pelo `service_role`, o
+    mesmo padrão do `claim_booking_attempt`: função `security definer` não fica em schema exposto
+    (guia de RLS).
+  - **E-mail do convite:** endereço novo continua recebendo o `inviteUserByEmail`, que cria a conta
+    não confirmada. Decidido com o dono, contra a alternativa de não mandar e-mail. A direção do
+    relatório pedia não criar conta em nome de outro; o desvio vale porque a conta já não prende o
+    endereço: o dono real a retoma por cadastro, recuperação de senha ou link (Auth v2.199.0,
+    `signup.go`, `recover.go`, `magic_link.go`). Endereço com conta (`email_exists`) só ganha o
+    convite, e a resposta é a mesma de um envio feito; convite repetido reenvia o e-mail. Quando o
+    envio falha (no remoto, hoje, o serviço embutido recusa endereços de fora do time; com SMTP
+    próprio, ao estourar o limite de e-mail do Auth), a resposta ainda distingue conta existente de
+    endereço novo. Responder sucesso nessa falha esconderia o erro do dono; o relatório registra o
+    canal em "Still open".
+  - **`types.ts` editado à mão**, só com a tabela e a RPC novas, como no F-8: o `supabase gen
+    types` do CLI 3.4.0 também traz `graphql_public`, `ComputedFields` e tira o `PostgrestVersion`,
+    mudanças fora da missão.
+  - **Sem expiração (YAGNI):** o dono cancela o convite; o relatório registra.
+
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
 [#15]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/15

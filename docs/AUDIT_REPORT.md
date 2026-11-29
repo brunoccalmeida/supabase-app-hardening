@@ -14,12 +14,13 @@ hosted settings were read, not changed. Not covered: see [Limitations](#limitati
 **Bottom line:** studios cannot read each other's data, and the secret key stays on the server. The
 risks sit in what the app lets people do to each other: an anonymous visitor could flood a studio's
 calendar (F-8, now mitigated by a bot check and a per-visitor rate limit), and any signed-up user
-can bind someone else's e-mail to their studio. As generated, the app also cannot onboard real
+could bind someone else's e-mail to their studio (F-5, now fixed: an invite waits for the invitee
+to accept). As generated, the app also cannot onboard real
 users, since Auth e-mail still runs on the built-in service (O-5).
 
 | Severity | Findings |
 | --- | --- |
-| High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio; [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks |
+| High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks |
 | Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections; [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client; [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords |
 | Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references; [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API; [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
 
@@ -144,7 +145,7 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 | [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) | `SECURITY DEFINER` helpers are callable through the Data API | Low |
 | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | SSL is not enforced on database connections | Medium |
 | [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | The database accepts connections from any IP address | High |
-| [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Any signed-up user can lock any e-mail address into their studio | High |
+| [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Any signed-up user can lock any e-mail address into their studio | High (fixed) |
 | [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | A public booking is filed under an existing client by e-mail alone | Medium |
 | [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Concurrent public bookings can double-book a trainer | Low |
 | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | One anonymous visitor can fill a studio's whole online calendar | High (mitigated) |
@@ -446,6 +447,46 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   accounts for arbitrary addresses on someone else's behalf, for example a pending invitation the
   invitee accepts after signing in, with the owner able to cancel it and the invitee able to decline.
   Chosen and tested in the fix phase.
+- **Status: fixed** ([#45](https://github.com/brunoccalmeida/supabase-app-hardening/issues/45)).
+  - **Pending invitation:** `inviteTrainer` records a row in `public.studio_invitations` and binds
+    no membership ([migration](../supabase/migrations/20261128233046_studio_invitations.sql)). The
+    studio's owner sees and cancels its invitations through RLS; no one else reads the table
+    through the Data API.
+  - **Accept or decline:** the invitee, signed in, finds the invitation on the setup page.
+    Server functions match it to the user's address only once Auth has confirmed it
+    (`auth.users.email_confirmed_at`), since Supabase documents the access token's e-mail claim
+    only as "User's email address" ([JWT fields](https://supabase.com/docs/guides/auth/jwt-fields)),
+    not as verified, and `user_metadata` is editable by the user
+    ([RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security)). Accepting
+    turns the invitation into a trainer membership in one transaction
+    (`public.accept_studio_invitation`, which only `service_role` can run).
+  - **Same answer when the e-mail goes out:** an address that already has an account gets the
+    invitation without an e-mail, since Auth refuses to invite it (`email_exists`), and the form
+    answers as for a new address whose invite was sent. Inviting the same address again sends the
+    e-mail again. Another studio can invite the same address.
+  - **Proof:** [`f5-pending-invitation.test.ts`](../tests/isolation/f5-pending-invitation.test.ts)
+    in the `rls-gates` CI job (no membership before accepting, accept, decline, the invitee still
+    free to create a studio, the invitation recorded for an existing account, a repeated invite
+    sent again, and that no other user, owner, trainer or anonymous visitor can read or answer the
+    invitation), and the confirmed-e-mail check in
+    [`invitation.server.test.ts`](../src/lib/invitation.server.test.ts), since the local stack
+    gives an unconfirmed user no session.
+  - **Still open (reviewer's judgment, accepted):** a new address still gets an account created
+    by the invite, as Supabase's invite e-mail requires. It no longer binds the address: the
+    account is unconfirmed until its link is followed, and the owner of the address can still
+    take it over by signing up, resetting the password or signing in with a link; Auth confirms
+    the address, and a reset or a link sign-in drops any password set before confirmation
+    ([Auth v2.199.0](https://github.com/supabase/auth/tree/v2.199.0), `signup.go`, `recover.go`,
+    `magic_link.go`). Each invite is still an e-mail sent in the app's name to an address the
+    inviter chose, within the project's Auth e-mail limit. Invitations do not expire; the owner
+    cancels them.
+  - **Still open, account enumeration when sending fails:** when the invite e-mail cannot be sent,
+    the form answers with an error for a new address and with success for an existing account, so
+    it still tells the inviter who is signed up. That happens on the hosted project today, where
+    the built-in e-mail service refuses addresses outside the project's team (see "On the hosted
+    project" above), and with custom SMTP once the project's Auth e-mail limit is used up. Answering
+    success on a failed send would hide the failure from the owner, so the error stays (reviewer's
+    judgment).
 
 ### F-6: A public booking is filed under an existing client by e-mail alone
 
