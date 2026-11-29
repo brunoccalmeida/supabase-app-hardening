@@ -21,7 +21,7 @@ users, since Auth e-mail still runs on the built-in service (O-5).
 | Severity | Findings |
 | --- | --- |
 | High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed in config, not yet applied to the hosted project) |
-| Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed in config, not yet applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client; [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords |
+| Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed in config, not yet applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client; [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords (fixed in config and in the app, not yet applied to the hosted project) |
 | Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references; [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API; [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
 
 **Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
@@ -744,6 +744,44 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
 - **Fix (direction):** raise the minimum length to at least 8 with character requirements, in the
   dashboard and in both forms; turn on leaked password protection if the plan allows it, and consider
   CAPTCHA on sign-up and sign-in ([CAPTCHA](https://supabase.com/docs/guides/auth/auth-captcha)).
+- **Status: fixed in config and in the app, not yet applied to the hosted project**
+  ([#58](https://github.com/brunoccalmeida/supabase-app-hardening/issues/58)).
+  - **The change:** [`supabase/config.jsonc`](../supabase/config.jsonc) sets a minimum length of
+    15 and no character requirements. The sign-up and set-password forms ask for the same minimum,
+    with a passphrase hint; sign-in asks for none, so a user with an older, shorter password can
+    still sign in.
+  - **Why 15 with no character rules, not the direction above:** the direction followed Supabase's
+    guide, which recommends requiring "digits, lowercase and uppercase letters, and symbols". The
+    current standards say otherwise for a password that is the only factor, as here (the app has
+    no MFA):
+    - [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) (final, July 2025): passwords "used as a single-factor
+      authentication mechanism" must be "a minimum of 15 characters in length", and "Verifiers and
+      CSPs SHALL NOT impose other composition rules".
+    - [OWASP ASVS 5.0](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x15-V6-Authentication.md), 6.2.5: "passwords of any composition can be used"; 6.2.1 recommends
+      15 characters.
+    - The [UK NCSC](https://www.ncsc.gov.uk/collection/passwords/updating-your-approach) does
+      "not recommend the use of complexity requirements".
+  - **Proof:** [`f9-password-policy.test.ts`](../tests/isolation/f9-password-policy.test.ts). The
+    local Auth server applies these settings, so the test runs against it: a 14-character password
+    is refused with `weak_password` on sign-up and on a signed-in password change, with no user
+    created and the old password still working; 15 lowercase letters are accepted.
+  - **Still open:**
+    - **Not on the hosted project yet:** the hosted project stays paused, as for F-4. Applying the
+      two settings and reading them back is
+      [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67), with a targeted
+      update of the Auth settings, not a `supabase config push` of this file.
+    - **No leaked-password check:** both standards require a check against common or breached
+      passwords, and leaked password protection "is available on the Pro Plan and above"
+      ([password security](https://supabase.com/docs/guides/auth/password-security)); the project
+      is on Free. Until it moves to Pro, a long but common password is accepted.
+    - **Existing short passwords keep working:** Supabase lets "Existing users … still sign in"
+      with a password below the new policy. Locally, such a sign-in returned a session together
+      with `weak_password` (`reasons: ["length"]`); supabase-js treats it as a success
+      (`data.weakPassword`, no error), and the app does not ask the user to change the password.
+      On the hosted project this affects the accounts created before #67.
+    - **No CAPTCHA:** CAPTCHA on sign-up and sign-in is not turned on here, because it changes
+      every password sign-in, including the seed and the tests. It is tracked in
+      [#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72), and until then guessing is slowed only by the per-IP rate limits.
 
 ## Observations
 

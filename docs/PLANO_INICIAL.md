@@ -791,6 +791,36 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     estava liberada, o que pode inflar os positivos (os negativos ficaram em 0). As saídas, as
     asserções e as notas dos juízes estão no corpo do PR; os arquivos ficaram fora do Git.
     Custo: cerca de 1,5 milhão de tokens de subagentes, mais as 60 execuções de acionamento.
+- **2026-11-29 (M5b-3, [#58]):** política de senha do F-9: **mínimo de 15, sem regra de
+  composição**, no `auth` do `supabase/config.jsonc` e nos formulários de cadastro e de
+  set-password (o login não pede mínimo, para não barrar quem tem senha antiga curta). A issue
+  pedia "≥ 8 com exigência de caracteres", como o guia da Supabase
+  (<https://supabase.com/docs/guides/auth/password-security>: *"Use the strongest option of
+  requiring digits, lowercase and uppercase letters, and symbols"*); decidido com o dono, depois
+  de uma segunda pesquisa por todas as famílias de fonte, porque as normas dizem o contrário
+  para senha como fator único (o app não tem MFA):
+  - **Normas:** NIST SP 800-63B-4 (final, 31/07/2025; seção 3.1.1.2: *"a minimum of 15
+    characters"* e *"SHALL NOT impose other composition rules"*); OWASP ASVS 5.0, 6.2.1 (8, com
+    *"a minimum of 15 characters is strongly recommended"*) e 6.2.5 (sem regra de composição);
+    OWASP Authentication Cheat Sheet (15 sem MFA); UK NCSC (*"not recommend the use of
+    complexity requirements"*). Só por resumo secundário, sem a fonte lida: ISM da ASD (15, sem
+    complexidade) e CIS (14). Os provedores de identidade (Entra, Cognito, Auth0) ainda oferecem
+    composição com mínimo 8; é compatibilidade, não recomendação.
+  - **Lacuna:** NIST e ASVS exigem lista de senhas comuns ou vazadas; a proteção da Supabase é
+    só do Pro, e o CLI local não a configura. Nenhuma fonte achada diz como compensar; fica como
+    "Still open" no relatório.
+  - **Usuário com senha antiga curta:** observado no stack local, o login devolve sessão e
+    `weak_password` (`reasons: ["length"]`); o supabase-js trata como sucesso
+    (`data.weakPassword`). O app não pede a troca; fica no relatório, e afeta só as contas do
+    remoto anteriores à [#67].
+  - **Prova:** o Auth local aplica `minimum_password_length` e `password_requirements` (CLI
+    3.4.0, `packages/stack/src/services/AuthSettings.ts`), e o Auth confere a força no
+    cadastro, no `PUT /user` e no admin com senha; daí um teste de isolamento real, não a
+    leitura do arquivo como no F-3 e no F-4. A senha do seed passa a ter 15 ou mais (o CI já
+    gera 32).
+  - **CAPTCHA no cadastro e no login:** fica para a [#72] (P2). Ligado, exige token em todo
+    login com senha (seed, `smoke`, `signedIn()` dos testes), e nenhuma fonte achada diz se o
+    plano Free o inclui; com 15 caracteres, adivinhar fica bem mais caro.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -817,3 +847,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#57]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/57
 [#58]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/58
 [#67]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/67
+[#72]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/72
