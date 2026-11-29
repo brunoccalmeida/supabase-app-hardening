@@ -4,8 +4,9 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { confirmedEmailOf } from "./invitation.server";
 
 // F-5: an invite records a pending invitation and binds nothing; membership starts when the owner
-// of the address accepts it (acceptInvitation). The answer is the same whether or not the address
-// already has an account, so the form does not tell the inviter who is signed up.
+// of the address accepts it (acceptInvitation). Once the invite e-mail is sent or Auth answers
+// that the address has an account, the reply is the same, so it does not tell the inviter who is
+// signed up; a failed send still answers with an error (docs/AUDIT_REPORT.md, F-5 "Still open").
 export const inviteTrainer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
@@ -27,19 +28,20 @@ export const inviteTrainer = createServerFn({ method: "POST" })
     const origin = new URL(data.redirectTo).origin;
 
     // Under the owner's own rights: the insert policy lets an owner invite only to their studio.
-    const { data: invitation, error: insErr } = await context.supabase
+    // An invitation already pending (23505) is kept, and its e-mail is sent again below.
+    const { data: created, error: insErr } = await context.supabase
       .from("studio_invitations")
       .insert({ studio_id: studio.id, email: data.email, display_name: data.name })
       .select("id")
       .single();
-    if (insErr) {
-      if (insErr.code === "23505") return { ok: true as const };
+    if (insErr && insErr.code !== "23505") {
       console.error("invitation insert failed", insErr);
       return { ok: false as const, error: "The invitation couldn't be sent. Please try again." };
     }
 
-    // A new address gets Supabase's invite e-mail; one that already has an account finds the
-    // invitation when it signs in, since Auth refuses to invite it ("email_exists").
+    // A new or still unconfirmed address gets Supabase's invite e-mail; one that already has a
+    // confirmed account finds the invitation when it signs in, since Auth refuses to invite it
+    // ("email_exists").
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, {
       redirectTo: `${origin}/set-password`,
@@ -47,7 +49,13 @@ export const inviteTrainer = createServerFn({ method: "POST" })
     });
     if (error && error.code !== "email_exists") {
       console.error("invite failed", error);
-      await context.supabase.from("studio_invitations").delete().eq("id", invitation.id);
+      if (created) {
+        const { error: delErr } = await context.supabase
+          .from("studio_invitations")
+          .delete()
+          .eq("id", created.id);
+        if (delErr) console.error("removing the unsent invitation failed", delErr);
+      }
       return { ok: false as const, error: "The invitation couldn't be sent. Please try again." };
     }
     return { ok: true as const };

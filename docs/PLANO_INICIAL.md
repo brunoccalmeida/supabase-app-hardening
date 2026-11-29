@@ -670,7 +670,11 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     relatório pedia não criar conta em nome de outro; o desvio vale porque a conta já não prende o
     endereço: o dono real a retoma por cadastro, recuperação de senha ou link (Auth v2.199.0,
     `signup.go`, `recover.go`, `magic_link.go`). Endereço com conta (`email_exists`) só ganha o
-    convite, e a resposta é a mesma, o que tira a enumeração de contas.
+    convite, e a resposta é a mesma de um envio feito; convite repetido reenvia o e-mail. Quando o
+    envio falha (no remoto, hoje, o serviço embutido recusa endereços de fora do time; com SMTP
+    próprio, ao estourar o limite de e-mail do Auth), a resposta ainda distingue conta existente de
+    endereço novo. Responder sucesso nessa falha esconderia o erro do dono; o relatório registra o
+    canal em "Still open".
   - **`types.ts` editado à mão**, só com a tabela e a RPC novas, como no F-8: o `supabase gen
     types` do CLI 3.4.0 também traz `graphql_public`, `ComputedFields` e tira o `PostgrestVersion`,
     mudanças fora da missão.

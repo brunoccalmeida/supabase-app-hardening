@@ -460,14 +460,15 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     ([RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security)). Accepting
     turns the invitation into a trainer membership in one transaction
     (`public.accept_studio_invitation`, which only `service_role` can run).
-  - **Same answer for every address:** an address that already has an account gets the
+  - **Same answer when the e-mail goes out:** an address that already has an account gets the
     invitation without an e-mail, since Auth refuses to invite it (`email_exists`), and the form
-    answers as for a new one, so it no longer tells the inviter who is signed up. Another studio
-    can invite the same address.
+    answers as for a new address whose invite was sent. Inviting the same address again sends the
+    e-mail again. Another studio can invite the same address.
   - **Proof:** [`f5-pending-invitation.test.ts`](../tests/isolation/f5-pending-invitation.test.ts)
     in the `rls-gates` CI job (no membership before accepting, accept, decline, the invitee still
-    free to create a studio, and that no other user, owner, trainer or anonymous visitor can read
-    or answer the invitation), and the confirmed-e-mail check in
+    free to create a studio, the invitation recorded for an existing account, a repeated invite
+    sent again, and that no other user, owner, trainer or anonymous visitor can read or answer the
+    invitation), and the confirmed-e-mail check in
     [`invitation.server.test.ts`](../src/lib/invitation.server.test.ts), since the local stack
     gives an unconfirmed user no session.
   - **Still open (reviewer's judgment, accepted):** a new address still gets an account created
@@ -479,6 +480,13 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     `magic_link.go`). Each invite is still an e-mail sent in the app's name to an address the
     inviter chose, within the project's Auth e-mail limit. Invitations do not expire; the owner
     cancels them.
+  - **Still open, account enumeration when sending fails:** when the invite e-mail cannot be sent,
+    the form answers with an error for a new address and with success for an existing account, so
+    it still tells the inviter who is signed up. That happens on the hosted project today, where
+    the built-in e-mail service refuses addresses outside the project's team (see "On the hosted
+    project" above), and with custom SMTP once the project's Auth e-mail limit is used up. Answering
+    success on a failed send would hide the failure from the owner, so the error stays (reviewer's
+    judgment).
 
 ### F-6: A public booking is filed under an existing client by e-mail alone
 

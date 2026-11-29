@@ -138,8 +138,24 @@ describe("an invite", () => {
     await invitationTo(studioB.id);
   });
 
-  test("answers the same for an address that already has an account", async () => {
+  test("answers the same for an address that already has an account, and records the invitation", async () => {
     expect(await invite(ownerA, studioB.owner.email)).toEqual({ ok: true });
+    expect(
+      await rowsIn("studio_invitations", { email: studioB.owner.email, studio_id: studioA.id }),
+    ).toHaveLength(1);
+  });
+
+  // Auth stamps invited_at each time it sends the invite e-mail (invite.go and mail.go, Auth
+  // v2.199.0), so a repeated invite that sends nothing leaves it unchanged.
+  test("sent again for the same studio sends the invite e-mail again", async () => {
+    const before = (await usersWith(victim))[0]?.invited_at;
+    expect(before).toBeTruthy();
+
+    expect(await invite(ownerA)).toEqual({ ok: true });
+
+    const after = (await usersWith(victim))[0]?.invited_at;
+    expect(Date.parse(after!)).toBeGreaterThan(Date.parse(before!));
+    await invitationTo(studioA.id);
   });
 });
 
