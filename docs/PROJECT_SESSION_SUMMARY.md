@@ -47,6 +47,8 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Armadilhas e lembretes
 
+- **`ssl-enforcement` e `network-restrictions` exigem `--experimental` no CLI 3.4.0:** sem o
+  flag, o binário responde `ExperimentalRequiredError` (observado na M5b-2); o `--help` não diz.
 - **O stack local não aplica `db.ssl_enforcement` nem `db.network_restrictions`:** com os dois
   ligados, o Postgres local seguiu com `ssl` off e o `bun run smoke` passou (M5b-2). A prova
   local é só o teste que lê o arquivo; a do remoto fica na [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67).

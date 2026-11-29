@@ -86,7 +86,7 @@
       // Enable management of network restrictions.
       // F-4: on. The app reaches the database only through the Data API, which these
       // restrictions do not cover; `supabase db push` needs the deployer's address allowed
-      // for the push. Apply with `supabase network-restrictions update`, never a
+      // for the push. Apply with `supabase network-restrictions update --experimental`, never a
       // `supabase config push` of this file, whose Auth settings are for the local stack (#67).
       "enabled": true,
       // List of IPv4 CIDR blocks allowed to connect to the database.
@@ -98,8 +98,8 @@
     },
 
     // Reject non-secure connections to the database.
-    // F-3: on. Apply with `supabase ssl-enforcement update --enable-db-ssl-enforcement`, never a
-    // `supabase config push` of this file, whose Auth settings are for the local stack (#67).
+    // F-3: on. Apply with `supabase ssl-enforcement update --experimental --enable-db-ssl-enforcement`,
+    // never a `supabase config push` of this file, whose Auth settings are for the local stack (#67).
     "ssl_enforcement": {
       "enabled": true,
     },

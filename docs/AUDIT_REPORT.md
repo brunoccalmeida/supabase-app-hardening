@@ -293,8 +293,9 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
     `bun run smoke` passed. No local test shows a connection without SSL being refused.
   - **Still open:** the hosted project stays paused, as for F-4. Applying it is
     [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67): the fixed migrations
-    first, then `supabase ssl-enforcement update --enable-db-ssl-enforcement`, not a
-    `supabase config push` of this file. The proof then is `supabase ssl-enforcement get`
+    first, then `supabase ssl-enforcement update --experimental --enable-db-ssl-enforcement`, not a
+    `supabase config push` of this file (CLI 3.4.0 refuses both `ssl-enforcement` commands
+    without `--experimental`). The proof then is `supabase ssl-enforcement get --experimental`
     reporting enforcement on, and a connection with `sslmode=disable` through the pooler, from an
     address the F-4 restrictions allow, refused for the missing SSL.
 
@@ -339,9 +340,10 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   - **Still open:** the hosted project stays paused, because it runs the app as generated, without
     the other fixes. Applying it is
     [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67): the fixed migrations
-    first, then `supabase network-restrictions update`, not a `supabase config push` of this file,
+    first, then `supabase network-restrictions update --experimental` (CLI 3.4.0 refuses the command
+    without the flag), not a `supabase config push` of this file,
     which also declares local-only Auth settings (Site URL, redirects, e-mail confirmation off).
-    The proof then is `supabase network-restrictions get` reporting the restrictions as applied,
+    The proof then is `supabase network-restrictions get --experimental` reporting the restrictions as applied,
     and a connection attempt with a wrong password through the IPv4 pooler, before and after:
     refused by the password first, then by the network.
 
