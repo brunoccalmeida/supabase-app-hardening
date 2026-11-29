@@ -857,7 +857,13 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     emails/day" e pode pausar o envio acima de "4%" de bounce
     (<https://resend.com/docs/knowledge-base/account-quotas-and-limits.md>). Sem CAPTCHA no
     cadastro ([#72]), um abuso esgotaria a cota em cerca de 3 horas; 4 por hora dá 96 por dia.
-    Sobe junto com o plano.
+    Sobe junto com o plano. O limite vale também para o convite admin (com a secret key): no Auth
+    v2.199.0, `sendInvite` e `sendConfirmation` passam pelo mesmo limitador em `sendEmail`
+    (`mail.go`), sem isenção (leitura do código por resumo do pesquisador; a doc de rate limits diz
+    "All email-sending Auth endpoints").
+  - **O que o limite não cobre:** a taxa de bounce, porque e-mails para endereços inventados ainda
+    podem pausar o Resend até a [#72]. Como o limite é por projeto, 4 cadastros falsos numa hora
+    também seguram as confirmações e os convites reais daquela hora. O serviço embutido dá 2 por hora.
   - **Remetente provisório:** `no-reply@auth.example.com`. O Resend só envia a outros
     destinatários a partir de um domínio verificado
     (<https://resend.com/docs/knowledge-base/403-error-domain-mismatch.md>), e num serviço real o

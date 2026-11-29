@@ -911,11 +911,20 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   - **Limit:** with custom SMTP the hosted project starts at 30 per hour
     ([custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)); Resend's Free plan sends
     "100 emails/day" and may pause sending above a "4%" bounce rate
-    ([quotas](https://resend.com/docs/knowledge-base/account-quotas-and-limits.md)). Reviewer's
-    judgment: sign-up has no CAPTCHA yet ([#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72))
-    and any owner can invite any address, so at 30 per hour an attacker could spend the day's quota
-    in about three hours and bounce enough to pause the account. 4 per hour (96 a day) keeps under
-    the quota; raise it with the plan.
+    ([quotas](https://resend.com/docs/knowledge-base/account-quotas-and-limits.md)). The limit
+    covers "All email-sending Auth endpoints" ([rate limits](https://supabase.com/docs/guides/auth/rate-limits)),
+    and in [Auth v2.199.0](https://github.com/supabase/auth/tree/v2.199.0) both the admin invite the
+    app sends with the secret key and the sign-up confirmation go through the one limiter in
+    `sendEmail` (`mail.go`), with no exemption for the secret key (reviewer's reading of the source,
+    not run). Reviewer's judgment: sign-up has no CAPTCHA yet
+    ([#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72)) and any owner can
+    invite any address, so at 30 per hour an attacker could spend the day's quota in about three
+    hours. 4 per hour (96 a day) keeps under the quota; raise it with the plan.
+  - **What the limit does not cover:** it caps the volume, not the bounce rate. E-mail to made-up
+    addresses can still bounce above Resend's 4% and pause sending until sign-up has a CAPTCHA
+    ([#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72)). The limit is per
+    project, so 4 fake sign-ups in an hour also hold back that hour's real confirmations and
+    invites; the built-in service allows only 2.
   - **Still open:** the sender is `no-reply@auth.example.com`, a placeholder: IANA reserves
     `example.com` as a name "which can be used as examples" ([RFC 2606](https://www.rfc-editor.org/rfc/rfc2606.html),
     section 3), and Resend sends to other recipients only from a verified domain ("You can only send

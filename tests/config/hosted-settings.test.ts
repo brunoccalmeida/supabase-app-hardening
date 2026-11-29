@@ -1,6 +1,7 @@
 // Settings of the hosted project that the local stack does not apply. They live in
-// supabase/config.jsonc as the declared intent, so this checks what the file declares; the
-// hosted project itself is checked when the setting is applied there (#67).
+// supabase/config.jsonc, or in supabase/hosted/ when the local stack must not use them, as the
+// declared intent, so this checks what the files declare; the hosted project itself is checked
+// when the setting is applied there (#67).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
@@ -65,7 +66,7 @@ describe("hosted Auth settings in supabase/hosted/auth-config.json", () => {
       smtp_admin_email: "no-reply@auth.example.com",
       smtp_sender_name: "Studio Session Manager",
       // 4 per hour stays under the 100 a day of Resend's Free plan, so an account sending invites
-      // or sign-ups to made-up addresses cannot use up the quota or the sender's reputation.
+      // or sign-ups to made-up addresses cannot use up the daily quota.
       rate_limit_email_sent: 4,
     });
   });
