@@ -759,7 +759,10 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     discriminam, mas **1 a 2 contra a skill no comparador cego**. A rubrica media obediência à
     convenção; a skill piorou a correção do F-2 (moveria a função sem refazer a
     `check_appointment_write`, que a chama pelo nome) e afirmou "não documentado" sobre o
-    restore, que a página de pausa documenta.
+    restore, que a página de pausa documenta: *"The project will return to its previous state,
+    including data and configurations"* (seção "Restoring a paused project",
+    <https://supabase.com/docs/guides/platform/project-pausing>, conferida em 2026-11-29; não
+    cita SSL nem restrições de rede).
   - **v2** (mais dois passos: listar o que depende da correção e, havendo stack local, testá-la
     com `ROLLBACK`; "não documentado" só depois de buscar e citar as páginas, e uma regra fixa
     de achado × observação): **6 a 0 no comparador cego** contra a linha de base, 3 a 0 com a v2
@@ -771,7 +774,9 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **v3, a instalada:** a v2 sem a regra fixa (a fronteira achado × observação passa a ser
     julgamento declarado em uma frase) e com a descrição ajustada. **Não foi rodada nos
     cenários**; foi medida só no acionamento: 20/20, verdadeiro positivo 100% e falso positivo
-    0%, todas as 3 execuções de cada pedido acertaram.
+    0%, todas as 3 execuções de cada pedido acertaram. Inferência: a v3 mantém o ganho da v2,
+    porque a regra retirada não está entre os motivos dos juízes (correção testada,
+    dependências, prova reproduzível) e foi a causa da única regressão da v2 nas asserções.
   - **Os fatores OWASP não deram o mesmo nível:** no F-1, a v1 deu Low e a v2 deu Medium, com
     os mesmos fatores de likelihood (versões diferentes, uma execução cada, então variância e
     versão se misturam); um juiz cego achou o Medium do F-3 inflado, e o nosso relatório também

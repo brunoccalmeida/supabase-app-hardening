@@ -135,10 +135,11 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   `redirectTo` (O-4); não acusou isolamento entre estúdios (F-1) nem a plataforma (F-3, F-4)
   (comparação completa no README, "Compared with the builder's own scanner"). O próprio gerador admitiu a falta de proteção contra agendamentos
   falsos (F-8).
-- Da avaliação da [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35), a conferir com fonte antes de mudar o relatório: a página de pausa
-  (<https://supabase.com/docs/guides/platform/project-pausing>, segundo um juiz a URL atual)
-  diz que o projeto restaurado "will return to its previous state, including data and
-  configurations", o que pode afinar a ressalva "observed after that restore"; um juiz cego
-  achou o Medium do F-3 inflado pelo fator de detecção.
+- Da avaliação da [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35), para uma missão do relatório: a página de pausa
+  (<https://supabase.com/docs/guides/platform/project-pausing>, seção "Restoring a paused
+  project", conferida em 2026-11-29) diz que o projeto restaurado "will return to its previous
+  state, including data and configurations", sem citar SSL nem restrições de rede; pode afinar
+  a ressalva "observed after that restore". Um juiz cego achou o Medium do F-3 inflado pelo
+  fator de detecção.
 - Ordem das correções: a do resumo executivo do relatório; o SMTP próprio (O-5) só depois da
   correção do F-5, porque o torna alcançável no remoto.
