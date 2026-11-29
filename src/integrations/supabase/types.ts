@@ -51,17 +51,17 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "appointments_client_id_fkey";
-            columns: ["client_id"];
+            columns: ["client_id", "studio_id"];
             isOneToOne: false;
             referencedRelation: "clients";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "studio_id"];
           },
           {
             foreignKeyName: "appointments_service_id_fkey";
-            columns: ["service_id"];
+            columns: ["service_id", "studio_id"];
             isOneToOne: false;
             referencedRelation: "services";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "studio_id"];
           },
           {
             foreignKeyName: "appointments_studio_id_fkey";

@@ -10,14 +10,6 @@ Entries are numbered in the order they were found and never renumbered. A fixed 
 
 **Mechanism:** TypeScript tests use `knownIssue("KI-x", name, fn)` from [`tests/isolation/known-issue.ts`](../tests/isolation/known-issue.ts), which wraps Vitest's [`test.fails`](https://vitest.dev/api/test.md) and puts the ID in the test name. Run them with `bun run test:isolation` on a freshly seeded local stack (README, "Run locally"); expected failures are counted as `expected fail` in the summary.
 
-## KI-1: an appointment can reference another studio's service or client
-
-- **Where:** `public.appointments`, policies `Owners manage appointments` and `Trainers book own appointments` ([F-1](AUDIT_REPORT.md#f-1-an-appointment-can-point-at-another-studios-service-or-client)).
-- **Expected:** an appointment in studio A can only use studio A's services and clients, as the builder's own rule says each studio sees only its own data, with every table carrying `studio_id`.
-- **Actual:** owner A's insert of an appointment in studio A with studio B's `service_id`, or with studio B's `client_id`, answers `201`, and the row is in the database.
-- **Impact:** studio B can no longer delete that service (`ON DELETE RESTRICT`) and cannot see the appointment that blocks it.
-- **Test:** [`tests/isolation/f1-cross-studio-references.test.ts`](../tests/isolation/f1-cross-studio-references.test.ts), both tests.
-
 ## KI-2: the RLS helper functions are callable through the Data API
 
 - **Where:** `public.is_studio_owner`, `public.is_studio_member`, `public.trainer_has_client`, `SECURITY DEFINER` in an exposed schema ([F-2](AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api)).

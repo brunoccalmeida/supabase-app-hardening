@@ -870,6 +870,23 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     domínio é do cliente. `example.com` é reservado pelo IANA "which can be used as examples"
     (RFC 2606, seção 3). A [#67] recusa aplicar enquanto o remetente for `example.com`; até a
     troca, o app não recebe usuários reais.
+- **2026-11-29 (M5b-6, [#61]):** F-1 **corrigido** com chave estrangeira composta:
+  `UNIQUE (id, studio_id)` em `services` e `clients`, e as FKs de `appointments` em
+  `(service_id, studio_id)` e `(client_id, studio_id)`, com os mesmos nomes e ações de delete.
+  Padrão para toda tabela nova que referencie linha de outra tabela com `studio_id`.
+  - **Por que não policy nem trigger:** a FK é checada pelo Postgres em toda escrita, qualquer
+    que seja o papel, e o `ON UPDATE NO ACTION` recusa mover para outro estúdio uma linha já
+    referenciada (<https://www.postgresql.org/docs/17/sql-createtable.html>, `REFERENCES`). A
+    policy só cobre a RLS; um trigger em `appointments` exigiria código próprio e não veria a
+    mudança na linha referenciada. Essas duas propriedades vêm da documentação e não têm teste
+    próprio: a convenção dos testes de isolamento não deixa o `observer` escrever como atacante,
+    e pelo owner quem recusa é a policy.
+  - **Índice na ordem da FK:** o lint `unindexed_foreign_keys` (0001) do advisor só aceita um
+    índice cujas primeiras colunas sejam as da FK, na ordem (SQL do
+    [splinter](https://github.com/supabase/splinter), `lints/0001_unindexed_foreign_keys.sql`).
+    Sonda local: o índice em `(studio_id, client_id)` fez o lint disparar. Com o `client_id` na
+    frente, um índice só atende à FK e à busca por `client_id` (`trainer_has_client`), por isso
+    substitui o antigo.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -897,5 +914,6 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#58]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/58
 [#59]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/59
 [#60]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/60
+[#61]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/61
 [#67]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/67
 [#72]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/72

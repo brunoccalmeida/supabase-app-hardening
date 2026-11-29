@@ -23,7 +23,7 @@ yet applied, and needs the client's own sending domain).
 | --- | --- |
 | High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed in config, not yet applied to the hosted project) |
 | Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed in config, not yet applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client (fixed); [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords (fixed in config and in the app, not yet applied to the hosted project; no leaked-password check on the Free plan) |
-| Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references; [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API; [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
+| Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references (fixed); [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API; [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
 
 **Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
 widens a finding before its fix):
@@ -142,7 +142,7 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 
 | ID | Finding | Severity |
 | --- | --- | --- |
-| [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) | An appointment can point at another studio's service or client | Low |
+| [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) | An appointment can point at another studio's service or client | Low (fixed) |
 | [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) | `SECURITY DEFINER` helpers are callable through the Data API | Low |
 | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | SSL is not enforced on database connections | Medium |
 | [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | The database accepts connections from any IP address | High |
@@ -224,6 +224,20 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 - **Fix (direction):** make the studio part of the reference, for example composite foreign keys
   `(studio_id, service_id)` and `(studio_id, client_id)` against unique `(studio_id, id)` keys, or
   check it in the policy or the existing trigger. Chosen and tested in the fix phase.
+- **Status: fixed** ([#61](https://github.com/brunoccalmeida/supabase-app-hardening/issues/61)).
+  A new migration makes the studio part of both references: `UNIQUE (id, studio_id)` on
+  `services` and `clients`, and the foreign keys `appointments_service_id_fkey` and
+  `appointments_client_id_fkey` now on `(service_id, studio_id)` and `(client_id, studio_id)`,
+  with the same delete actions. Tested: owner A's insert with studio B's service or client, and an
+  update of a studio A appointment to either, now leave no such row in the database. Not tested
+  separately, from how PostgreSQL enforces a foreign key ([PostgreSQL 17, `REFERENCES`](https://www.postgresql.org/docs/17/sql-createtable.html)):
+  the check runs on every write whoever makes it, the secret key and `SECURITY DEFINER` functions
+  included, and `ON UPDATE NO ACTION`, the default, refuses moving a booked service or client to
+  another studio. That is why the key was chosen over a check in the policy, which covers only
+  RLS, or in a trigger on `appointments`, which would need its own code and would not see a change
+  to the referenced row. Each key's columns lead an index, which the Security Advisor's
+  `unindexed_foreign_keys` lint requires (an index in the other column order made it fire, checked
+  locally).
 
 ### F-2: `SECURITY DEFINER` helpers are callable through the Data API
 
