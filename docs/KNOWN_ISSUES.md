@@ -10,13 +10,7 @@ Entries are numbered in the order they were found and never renumbered. A fixed 
 
 **Mechanism:** TypeScript tests use `knownIssue("KI-x", name, fn)` from [`tests/isolation/known-issue.ts`](../tests/isolation/known-issue.ts), which wraps Vitest's [`test.fails`](https://vitest.dev/api/test.md) and puts the ID in the test name. Run them with `bun run test:isolation` on a freshly seeded local stack (README, "Run locally"); expected failures are counted as `expected fail` in the summary.
 
-## KI-2: the RLS helper functions are callable through the Data API
-
-- **Where:** `public.is_studio_owner`, `public.is_studio_member`, `public.trainer_has_client`, `SECURITY DEFINER` in an exposed schema ([F-2](AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api)).
-- **Expected:** not callable through `/rest/v1/rpc`. Supabase: "Never create one in a schema listed under 'Exposed schemas'" ([RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security)).
-- **Actual:** a signed-in user's `rpc` call to each of the three answers `200` with `false` and no error.
-- **Impact:** none today, since they only answer about the caller; any later change to them runs with elevated privileges for every signed-in user.
-- **Test:** [`tests/isolation/f2-definer-helpers.test.ts`](../tests/isolation/f2-definer-helpers.test.ts), one test per function.
+No entry is open: the last one, KI-2 (F-2), was fixed in [#62](https://github.com/brunoccalmeida/supabase-app-hardening/issues/62).
 
 Each new entry follows this shape:
 

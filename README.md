@@ -29,9 +29,7 @@ Findings fixed so far. Each "After" is checked by the tests in the Proof column,
 | [F-6](docs/AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone), Medium | A public booking with an existing client's e-mail was filed under that client, and opened the client's record, health notes included, to the trainer the visitor picked | **Fixed.** Every online booking gets its own client record, marked "Booked online, e-mail not confirmed" for the studio to review. Still open: one person can now have two records, which the studio merges by hand | [`f6-booking-existing-client.test.ts`](tests/isolation/f6-booking-existing-client.test.ts) |
 | [F-7](docs/AUDIT_REPORT.md#f-7-concurrent-public-bookings-can-double-book-a-trainer), Low | Bookings sent at the same moment could give one trainer overlapping appointments | **Fixed.** A database exclusion constraint refuses overlapping active appointments for a trainer | [`f7-concurrent-double-booking.test.ts`](tests/isolation/f7-concurrent-double-booking.test.ts) |
 | [F-1](docs/AUDIT_REPORT.md#f-1-an-appointment-can-point-at-another-studios-service-or-client), Low | An appointment in one studio could point at another studio's service or client, which then blocked that studio from deleting its service | **Fixed.** The studio is part of each foreign key, so the database refuses a reference to another studio's service or client on every write path | [`f1-cross-studio-references.test.ts`](tests/isolation/f1-cross-studio-references.test.ts) |
-
-Still open: [F-2](docs/AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api)
-(Low), with a known-issue test.
+| [F-2](docs/AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api), Low | Any signed-in user could call the privileged helper functions behind the access rules through the API; they only answered about the caller, but any later change to them would have run with elevated rights for everyone | **Fixed.** The helpers live in a schema the API does not expose; the access rules still use them. Still open: the hosted Security Advisor, which flagged them, is read again only when the fixes reach the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)) | [`f2-definer-helpers.test.ts`](tests/isolation/f2-definer-helpers.test.ts) |
 
 Before launch: Auth e-mail still runs on Supabase's built-in service, which delivers only to the
 project's team, so owners cannot confirm a sign-up and invites fail
@@ -143,8 +141,8 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    Security Advisor's security lints (the `rls-gates` job in
    [.github/workflows/ci.yml](.github/workflows/ci.yml)). The local advisor runs fewer lints
    than the one in the Supabase dashboard: it lacks lint 0029, which the dashboard raises for
-   F-2, so F-2 is gated by its known-issue test (KI-2), and the dashboard advisor stays outside
-   CI. To run the advisor locally:
+   F-2, so F-2 is gated by its own test (`f2-definer-helpers.test.ts`), and the dashboard advisor
+   stays outside CI. To run the advisor locally:
 
    ```sh
    bun x supabase db advisors --type security --level info --fail-on info

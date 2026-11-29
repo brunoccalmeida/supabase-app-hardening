@@ -887,6 +887,24 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     Sonda local: o índice em `(studio_id, client_id)` fez o lint disparar. Com o `client_id` na
     frente, um índice só atende à FK e à busca por `client_id` (`trainer_has_client`), por isso
     substitui o antigo.
+- **2026-11-29 (M5b-7, [#62]):** F-2 **corrigido** movendo os três helpers para `private` com
+  `ALTER FUNCTION ... SET SCHEMA`, que mantém OID e ACL (lidos no catálogo local): as 16
+  policies passam a chamar `private.*` sem ser recriadas. O `check_appointment_write` foi
+  redefinido porque o corpo PL/pgSQL acha `is_studio_owner` pelo nome. A dependência por OID
+  não está escrita na documentação do Postgres; a prova é o catálogo e os testes.
+  - **Sem `USAGE` em `private` para o `authenticated`**, ao contrário do exemplo "Avoid recursive
+    policies" do [guia de RLS](https://supabase.com/docs/guides/database/postgres/row-level-security),
+    que concede. Motivo: a doc do Postgres descreve o `USAGE` como o direito de "look up" objetos
+    no schema (<https://www.postgresql.org/docs/17/ddl-priv.html>), e a política guarda a
+    função já resolvida. Prova local: a matriz de isolamento passa sem o `USAGE`, e com o
+    `private` exposto na API (sonda) a chamada `rpc` ainda morre em `42501`. É uma segunda trava
+    contra uma exposição por engano. O `EXECUTE` fica, porque a política roda com os direitos de
+    quem consulta (<https://www.postgresql.org/docs/17/sql-createpolicy.html>).
+  - **Controles positivos:** a matriz entre estúdios só confere o que fica escondido, então um
+    helper que as policies não conseguem mais chamar passaria nela. O teste do F-2 confere
+    também que owner e trainer de A leem o que cada helper lhes dá. Padrão para mudança em
+    função usada por policy.
+  - **search_path** dos helpers segue `public`: o vazio é a O-2 ([#64]).
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -915,5 +933,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#59]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/59
 [#60]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/60
 [#61]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/61
+[#62]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/62
+[#64]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/64
 [#67]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/67
 [#72]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/72

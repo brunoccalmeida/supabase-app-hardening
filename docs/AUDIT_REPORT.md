@@ -23,7 +23,7 @@ yet applied, and needs the client's own sending domain).
 | --- | --- |
 | High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed in config, not yet applied to the hosted project) |
 | Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed in config, not yet applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client (fixed); [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords (fixed in config and in the app, not yet applied to the hosted project; no leaked-password check on the Free plan) |
-| Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references (fixed); [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API; [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
+| Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references (fixed); [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API (fixed); [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
 
 **Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
 widens a finding before its fix):
@@ -143,7 +143,7 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 | ID | Finding | Severity |
 | --- | --- | --- |
 | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) | An appointment can point at another studio's service or client | Low (fixed) |
-| [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) | `SECURITY DEFINER` helpers are callable through the Data API | Low |
+| [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) | `SECURITY DEFINER` helpers are callable through the Data API | Low (fixed) |
 | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | SSL is not enforced on database connections | Medium |
 | [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | The database accepts connections from any IP address | High |
 | [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Any signed-up user can lock any e-mail address into their studio | High (fixed) |
@@ -269,6 +269,19 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 - **Severity: Low.** Likelihood 5.1, medium (3, 1, 7, 6, 9, 1, 6, 8); impact 0, low (0, 0, 0, 0).
 - **Fix (direction):** move the helpers to a schema that is not exposed (the RLS guide's example
   uses `private`), keep `EXECUTE` for `authenticated` so the policies still work.
+- **Status: fixed** ([#62](https://github.com/brunoccalmeida/supabase-app-hardening/issues/62)).
+  A new migration moves the three helpers to `private`, a schema the Data API does not expose,
+  with `ALTER FUNCTION ... SET SCHEMA`. The function keeps its identity and privileges, so every
+  policy now calls `private.*` unchanged (read back from the local catalog); the appointment
+  trigger, whose body calls `is_studio_owner` by name, is redefined to call it in `private`.
+  `authenticated` keeps `EXECUTE`, which the policies need because they run with the querying
+  user's rights ([PostgreSQL 17, `CREATE POLICY`](https://www.postgresql.org/docs/17/sql-createpolicy.html)),
+  and gets no `USAGE` on `private`. Tested on the local stack: a signed-in user's `rpc` call to
+  each helper now answers `PGRST202` (no such function), and naming the schema answers `PGRST106`
+  (schema not exposed); owner and trainer A still read what each helper grants them. With `private`
+  exposed on purpose (local probe), the call still failed with `42501`, for lack of `USAGE`. The
+  hosted Security Advisor (lint 0029) has not been read again: the hosted project stays paused
+  until [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67).
 
 ### F-3: SSL is not enforced on database connections
 
