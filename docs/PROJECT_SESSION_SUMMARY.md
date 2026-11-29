@@ -5,14 +5,14 @@
 Estado entre chats. Guarda só o estado atual e a próxima missão; decisões duradouras ficam
 no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada missão, no PR.
 
-## Estado em 2026-11-28
+## Estado em 2026-11-29
 
 | Item | Estado |
 | --- | --- |
 | Repositório | `brunoccalmeida/supabase-app-hardening`, **público** (ruleset exige; ver o plano) |
 | Projeto Supabase ao vivo | Restaurado em 2026-11-28 (16:14 UTC) só para leitura (M2a-c); leituras encerradas na M2c; **pausado** de novo em 2026-11-28, pelo painel, a pedido do dono (a API responde `540`). Fica pausado até a [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67) (decisão da M5b-1 no plano). Postgres `17.12.0.002`, Auth `2.199.0`, PostgREST `17.1` |
 | Relatório de auditoria | `docs/AUDIT_REPORT.md`: banco (M2a, [#22](https://github.com/brunoccalmeida/supabase-app-hardening/issues/22)) e chaves/servidor (M2b, [#23](https://github.com/brunoccalmeida/supabase-app-hardening/issues/23)) e Auth/abuso (M2c, [#24](https://github.com/brunoccalmeida/supabase-app-hardening/issues/24)) feitos: F-1 Low, F-2 Low, F-3 Medium, F-4 High, F-5 High, F-6 Medium, F-7 Low, F-8 High, F-9 Medium, 6 observações, resumo executivo com a ordem das correções. Relatório completo. F-8 **mitigado** na M5a-1 ([#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44)): Turnstile e limite de 5 por visitante (IPv4 ou /64 do IPv6) por hora; a confirmação por e-mail fica com o F-6. F-5 **corrigido** na M5a-2 ([#45](https://github.com/brunoccalmeida/supabase-app-hardening/issues/45)): convite pendente que o convidado aceita. F-4 **corrigido na config, não aplicado** na M5b-1 ([#56](https://github.com/brunoccalmeida/supabase-app-hardening/issues/56)): Network Restrictions ligadas no `supabase/config.jsonc`, listas vazias |
-| Skill `audit-finding` | Avaliação adiada para [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35) (P2), com teste em 3 casos |
+| Skill de achado de auditoria | Avaliada na [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35): fica como `writing-audit-findings`, pessoal (`~/.claude/skills/`), fora deste repositório; método, resultado e limitações no "Registro de decisões" do plano (2026-11-29). Levar ao plugin `mission` do automation-template: issue de lá, a abrir com o dono |
 | Linha de base | Tag anotada `generated-baseline` em `511b8c90`, no GitHub; nunca mover |
 | Núcleo do automation-template | v1.0.1 adotado na M0c-a ([#4](https://github.com/brunoccalmeida/supabase-app-hardening/issues/4)); `copier update` funciona |
 | Portões do núcleo no CI | `core-checks` (encoding, gitleaks, zizmor) e `ci-passed`; vistos falhando no CI, exceto o secret-scan, visto falhando num clone local (ver o plano) |
@@ -135,5 +135,11 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   `redirectTo` (O-4); não acusou isolamento entre estúdios (F-1) nem a plataforma (F-3, F-4)
   (comparação completa no README, "Compared with the builder's own scanner"). O próprio gerador admitiu a falta de proteção contra agendamentos
   falsos (F-8).
+- Da avaliação da [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35), a conferir com fonte antes de mudar o relatório: a página de pausa
+  (<https://supabase.com/docs/guides/platform/free-project-pausing>) diz que o projeto restaurado
+  "will return to its previous state, including data and configurations", o que pode afinar a
+  ressalva "observed after that restore"; um juiz cego achou o Medium do F-3 inflado pelo
+  fator de detecção. Nos agentes de avaliação, limpeza de dados de teste só pelo ID criado:
+  um apagou, pelo padrão de e-mail, os dados de outro agente no mesmo stack.
 - Ordem das correções: a do resumo executivo do relatório; o SMTP próprio (O-5) só depois da
   correção do F-5, porque o torna alcançável no remoto.
