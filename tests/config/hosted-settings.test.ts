@@ -1,6 +1,6 @@
 // Settings of the hosted project that the local stack does not apply. They live in
-// supabase/config.jsonc and reach the hosted project through `supabase config push`, so this
-// checks what the file declares; the hosted project itself is checked when the config is pushed.
+// supabase/config.jsonc as the declared intent, so this checks what the file declares; the
+// hosted project itself is checked when the setting is applied there (#67).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";

@@ -29,7 +29,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado e a porta 8080 livre (o `globalSetup` sobe o servidor de dev do app): matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes, M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)); falhas conhecidas abertas KI-1 (F-1), KI-2 (F-2) e KI-4 (F-6) (M3a, M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40)); viraram teste comum o KI-5 (F-7) na M5a-0 ([#47](https://github.com/brunoccalmeida/supabase-app-hardening/issues/47)), o KI-6 (F-8) na M5a-1, com `f8-booking-bot-check.test.ts`, e o KI-3 (F-5) na M5a-2, em `f5-pending-invitation.test.ts`. Exige `TURNSTILE_SECRET_KEY` de teste (README, "Run locally"). No CI pelo job `rls-gates` (M4); convenções em `.claude/rules/isolation-tests.md` |
 | M3 | Issue-mãe [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25): M3a [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39) e M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40) feitas; #25 fechada. F-3, F-4 e F-9 sem teste local (configuração do projeto hospedado) |
 | M5a | Feita: issue-mãe [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) fecha com a M5a-3 [#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46). F-7 e F-5 corrigidos, F-8 mitigado; README mínimo (At a Glance, Before/After, comparação com o scanner, "What this review does not cover") e app renomeado para "Studio Session Manager" (O-6 feita). MVP completo |
-| M5b | Issue-mãe [#53](https://github.com/brunoccalmeida/supabase-app-hardening/issues/53) (P1), sub-issues [#56](https://github.com/brunoccalmeida/supabase-app-hardening/issues/56)–[#66](https://github.com/brunoccalmeida/supabase-app-hardening/issues/66), um PR por achado. M5b-1 (F-4) feita. Configurações do projeto hospedado (F-4, F-3, F-9) vão para o `supabase/config.jsonc` e chegam ao remoto pelo `supabase config push`; aplicar no remoto, com o `db push` das migrations corrigidas, é a [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67), depois das demais correções |
+| M5b | Issue-mãe [#53](https://github.com/brunoccalmeida/supabase-app-hardening/issues/53) (P1), sub-issues [#56](https://github.com/brunoccalmeida/supabase-app-hardening/issues/56)–[#66](https://github.com/brunoccalmeida/supabase-app-hardening/issues/66), um PR por achado. M5b-1 (F-4) feita. Configurações do projeto hospedado (F-4, F-3, F-9) vão para o `supabase/config.jsonc` como intenção declarada; aplicar no remoto, por comandos específicos do CLI (nunca `config push` do arquivo inteiro), com o `db push` das migrations corrigidas, é a [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67), depois das demais correções |
 | Turnstile | Chaves de teste no `.env.local` e no CI; o deploy precisa de widget próprio (`VITE_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`), e sem a secret o agendamento online falha |
 | Fila de PRs após o merge | Vazia |
 
@@ -48,10 +48,12 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Armadilhas e lembretes
 
-- **Configuração do projeto hospedado vai no `config.jsonc`, não no painel:** o `config push` do CLI
-  3.4.0 envia rede, SSL e política de senha; restaurar o remoto antes da [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)
-  põe no ar o app como gerado. Lista de CIDR vazia no `config.jsonc` bloqueia todos (comentário
-  do próprio CLI); no guia, lista vazia é o estado nunca aplicado, que libera todos.
+- **Nunca `config push` do `config.jsonc` inteiro:** ele declara o Auth do stack local
+  (`site_url` local, redirects, `enable_confirmations: false`) e o levaria ao remoto. Para o
+  remoto, comandos específicos (`network-restrictions update`, …) depois de `config diff`, e
+  esperar `status: applied` no `get`. Restaurar o remoto antes da [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)
+  põe no ar o app como gerado. Lista de CIDR vazia: "block all IPs" só pelo comentário do CLI;
+  no guia, a lista vazia do estado nunca aplicado libera todos.
 - **Chave de teste do Turnstile aceita qualquer token** (observado com `curl`: `forged.token` deu
   `success: true`); o pesquisador tinha relatado o contrário, por um resumo da página. Recusa de
   token só se prova com o `fetch` simulado.

@@ -300,25 +300,29 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 - **Status: fixed in config, not yet applied to the hosted project**
   ([#56](https://github.com/brunoccalmeida/supabase-app-hardening/issues/56)).
   - **The change:** [`supabase/config.jsonc`](../supabase/config.jsonc) turns network restrictions
-    on with empty IPv4 and IPv6 allow lists. The CLI's own config template says an empty list
-    blocks every address ("Set empty array to block all IPs"), and in CLI 3.4.0
-    `supabase config push` sends this section to the hosted project
-    ([source](https://github.com/supabase/cli/tree/v3.4.0/apps/cli/src/commands/config/push)).
+    on with empty IPv4 and IPv6 allow lists. The config template built into CLI 3.4.0 says an
+    empty list blocks every address ("Set empty array to block all IPs"). No Supabase document
+    says what an applied empty list does; the guide only says that, while restrictions were never
+    applied, the list is empty and "All IPs can connect"
+    ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)).
   - **The app needs no direct access:** the repository has no Edge Functions, and the app and its
     server functions reach the database only through supabase-js, which restrictions do not cover.
-    Deploying migrations may: in CLI 3.4.0, `supabase db push --remote` takes the database password
-    or, without it, an access token with `database_write` (`supabase db push --help`). Which path
-    the restrictions block is checked in [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67), which pushes the migrations
-    before the config.
+    Deploying migrations does: `supabase db push --remote` connects to Postgres, and CLI 3.4.0
+    answers a refused address with "Make sure your local IP is allowed in Network Restrictions
+    and Network Bans." Each later deploy allows the deployer's address for the push and removes it
+    afterwards.
   - **Proof so far:** [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts) checks
-    what the file declares. The local stack does not apply network restrictions: with this config,
-    `bun run smoke` still connected to the local database directly (`supabase db reset`), so no local
-    test shows a connection being refused.
+    what the file declares, not what the hosted project applies. The local stack does not apply
+    network restrictions: with this config, `bun run smoke` still connected to the local database
+    directly (`supabase db reset`), so no local test shows a connection being refused.
   - **Still open:** the hosted project stays paused, because it runs the app as generated, without
-    the other fixes. The config is pushed together with the fixed migrations
-    ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)), and the proof then
-    is a connection attempt with a wrong password from outside, before and after: refused by the
-    password first, then by the network.
+    the other fixes. Applying it is
+    [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67): the fixed migrations
+    first, then `supabase network-restrictions update`, not a `supabase config push` of this file,
+    which also declares local-only Auth settings (Site URL, redirects, e-mail confirmation off).
+    The proof then is `supabase network-restrictions get` reporting the restrictions as applied,
+    and a connection attempt with a wrong password through the IPv4 pooler, before and after:
+    refused by the password first, then by the network.
 
 ### Calling a server function directly
 

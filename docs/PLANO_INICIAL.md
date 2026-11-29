@@ -690,27 +690,48 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   `supabase/config.jsonc`, não por clique no painel, e o projeto remoto **segue pausado**.
   Decidido com o dono, que estranhou a primeira proposta (restaurar para mudar o painel):
   - **Fonte:** no CLI 3.4.0 o `supabase config push` envia `db.network_restrictions`,
-    `db.ssl_enforcement` e a política de senha do `auth` (código em
+    `db.ssl_enforcement` e o `auth` (código em
     <https://github.com/supabase/cli/tree/v3.4.0/apps/cli/src/commands/config/push>; o `--help`
     do binário: *"Pushes the properties your local config file declares to the linked
-    project"*, com diff antes de gravar). O próprio `config.jsonc` gerado pelo CLI diz, nas
-    listas de rede, *"Set empty array to block all IPs"*; o guia só descreve a lista vazia do
-    estado nunca aplicado, em que *"All IPs can connect"*
-    (<https://supabase.com/docs/guides/platform/network-restrictions>), daí a prova na
-    aplicação, abaixo.
+    project"*, com diff antes de gravar). O modelo de `config.jsonc` embutido no binário 3.4.0
+    diz, nas listas de rede, *"Set empty array to block all IPs"*; nenhuma doc nem a API diz o
+    que uma lista vazia **aplicada** faz, e o guia só descreve a do estado nunca aplicado, em que
+    *"All IPs can connect"* (<https://supabase.com/docs/guides/platform/network-restrictions>).
+    Daí a prova na aplicação, abaixo.
   - **Por que não restaurar agora:** o remoto roda o app como gerado, e as correções (F-5, F-7,
     F-8) só existem nas migrations locais; restaurar para mudar três configurações poria no ar
     a versão vulnerável, contra a decisão de 2026-11-27 (pausado até as correções). Sobre
-    projeto pausado, a doc não diz se dá para mudar configuração, e não fala de expor projeto
-    com falhas conhecidas.
-  - **Aplicar no remoto** vira uma missão de implantação ([#67]), depois das correções da M5b:
-    `db push` antes do `config push` (o `db push --remote` do CLI 3.4.0 aceita a senha do banco
-    ou um token com `database_write`; qual caminho a restrição bloqueia se confere lá), com sonda de conexão (senha errada, de um container
-    `postgres` local) antes e depois. Antes, a recusa vem da senha; depois, da rede. Até lá, o
-    relatório e o README dizem "fixed in config, not yet applied to the hosted project".
+    projeto pausado, a doc não diz se dá para mudar configuração, e nenhuma fonte achada
+    (Supabase, OWASP, NIST, CISA) fala de manter fora do ar um app com falhas conhecidas: é
+    julgamento nosso.
+  - **Aplicar no remoto** vira uma missão de implantação ([#67]), depois das correções da M5b.
+    A revisão da pesquisa (revisor sobre o relatório do pesquisador, conferido no binário 3.4.0)
+    mudou o caminho:
+    - **Nunca `config push` do arquivo inteiro:** ele declara valores só do stack local
+      (`site_url` `http://127.0.0.1:3000`, redirects locais, `enable_confirmations: false`), e o
+      push os levaria ao remoto, reabrindo o F-5 e piorando o O-4. `supabase config diff`
+      antes de qualquer push; para o F-4, o comando específico `supabase network-restrictions
+      update`. A sobreposição por projeto (`remotes` no `config.jsonc`) fica a avaliar na [#67],
+      com fonte.
+    - **O push pode não mudar nada:** num projeto que nunca teve restrições, o remoto já mostra
+      listas vazias; o diff precisa mostrar a mudança, e o `network-restrictions get` precisa
+      dar `status: applied` (o outro valor é `stored`) com `entitlement: allowed` antes da sonda.
+      Esperar a condição, não um tempo.
+    - **`db push` sempre conecta no Postgres** (direto ou pelo pooler; sem senha, com papel
+      temporário criado pela Management API), e o CLI tem a mensagem pronta *"Make sure your
+      local IP is allowed in Network Restrictions and Network Bans."*. Ordem: migrations, depois
+      a restrição; cada migration futura libera o IP de quem implanta (`--append`) e o remove
+      depois.
+    - **Sonda pelo pooler IPv4,** com o erro esperado em cada fase escrito antes (senha errada
+      antes, recusa da rede depois): o host direto pode ser só IPv6, e o container Docker local
+      costuma não ter IPv6 (a confirmar com fonte na [#67]).
+
+    Até lá, o relatório e o README dizem "fixed in config, not yet applied to the hosted project".
   - Prova local do F-4: só um teste que lê o `config.jsonc` (o stack local não aplica
-    restrição de rede). Alternativas descartadas: restaurar e clicar no painel (sem rastro no
-    repositório, expõe a versão vulnerável) e restaurar só para o `config push`.
+    restrição de rede); prova a intenção declarada, não o estado implantado (prática de testar
+    configuração como código: Conftest, Checkov; NIST SP 800-53 CM-2/CM-3, linha de base sob
+    controle de configuração). Alternativas descartadas: restaurar e clicar no painel (sem
+    rastro no repositório, expõe a versão vulnerável) e restaurar só para aplicar o F-4.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
