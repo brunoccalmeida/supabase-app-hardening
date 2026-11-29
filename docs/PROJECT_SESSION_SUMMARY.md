@@ -135,7 +135,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   `redirectTo` (O-4); não acusou isolamento entre estúdios (F-1) nem a plataforma (F-3, F-4)
   (comparação completa no README, "Compared with the builder's own scanner"). O próprio gerador admitiu a falta de proteção contra agendamentos
   falsos (F-8).
-- Da avaliação da [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35), para uma missão do relatório: a página de pausa
+- Da avaliação da [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35), aberto como [#69](https://github.com/brunoccalmeida/supabase-app-hardening/issues/69) (P2): a página de pausa
   (<https://supabase.com/docs/guides/platform/project-pausing>, seção "Restoring a paused
   project", conferida em 2026-11-29) diz que o projeto restaurado "will return to its previous
   state, including data and configurations", sem citar SSL nem restrições de rede; pode afinar
