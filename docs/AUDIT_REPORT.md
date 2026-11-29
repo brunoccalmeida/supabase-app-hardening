@@ -129,7 +129,7 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 | Secure email change | On | (none) | Holds: both addresses must confirm |
 | Email OTP expiration | 3600 s (OTP length 8) | "Use 3600 seconds (1 hour) or lower" | Holds, at the limit |
 | Minimum password length | 6 | "Anything less than 8 characters is not recommended" | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) |
-| Password requirements | None | "Use the strongest option of requiring digits, lowercase and uppercase letters, and symbols" | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) |
+| Password requirements | None | "Use the strongest option of requiring digits, lowercase and uppercase letters, and symbols" | Part of [F-9](#f-9-the-password-policy-accepts-six-character-passwords) as rated; the fix keeps none, following NIST SP 800-63B-4 (see its status) |
 | Prevent use of leaked passwords | Off ("Only available on Pro plan and above"; the project is on Free) | "Prevent the use of leaked passwords" | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) |
 | CAPTCHA (bot and abuse protection) | Disabled | (not on the checklist) | Noted in F-9 |
 | Custom SMTP | Off: Auth e-mail goes through the built-in service | "Use a custom SMTP server for Auth emails" | [O-5](#observations) |
