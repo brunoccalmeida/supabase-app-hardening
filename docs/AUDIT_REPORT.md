@@ -16,7 +16,8 @@ risks sit in what the app lets people do to each other: an anonymous visitor cou
 calendar (F-8, now mitigated by a bot check and a per-visitor rate limit), and any signed-up user
 could bind someone else's e-mail to their studio (F-5, now fixed: an invite waits for the invitee
 to accept). As generated, the app also cannot onboard real
-users, since Auth e-mail still runs on the built-in service (O-5).
+users, since Auth e-mail still runs on the built-in service (O-5; custom SMTP is configured but not
+yet applied, and needs the client's own sending domain).
 
 | Severity | Findings |
 | --- | --- |
@@ -132,8 +133,8 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 | Password requirements | None | "Use the strongest option of requiring digits, lowercase and uppercase letters, and symbols" | Part of [F-9](#f-9-the-password-policy-accepts-six-character-passwords) as rated; the fix keeps none, following NIST SP 800-63B-4 (see its status) |
 | Prevent use of leaked passwords | Off ("Only available on Pro plan and above"; the project is on Free) | "Prevent the use of leaked passwords" | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) |
 | CAPTCHA (bot and abuse protection) | Disabled | (not on the checklist) | Noted in F-9 |
-| Custom SMTP | Off: Auth e-mail goes through the built-in service | "Use a custom SMTP server for Auth emails" | [O-5](#observations) |
-| Rate limit for sending e-mails | 2 per hour, per project (fixed while the built-in service is used) | (none) | [O-5](#observations), [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) |
+| Custom SMTP | Off: Auth e-mail goes through the built-in service | "Use a custom SMTP server for Auth emails" | [O-5](#observations) (configured, not yet applied) |
+| Rate limit for sending e-mails | 2 per hour, per project (fixed while the built-in service is used) | (none) | [O-5](#observations) (4 per hour once custom SMTP is applied), [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) |
 | Rate limits for sign-ups and sign-ins, token verifications, token refreshes | 30, 30 and 150 requests per 5 minutes per IP address (the dashboard values) | (none) | Noted in F-9 |
 | MFA | TOTP enabled on the project; SMS off. The app offers no enrollment screen | "If your application needs a higher level of security, set up multi-factor authentication" | Not used by the app ([limitations](#limitations)) |
 
@@ -897,6 +898,32 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   owner who signs up cannot receive the confirmation, and trainer invites fail (F-5). Not a security
   finding, a launch blocker; the checklist asks for custom SMTP. Configuring it lifts the 2-per-hour
   limit and makes F-5 reachable on the hosted project, so set the new limit with F-5 in mind.
+  **Status: configured, not yet applied; needs the client's sending domain**
+  ([#60](https://github.com/brunoccalmeida/supabase-app-hardening/issues/60)). Resend as the SMTP
+  server and at most 4 Auth e-mails per hour, in
+  [`supabase/hosted/auth-config.json`](../supabase/hosted/auth-config.json), the body of the
+  Management API's [Auth config update](https://supabase.com/docs/reference/api/v1-update-auth-service-config),
+  sent in [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67) with the API key
+  added from the environment; the key itself never enters the repository.
+  - **Why not `supabase/config.jsonc`:** with SMTP on there, the local stack sends through it
+    instead of its mail testing server (Supabase CLI v3.4.0 source, `gotrue.service.ts`), and the
+    local tests read that server.
+  - **Limit:** with custom SMTP the hosted project starts at 30 per hour
+    ([custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)); Resend's Free plan sends
+    "100 emails/day" and may pause sending above a "4%" bounce rate
+    ([quotas](https://resend.com/docs/knowledge-base/account-quotas-and-limits.md)). Reviewer's
+    judgment: sign-up has no CAPTCHA yet ([#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72))
+    and any owner can invite any address, so at 30 per hour an attacker could spend the day's quota
+    in about three hours and bounce enough to pause the account. 4 per hour (96 a day) keeps under
+    the quota; raise it with the plan.
+  - **Still open:** the sender is `no-reply@auth.example.com`, a placeholder: IANA reserves
+    `example.com` as a name "which can be used as examples" ([RFC 2606](https://www.rfc-editor.org/rfc/rfc2606.html),
+    section 3), and Resend sends to other recipients only from a verified domain ("You can only send
+    testing emails to your own email address", [403 error](https://resend.com/docs/knowledge-base/403-error-domain-mismatch.md)).
+    The client verifies their own domain in Resend, with SPF and DKIM, and replaces it before
+    the setting is applied; until then the app still cannot take real users. Proof: only
+    [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts), which checks the file;
+    no local test sends through Resend.
 - **O-6: the app's name matches an existing product.** The builder named the app itself
   ([GENERATION.md](GENERATION.md)); a web search on 2026-11-28 found a booking product for
   class-based studios sold under the same name. Not a security finding and not legal advice:

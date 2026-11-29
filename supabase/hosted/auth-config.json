@@ -1,0 +1,8 @@
+{
+  "smtp_host": "smtp.resend.com",
+  "smtp_port": "465",
+  "smtp_user": "resend",
+  "smtp_admin_email": "no-reply@auth.example.com",
+  "smtp_sender_name": "Studio Session Manager",
+  "rate_limit_email_sent": 4
+}

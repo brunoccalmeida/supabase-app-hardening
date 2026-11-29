@@ -48,3 +48,25 @@ describe("hosted project settings in supabase/config.jsonc", () => {
     });
   });
 });
+
+// O-5: custom SMTP cannot live in config.jsonc, because the local stack would then send through
+// it instead of Mailpit. This file is the body of the Management API's PATCH
+// /v1/projects/{ref}/config/auth, sent as is in #67 with smtp_pass added from the environment.
+const hostedAuthPath = path.resolve(__dirname, "../../supabase/hosted/auth-config.json");
+
+describe("hosted Auth settings in supabase/hosted/auth-config.json", () => {
+  // The sender domain is the reserved example.com (RFC 2606, section 3) until the client verifies
+  // its own domain with Resend, which sends to other recipients only from a verified domain.
+  it("sends Auth e-mail through Resend, at most 4 per hour (O-5, F-5)", () => {
+    expect(JSON.parse(readFileSync(hostedAuthPath, "utf8"))).toEqual({
+      smtp_host: "smtp.resend.com",
+      smtp_port: "465",
+      smtp_user: "resend",
+      smtp_admin_email: "no-reply@auth.example.com",
+      smtp_sender_name: "Studio Session Manager",
+      // 4 per hour stays under the 100 a day of Resend's Free plan, so an account sending invites
+      // or sign-ups to made-up addresses cannot use up the quota or the sender's reputation.
+      rate_limit_email_sent: 4,
+    });
+  });
+});

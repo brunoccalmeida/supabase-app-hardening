@@ -33,6 +33,14 @@ Still open: [F-1](docs/AUDIT_REPORT.md#f-1-an-appointment-can-point-at-another-s
 and [F-2](docs/AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api)
 (Low), each with a known-issue test.
 
+Before launch: Auth e-mail still runs on Supabase's built-in service, which delivers only to the
+project's team, so owners cannot confirm a sign-up and invites fail
+([O-5](docs/AUDIT_REPORT.md#observations)). Custom SMTP through Resend, at most 4 Auth e-mails per
+hour, is configured in [`supabase/hosted/auth-config.json`](supabase/hosted/auth-config.json)
+([`hosted-settings.test.ts`](tests/config/hosted-settings.test.ts) checks the file). Still open: not
+yet applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)),
+and the sender is a placeholder at `example.com` until the client verifies their own domain in Resend.
+
 ## Compared with the builder's own scanner
 
 The builder's security scan ran right after generation and listed 6 issues
