@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/team")({
     const ctx = await context.queryClient.ensureQueryData(studioQuery);
     if (ctx?.role !== "owner") throw redirect({ to: "/calendar" });
   },
-  head: () => ({ meta: [{ title: "Team — Studiobook" }] }),
+  head: () => ({ meta: [{ title: "Team — Studio Session Manager" }] }),
   component: Team,
 });
 

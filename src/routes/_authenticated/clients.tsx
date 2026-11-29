@@ -18,7 +18,7 @@ import {
 import { clientsQuery, useStudioCtx, type Client } from "@/lib/studio";
 
 export const Route = createFileRoute("/_authenticated/clients")({
-  head: () => ({ meta: [{ title: "Clients — Studiobook" }] }),
+  head: () => ({ meta: [{ title: "Clients — Studio Session Manager" }] }),
   component: Clients,
 });
 
