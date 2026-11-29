@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from "@/lib/password-policy";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -95,11 +96,17 @@ function AuthPage() {
                   id="password"
                   type="password"
                   required
-                  minLength={6}
+                  minLength={mode === "signup" ? MIN_PASSWORD_LENGTH : undefined}
+                  aria-describedby={mode === "signup" ? "password-hint" : undefined}
                   autoComplete={mode === "signin" ? "current-password" : "new-password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
+                {mode === "signup" && (
+                  <p id="password-hint" className="text-xs text-muted-foreground">
+                    {PASSWORD_HINT}
+                  </p>
+                )}
               </div>
               <Button type="submit" className="w-full" disabled={pending}>
                 {mode === "signin" ? "Sign in" : "Sign up"}

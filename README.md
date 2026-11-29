@@ -25,14 +25,13 @@ Findings fixed so far. Each "After" is checked by the tests in the Proof column,
 | [F-8](docs/AUDIT_REPORT.md#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar), High | One anonymous visitor could fill a studio's whole online calendar with fake bookings | **Mitigated.** A Cloudflare Turnstile bot check and at most 5 booking attempts per visitor per hour. Still open: a booking takes the slot before anyone confirms the e-mail (with F-6) | [`f8-anonymous-booking-burst.test.ts`](tests/isolation/f8-anonymous-booking-burst.test.ts), [`f8-booking-bot-check.test.ts`](tests/isolation/f8-booking-bot-check.test.ts), [`booking-guard.server.test.ts`](src/lib/booking-guard.server.test.ts) |
 | [F-4](docs/AUDIT_REPORT.md#f-4-the-database-accepts-connections-from-any-ip-address), High | The database accepts direct connections from any IP address; only the password stands in the way | **Fixed in config.** Network restrictions on, with no address allowed; the app uses only the Data API, which they do not cover. Still open: not yet applied to the hosted project, which stays paused until the other fixes ship with it ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)); each migration deploy then allows the deployer's address for the push | [`hosted-settings.test.ts`](tests/config/hosted-settings.test.ts) (checks the config file; no local test can refuse a connection) |
 | [F-3](docs/AUDIT_REPORT.md#f-3-ssl-is-not-enforced-on-database-connections), Medium | Direct database connections without SSL are accepted; the Data API the app uses already enforces TLS | **Fixed in config.** SSL enforcement on for Postgres and both poolers; nothing in the app connects without SSL. Still open: not yet applied to the hosted project, which stays paused until the other fixes ship with it ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)) | [`hosted-settings.test.ts`](tests/config/hosted-settings.test.ts) (checks the config file; the local stack does not enforce SSL) |
+| [F-9](docs/AUDIT_REPORT.md#f-9-the-password-policy-accepts-six-character-passwords), Medium | Passwords of six characters with no other rule were accepted, and both forms asked for the same | **Fixed in config and in the app.** At least 15 characters with no character-type rules, as NIST SP 800-63B-4 asks for a password that is the only factor; the sign-up and set-password forms ask for the same. Still open: not yet applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)); no check against leaked passwords, which needs the Pro plan; existing shorter passwords still sign in without a prompt to change them; no CAPTCHA yet ([#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72)) | [`f9-password-policy.test.ts`](tests/isolation/f9-password-policy.test.ts) (the local Auth server applies the policy) |
 | [F-7](docs/AUDIT_REPORT.md#f-7-concurrent-public-bookings-can-double-book-a-trainer), Low | Bookings sent at the same moment could give one trainer overlapping appointments | **Fixed.** A database exclusion constraint refuses overlapping active appointments for a trainer | [`f7-concurrent-double-booking.test.ts`](tests/isolation/f7-concurrent-double-booking.test.ts) |
 
 Still open: [F-6](docs/AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone)
-and [F-9](docs/AUDIT_REPORT.md#f-9-the-password-policy-accepts-six-character-passwords) (Medium),
-[F-1](docs/AUDIT_REPORT.md#f-1-an-appointment-can-point-at-another-studios-service-or-client)
+(Medium), [F-1](docs/AUDIT_REPORT.md#f-1-an-appointment-can-point-at-another-studios-service-or-client)
 and [F-2](docs/AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api)
-(Low). F-1, F-2 and F-6 have known-issue tests; F-9 is a setting of the hosted project, with
-no local test.
+(Low), each with a known-issue test.
 
 ## Compared with the builder's own scanner
 
@@ -45,7 +44,7 @@ this review:
 | "Any signed-in studio owner can invite anyone by email" | F-5 |
 | "Anyone can book sessions under another client's profile" and "Anyone can book under another customer's record" | F-6 |
 | "Invite links accept an untrusted redirect origin" | Observation O-4: only the hosted redirect allowlist stops a foreign origin |
-| "People can choose a password that is already leaked" | Part of F-9 |
+| "People can choose a password that is already leaked" | Part of F-9. Still open: the leaked-password check needs the Pro plan; the F-9 fix covers length only |
 | "Any trainer in your studio can read the full team roster" | Not rated in the report yet ([#54](https://github.com/brunoccalmeida/supabase-app-hardening/issues/54)) |
 | Not listed | F-1 and F-2 (database), F-3 and F-4 (platform settings), F-7 (concurrency), F-8 (calendar flood, which the builder admitted in its chat reply but its scanner did not list) |
 
@@ -88,7 +87,8 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
 
 4. Create a file named `.env.local` in the repository root (Git ignores it). Put the
    `PUBLISHABLE_KEY` and `SECRET_KEY` values from step 3 in place of the placeholders, and
-   choose a password of at least 6 characters for the seeded users:
+   choose a password of at least 15 characters for the seeded users (the local Auth server
+   refuses shorter ones, as the hosted project will; see F-9 in the report):
 
    ```sh
    VITE_SUPABASE_URL=http://127.0.0.1:54321
