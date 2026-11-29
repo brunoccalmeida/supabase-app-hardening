@@ -704,7 +704,8 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     projeto pausado, a doc não diz se dá para mudar configuração, e não fala de expor projeto
     com falhas conhecidas.
   - **Aplicar no remoto** vira uma missão de implantação ([#67]), depois das correções da M5b:
-    `db push` e `config push` juntos, com sonda de conexão (senha errada, de um container
+    `db push` antes do `config push` (o `db push --remote` do CLI 3.4.0 aceita a senha do banco
+    ou um token com `database_write`; qual caminho a restrição bloqueia se confere lá), com sonda de conexão (senha errada, de um container
     `postgres` local) antes e depois. Antes, a recusa vem da senha; depois, da rede. Até lá, o
     relatório e o README dizem "fixed in config, not yet applied to the hosted project".
   - Prova local do F-4: só um teste que lê o `config.jsonc` (o stack local não aplica

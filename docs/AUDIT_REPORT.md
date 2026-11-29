@@ -27,7 +27,7 @@ users, since Auth e-mail still runs on the built-in service (O-5).
 **Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
 widens a finding before its fix):
 
-1. **Dashboard settings, no code:** network restrictions (F-4), SSL enforcement (F-3), password
+1. **Hosted project settings, no code** (versioned in `supabase/config.jsonc`): network restrictions (F-4), SSL enforcement (F-3), password
    policy (F-9, together with the two forms).
 2. **Public booking:** unconfirmed booking requests with limits (F-8, F-6), and a database
    constraint against overlaps (F-7).
@@ -304,8 +304,12 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
     blocks every address ("Set empty array to block all IPs"), and in CLI 3.4.0
     `supabase config push` sends this section to the hosted project
     ([source](https://github.com/supabase/cli/tree/v3.4.0/apps/cli/src/commands/config/push)).
-  - **No one needs direct access:** the repository has no Edge Functions, and the app and its
+  - **The app needs no direct access:** the repository has no Edge Functions, and the app and its
     server functions reach the database only through supabase-js, which restrictions do not cover.
+    Deploying migrations may: in CLI 3.4.0, `supabase db push --remote` takes the database password
+    or, without it, an access token with `database_write` (`supabase db push --help`). Which path
+    the restrictions block is checked in [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67), which pushes the migrations
+    before the config.
   - **Proof so far:** [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts) checks
     what the file declares. The local stack does not apply network restrictions: with this config,
     `bun run smoke` still connected to the local database directly (`supabase db reset`), so no local
