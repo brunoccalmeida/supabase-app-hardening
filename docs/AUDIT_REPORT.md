@@ -742,7 +742,7 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   studio's online booking is unusable until it removes thousands of records by hand, and nothing
   traces the bookings to anyone.
 - **Fix (direction):** treat an online booking as an unconfirmed request until its e-mail is
-  confirmed (the same change F-6 needs), cap open requests per e-mail and per studio, and put a bot
+  confirmed (a change the F-6 fix did not make), cap open requests per e-mail and per studio, and put a bot
   check and a rate limit in front of `createBooking` on the server. Chosen and tested in the fix phase.
 - **Status: mitigated** ([#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44)).
   Two of the three layers that OWASP ([API6:2023](https://api-security.owasp.org/editions/2023/en/0xa6-unrestricted-access-to-sensitive-business-flows))
