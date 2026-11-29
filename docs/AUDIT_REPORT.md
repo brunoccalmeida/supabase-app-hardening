@@ -228,14 +228,16 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   A new migration makes the studio part of both references: `UNIQUE (id, studio_id)` on
   `services` and `clients`, and the foreign keys `appointments_service_id_fkey` and
   `appointments_client_id_fkey` now on `(service_id, studio_id)` and `(client_id, studio_id)`,
-  with the same delete actions. A foreign key over unique columns is what PostgreSQL itself
-  checks on every write ([PostgreSQL 17, `REFERENCES`](https://www.postgresql.org/docs/17/sql-createtable.html)),
-  so it covers the policies, the secret key and `SECURITY DEFINER` functions alike, where a
-  check in the policy would cover only RLS; it also refuses moving a referenced service or client
-  to another studio. Owner A's insert with studio B's service or client, and an update of a studio
-  A appointment to either, now leave no such row in the database. Each key's columns lead an
-  index, which the Security Advisor's `unindexed_foreign_keys` lint requires (an index in the other
-  column order made it fire, checked locally).
+  with the same delete actions. Tested: owner A's insert with studio B's service or client, and an
+  update of a studio A appointment to either, now leave no such row in the database. Not tested
+  separately, from how PostgreSQL enforces a foreign key ([PostgreSQL 17, `REFERENCES`](https://www.postgresql.org/docs/17/sql-createtable.html)):
+  the check runs on every write whoever makes it, the secret key and `SECURITY DEFINER` functions
+  included, and `ON UPDATE NO ACTION`, the default, refuses moving a booked service or client to
+  another studio. That is why the key was chosen over a check in the policy, which covers only
+  RLS, or in a trigger on `appointments`, which would need its own code and would not see a change
+  to the referenced row. Each key's columns lead an index, which the Security Advisor's
+  `unindexed_foreign_keys` lint requires (an index in the other column order made it fire, checked
+  locally).
 
 ### F-2: `SECURITY DEFINER` helpers are callable through the Data API
 
