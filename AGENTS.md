@@ -26,6 +26,7 @@ Invariantes (valem em todo PR):
 
 - Dúvida sobre Supabase ou GitHub: skills `supabase-docs` e `github-docs`, na versão usada no projeto.
 - Cada dependência entra na missão que a usa (YAGNI).
+- Texto público que resume um achado (README, tabelas) repete a ressalva que o relatório registra ("Still open", sem teste local), e a prova citada é a que o relatório cita (classe `missing-caveat`).
 - Markdown em português começa com `<!-- LTeX: language=pt-BR -->` (depois do frontmatter, se houver).
 
 ## Missões
