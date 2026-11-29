@@ -24,15 +24,15 @@ Findings fixed so far. Each "After" is checked by the tests in the Proof column,
 | [F-5](docs/AUDIT_REPORT.md#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio), High | Any signed-up user could invite any e-mail address and lock it into their studio as a trainer; the invitee could not refuse or leave | **Fixed.** An invitation stays pending until the invitee, signed in, accepts it; the owner can cancel it and the invitee can decline it. Still open: when the invite e-mail cannot be sent, the form's answer tells the inviter whether the address already has an account | [`f5-pending-invitation.test.ts`](tests/isolation/f5-pending-invitation.test.ts), [`invitation.server.test.ts`](src/lib/invitation.server.test.ts) |
 | [F-8](docs/AUDIT_REPORT.md#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar), High | One anonymous visitor could fill a studio's whole online calendar with fake bookings | **Mitigated.** A Cloudflare Turnstile bot check and at most 5 booking attempts per visitor per hour. Still open: a booking takes the slot before anyone confirms the e-mail (with F-6) | [`f8-anonymous-booking-burst.test.ts`](tests/isolation/f8-anonymous-booking-burst.test.ts), [`f8-booking-bot-check.test.ts`](tests/isolation/f8-booking-bot-check.test.ts), [`booking-guard.server.test.ts`](src/lib/booking-guard.server.test.ts) |
 | [F-4](docs/AUDIT_REPORT.md#f-4-the-database-accepts-connections-from-any-ip-address), High | The database accepts direct connections from any IP address; only the password stands in the way | **Fixed in config.** Network restrictions on, with no address allowed; the app uses only the Data API, which they do not cover. Still open: not yet applied to the hosted project, which stays paused until the other fixes ship with it ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)); each migration deploy then allows the deployer's address for the push | [`hosted-settings.test.ts`](tests/config/hosted-settings.test.ts) (checks the config file; no local test can refuse a connection) |
+| [F-3](docs/AUDIT_REPORT.md#f-3-ssl-is-not-enforced-on-database-connections), Medium | Direct database connections without SSL are accepted; the Data API the app uses already enforces TLS | **Fixed in config.** SSL enforcement on for Postgres and both poolers; nothing in the app connects without SSL. Still open: not yet applied to the hosted project, which stays paused until the other fixes ship with it ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)) | [`hosted-settings.test.ts`](tests/config/hosted-settings.test.ts) (checks the config file; the local stack does not enforce SSL) |
 | [F-7](docs/AUDIT_REPORT.md#f-7-concurrent-public-bookings-can-double-book-a-trainer), Low | Bookings sent at the same moment could give one trainer overlapping appointments | **Fixed.** A database exclusion constraint refuses overlapping active appointments for a trainer | [`f7-concurrent-double-booking.test.ts`](tests/isolation/f7-concurrent-double-booking.test.ts) |
 
-Still open: [F-3](docs/AUDIT_REPORT.md#f-3-ssl-is-not-enforced-on-database-connections),
-[F-6](docs/AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone)
+Still open: [F-6](docs/AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone)
 and [F-9](docs/AUDIT_REPORT.md#f-9-the-password-policy-accepts-six-character-passwords) (Medium),
 [F-1](docs/AUDIT_REPORT.md#f-1-an-appointment-can-point-at-another-studios-service-or-client)
 and [F-2](docs/AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api)
-(Low). F-1, F-2 and F-6 have known-issue tests; F-3 and F-9 are settings of the hosted
-project, with no local test.
+(Low). F-1, F-2 and F-6 have known-issue tests; F-9 is a setting of the hosted project, with
+no local test.
 
 ## Compared with the builder's own scanner
 
