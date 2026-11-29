@@ -107,7 +107,7 @@ function Clients() {
                 disabled={!isOwner}
                 onClick={() => setEditing(c)}
               >
-                <p className="flex flex-wrap items-center gap-2 font-medium">
+                <div className="flex flex-wrap items-center gap-2 font-medium">
                   {c.name}
                   {c.source === "online" && (
                     <Badge
@@ -117,7 +117,7 @@ function Clients() {
                       Booked online, e-mail not confirmed
                     </Badge>
                   )}
-                </p>
+                </div>
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   {c.email && (
                     <span className="inline-flex min-w-0 items-center gap-1">
