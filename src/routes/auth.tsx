@@ -9,10 +9,13 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Studiobook" },
-      { name: "description", content: "Sign in or create your studio on Studiobook." },
-      { property: "og:title", content: "Sign in — Studiobook" },
-      { property: "og:description", content: "Sign in or create your studio on Studiobook." },
+      { title: "Sign in — Studio Session Manager" },
+      { name: "description", content: "Sign in or create your studio on Studio Session Manager." },
+      { property: "og:title", content: "Sign in — Studio Session Manager" },
+      {
+        property: "og:description",
+        content: "Sign in or create your studio on Studio Session Manager.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -57,7 +60,7 @@ function AuthPage() {
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <p className="font-display text-3xl font-semibold tracking-tight text-primary">
-          Studiobook
+          Studio Session Manager
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
           Bookings for personal training studios.

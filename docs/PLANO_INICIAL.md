@@ -679,6 +679,12 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     types` do CLI 3.4.0 também traz `graphql_public`, `ComputedFields` e tira o `PostgrestVersion`,
     mudanças fora da missão.
   - **Sem expiração (YAGNI):** o dono cancela o convite; o relatório registra.
+- **2026-11-28 (M5a-3, [#46]):** o app passa a se chamar **"Studio Session Manager"**, escolhido
+  pelo dono entre três candidatos. É o título que o próprio gerador deu ao README, descritivo e
+  genérico; uma busca na web em 2026-11-28 não achou produto com esse nome exato (os mais próximos:
+  "My Studio Sessions", "Studio Manager", "Session Studio"). Alternativas oferecidas e não
+  escolhidas: os nomes inventados "Repwell" e "Slotwise". O README mínimo afirma só o que o relatório e os testes provam; o item do
+  scanner que o relatório não classifica (lista da equipe) ficou como "Not rated" e foi para a [#54].
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -699,3 +705,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#46]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/46
 [#47]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/47
 [#48]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/48
+[#54]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/54

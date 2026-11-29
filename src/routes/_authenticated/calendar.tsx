@@ -49,7 +49,7 @@ export const Route = createFileRoute("/_authenticated/calendar")({
       : {}),
     ...(typeof s["trainer"] === "string" && s["trainer"] ? { trainer: s["trainer"] } : {}),
   }),
-  head: () => ({ meta: [{ title: "Calendar — Studiobook" }] }),
+  head: () => ({ meta: [{ title: "Calendar — Studio Session Manager" }] }),
   component: Calendar,
 });
 

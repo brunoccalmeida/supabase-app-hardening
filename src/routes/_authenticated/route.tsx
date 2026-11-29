@@ -44,7 +44,7 @@ function Layout() {
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 md:flex">
           <div className="min-w-0">
             <p className="font-display text-lg font-semibold leading-tight text-primary">
-              Studiobook
+              Studio Session Manager
             </p>
             <p className="truncate text-xs text-muted-foreground">
               {studio.name}

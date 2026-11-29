@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
     const ctx = await context.queryClient.ensureQueryData(studioQuery);
     if (ctx?.role !== "owner") throw redirect({ to: "/calendar" });
   },
-  head: () => ({ meta: [{ title: "Studio — Studiobook" }] }),
+  head: () => ({ meta: [{ title: "Studio — Studio Session Manager" }] }),
   component: Settings,
 });
 

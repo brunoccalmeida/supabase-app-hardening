@@ -83,13 +83,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Studiobook" },
+      { title: "Studio Session Manager" },
       {
         name: "description",
         content: "Bookings, clients and services for personal training studios.",
       },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Studiobook" },
+      { property: "og:title", content: "Studio Session Manager" },
       {
         property: "og:description",
         content: "Bookings, clients and services for personal training studios.",

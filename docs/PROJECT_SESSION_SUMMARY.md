@@ -28,15 +28,17 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Milestone "MVP" | Prazo 2026-12-09; issues [#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21) (M2, mãe de #22–#24) a [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) (M5a), divididas na missão de plano ([#20](https://github.com/brunoccalmeida/supabase-app-hardening/issues/20)) |
 | Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado e a porta 8080 livre (o `globalSetup` sobe o servidor de dev do app): matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes, M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)); falhas conhecidas abertas KI-1 (F-1), KI-2 (F-2) e KI-4 (F-6) (M3a, M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40)); viraram teste comum o KI-5 (F-7) na M5a-0 ([#47](https://github.com/brunoccalmeida/supabase-app-hardening/issues/47)), o KI-6 (F-8) na M5a-1, com `f8-booking-bot-check.test.ts`, e o KI-3 (F-5) na M5a-2, em `f5-pending-invitation.test.ts`. Exige `TURNSTILE_SECRET_KEY` de teste (README, "Run locally"). No CI pelo job `rls-gates` (M4); convenções em `.claude/rules/isolation-tests.md` |
 | M3 | Issue-mãe [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25): M3a [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39) e M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40) feitas; #25 fechada. F-3, F-4 e F-9 sem teste local (configuração do projeto hospedado) |
-| M5a | Issue-mãe [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27): M5a-0 [#47](https://github.com/brunoccalmeida/supabase-app-hardening/issues/47) (F-7) e M5a-1 [#44](https://github.com/brunoccalmeida/supabase-app-hardening/issues/44) (F-8) e M5a-2 [#45](https://github.com/brunoccalmeida/supabase-app-hardening/issues/45) (F-5) feitas; aberta M5a-3 [#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46) (README e nome). F-4 foi para a M5b (painel, sem prova local; decisão no plano) |
+| M5a | Feita: issue-mãe [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) fecha com a M5a-3 [#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46). F-7 e F-5 corrigidos, F-8 mitigado; README mínimo (At a Glance, Before/After, comparação com o scanner, "What this review does not cover") e app renomeado para "Studio Session Manager" (O-6 feita). MVP completo |
+| M5b | Issue-mãe [#53](https://github.com/brunoccalmeida/supabase-app-hardening/issues/53) (P1), escopo grosso: demais correções, um PR por achado, na ordem do resumo executivo do relatório |
 | Turnstile | Chaves de teste no `.env.local` e no CI; o deploy precisa de widget próprio (`VITE_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`), e sem a secret o agendamento online falha |
 | Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. **M5a-3** ([#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46)), P0: README mínimo e troca do nome;
-   fecha a M5a ([#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27)). O SMTP próprio (O-5) já pode vir,
-   porque o F-5 está corrigido.
+1. **M5b** ([#53](https://github.com/brunoccalmeida/supabase-app-hardening/issues/53)), P1: dividir em sub-issues, uma por achado, na ordem do resumo
+   executivo (painel: F-4, F-3, F-9; depois F-6 com o SMTP próprio, O-5; depois F-1, F-2 e as
+   observações). F-3, F-4 e F-9 exigem o projeto hospedado, que está pausado: restaurar só com
+   motivo registrado no plano.
 2. Pendente da M2a: conferir as regras `security-` da skill oficial
    `supabase-postgres-best-practices` (sem instalar) contra os achados do banco.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
@@ -106,7 +108,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   `bun run smoke`, que reseta, semeia e confere.
 - **Volume do banco sobrevive ao `supabase stop`:** para provar um banco novo, `supabase stop
   --no-backup` antes do `start`.
-- **README ainda é o do Lovable**, menos a seção "Run locally" (M1b). Reescrita na M5a.
+- **README mínimo da M5a-3:** a tabela Before/After e a comparação com o scanner só dizem o que o relatório e os testes provam; cada correção nova acrescenta a sua linha. O item do scanner sobre a lista da equipe está "Not rated" até a [#54](https://github.com/brunoccalmeida/supabase-app-hardening/issues/54).
 - **Sonda de mutação contamina entre testes:** com a RLS desligada, o delete de um teste apaga o
   que o seguinte confere (cascata do estúdio, vínculo do trainer). Rode a sonda por ator
   (`-t "owner A"`, sem `--` depois de `bun run test:isolation`), cada vez num banco recém-semeado.
@@ -120,10 +122,10 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 - O `supabase/config.jsonc` é nosso (M1a), não do gerador: nunca é evidência da configuração
   do cliente. No remoto, "Confirm email" está ligado; no local, desligado.
-- Nome "Studiobook" coincide com produto real (O-6): renomear na M5a (#27), decisão no plano.
+- App renomeado para "Studio Session Manager" na M5a-3 (O-6); o histórico até `generated-baseline` e o `docs/GENERATION.md` mantêm "Studiobook", o nome que o gerador deu.
 - Scanner do gerador: acusou o F-5 (convite), o F-6 (agendamento em nome de cliente) e o
   `redirectTo` (O-4); não acusou isolamento entre estúdios (F-1) nem a plataforma (F-3, F-4)
-  (comparação na M5a, #27). O próprio gerador admitiu a falta de proteção contra agendamentos
+  (comparação completa no README, "Compared with the builder's own scanner"). O próprio gerador admitiu a falta de proteção contra agendamentos
   falsos (F-8).
 - Ordem das correções: a do resumo executivo do relatório; o SMTP próprio (O-5) só depois da
   correção do F-5, porque o torna alcançável no remoto.

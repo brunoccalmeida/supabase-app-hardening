@@ -9,7 +9,7 @@ import { defaultHours, requireUserId } from "@/lib/studio";
 import { acceptInvitation, declineInvitation, listMyInvitations } from "@/lib/team.functions";
 
 export const Route = createFileRoute("/_authenticated/setup")({
-  head: () => ({ meta: [{ title: "Create your studio — Studiobook" }] }),
+  head: () => ({ meta: [{ title: "Create your studio — Studio Session Manager" }] }),
   component: Setup,
 });
 
@@ -36,7 +36,7 @@ function Setup() {
   });
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
-      <p className="font-display text-2xl font-semibold text-primary">Studiobook</p>
+      <p className="font-display text-2xl font-semibold text-primary">Studio Session Manager</p>
       <Invitations />
       <h1 className="mt-6 text-2xl font-semibold tracking-tight">Create your studio</h1>
       <p className="mb-6 mt-1 text-sm text-muted-foreground">

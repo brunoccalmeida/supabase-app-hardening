@@ -372,7 +372,7 @@ function Shell({
       <footer className="pb-8 text-center text-xs text-muted-foreground">
         Powered by{" "}
         <Link to="/auth" className="underline">
-          Studiobook
+          Studio Session Manager
         </Link>
       </footer>
     </main>

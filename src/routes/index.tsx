@@ -3,12 +3,12 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Studiobook — studio bookings" },
+      { title: "Studio Session Manager — studio bookings" },
       {
         name: "description",
         content: "Manage your personal training studio's bookings, clients and services.",
       },
-      { property: "og:title", content: "Studiobook — studio bookings" },
+      { property: "og:title", content: "Studio Session Manager — studio bookings" },
       {
         property: "og:description",
         content: "Manage your personal training studio's bookings, clients and services.",

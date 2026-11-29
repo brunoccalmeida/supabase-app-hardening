@@ -9,12 +9,15 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/set-password")({
   head: () => ({
     meta: [
-      { title: "Join your studio — Studiobook" },
-      { name: "description", content: "Create your password to join your studio on Studiobook." },
-      { property: "og:title", content: "Join your studio — Studiobook" },
+      { title: "Join your studio — Studio Session Manager" },
+      {
+        name: "description",
+        content: "Create your password to join your studio on Studio Session Manager.",
+      },
+      { property: "og:title", content: "Join your studio — Studio Session Manager" },
       {
         property: "og:description",
-        content: "Create your password to join your studio on Studiobook.",
+        content: "Create your password to join your studio on Studio Session Manager.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -70,7 +73,7 @@ function SetPassword() {
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <p className="font-display text-3xl font-semibold tracking-tight text-primary">
-          Studiobook
+          Studio Session Manager
         </p>
         <div className="mt-8 rounded-xl border bg-card p-6 shadow-sm">
           {ready === "wait" && (
