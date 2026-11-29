@@ -58,30 +58,26 @@ export const createBooking = createServerFn({ method: "POST" })
     );
     const startsAt = new Date(data.startsAt).toISOString();
     if (!service || !slots.includes(startsAt)) return slotTaken;
-    const escaped = data.email.replace(/[\\%_]/g, (c) => `\\${c}`);
-    const { data: existing } = await db
+    // Always a new record, never the existing client with this e-mail: nothing proves the
+    // visitor owns the address (F-6). `source` marks it for the studio to review.
+    const { data: client, error: clientError } = await db
       .from("clients")
+      .insert({
+        studio_id: studio.id,
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        source: "online",
+      })
       .select("id")
-      .eq("studio_id", studio.id)
-      .ilike("email", escaped)
-      .limit(1)
-      .maybeSingle();
-    let clientId = existing?.id;
-    if (!clientId) {
-      const { data: created, error } = await db
-        .from("clients")
-        .insert({ studio_id: studio.id, name: data.name, email: data.email, phone: data.phone })
-        .select("id")
-        .single();
-      if (error || !created) {
-        console.error("client insert failed", error);
-        return { ok: false as const, error: "Booking failed. Please try again." };
-      }
-      clientId = created.id;
+      .single();
+    if (clientError || !client) {
+      console.error("client insert failed", clientError);
+      return { ok: false as const, error: "Booking failed. Please try again." };
     }
     const { error } = await db.from("appointments").insert({
       studio_id: studio.id,
-      client_id: clientId,
+      client_id: client.id,
       service_id: service.id,
       trainer_id: data.trainerId,
       starts_at: startsAt,
@@ -89,6 +85,11 @@ export const createBooking = createServerFn({ method: "POST" })
       status: "booked",
       notes: "Booked online",
     });
+    if (error) {
+      // The record exists only for this booking, so it goes with it.
+      const removed = await db.from("clients").delete().eq("id", client.id);
+      if (removed.error) console.error("orphan client delete failed", removed.error);
+    }
     // A booking that read the slot as free before another one took it is refused by the
     // appointments_no_trainer_overlap exclusion constraint (F-7).
     if (error?.code === EXCLUSION_VIOLATION) return slotTaken;

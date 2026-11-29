@@ -425,6 +425,7 @@ function AppointmentForm({
             {clients.map((c) => (
               <SelectItem key={c.id} value={c.id}>
                 {c.name}
+                {c.source === "online" && " (booked online, e-mail not confirmed)"}
               </SelectItem>
             ))}
           </SelectContent>

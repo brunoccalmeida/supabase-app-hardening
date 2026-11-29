@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Mail, Phone, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -106,7 +107,17 @@ function Clients() {
                 disabled={!isOwner}
                 onClick={() => setEditing(c)}
               >
-                <p className="font-medium">{c.name}</p>
+                <div className="flex flex-wrap items-center gap-2 font-medium">
+                  {c.name}
+                  {c.source === "online" && (
+                    <Badge
+                      variant="outline"
+                      title="Created by the public booking form. Nobody confirmed this e-mail address."
+                    >
+                      Booked online, e-mail not confirmed
+                    </Badge>
+                  )}
+                </div>
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   {c.email && (
                     <span className="inline-flex min-w-0 items-center gap-1">

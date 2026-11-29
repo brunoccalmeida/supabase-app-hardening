@@ -12,6 +12,7 @@ import {
   TEST_DOMAIN,
   upcomingWeekday,
 } from "./public-booking";
+import { rowsIn } from "./clients";
 import { resultOf } from "./server-fn";
 
 // The report saw 3 of 5 parallel requests win before the fix; 10 makes the race likely.
@@ -49,4 +50,13 @@ test("bookings sent at the same moment for one free slot leave exactly one activ
 test("every booking that loses the slot is told the time was just taken", () => {
   expect(results.filter((r) => r.ok)).toHaveLength(1);
   expect(results.filter((r) => !r.ok).map((r) => r.error)).toEqual(Array(PARALLEL - 1).fill(TAKEN));
+});
+
+test("a booking that loses the slot leaves no client record behind", async () => {
+  const racers = await Promise.all(
+    Array.from({ length: PARALLEL }, (_, i) =>
+      rowsIn("clients", { email: `f7.racer${i}@${TEST_DOMAIN}` }),
+    ),
+  );
+  expect(racers.flat()).toHaveLength(1);
 });
