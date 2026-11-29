@@ -163,7 +163,8 @@ jobs:
       # Security lints only, at every level: on the generated schema the local
       # advisor reports none (measured in M4), so no known finding needs an
       # exception. The local linter does not report lint 0029, which the hosted
-      # advisor raises for F-2 (docs/AUDIT_REPORT.md); F-2 is gated by KI-2.
+      # advisor raises for F-2 (docs/AUDIT_REPORT.md); F-2 is gated by
+      # tests/isolation/f2-definer-helpers.test.ts.
       - name: Run the Security Advisor
         id: advisor
         run: bun x supabase db advisors --type security --level info --fail-on info
