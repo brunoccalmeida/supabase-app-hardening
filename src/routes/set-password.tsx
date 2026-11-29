@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from "@/lib/password-policy";
 
 export const Route = createFileRoute("/set-password")({
   head: () => ({
@@ -94,11 +95,15 @@ function SetPassword() {
                   id="new-password"
                   type="password"
                   required
-                  minLength={6}
+                  minLength={MIN_PASSWORD_LENGTH}
+                  aria-describedby="password-hint"
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
+                <p id="password-hint" className="text-xs text-muted-foreground">
+                  {PASSWORD_HINT}
+                </p>
               </div>
               <Button type="submit" className="w-full" disabled={pending}>
                 Join studio
