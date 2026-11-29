@@ -45,7 +45,7 @@ this review:
 | "Anyone can book sessions under another client's profile" and "Anyone can book under another customer's record" | F-6 |
 | "Invite links accept an untrusted redirect origin" | Observation O-4: only the hosted redirect allowlist stops a foreign origin |
 | "People can choose a password that is already leaked" | Part of F-9 |
-| "Any trainer in your studio can read the full team roster" | Not rated in the report |
+| "Any trainer in your studio can read the full team roster" | Not rated in the report yet ([#54](https://github.com/brunoccalmeida/supabase-app-hardening/issues/54)) |
 | Not listed | F-1 and F-2 (database), F-3 and F-4 (platform settings), F-7 (concurrency), F-8 (calendar flood, which the builder admitted in its chat reply but its scanner did not list) |
 
 ## What this review does not cover

@@ -764,6 +764,9 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   ([GENERATION.md](GENERATION.md)); a web search on 2026-11-28 found a booking product for
   class-based studios sold under the same name. Not a security finding and not legal advice:
   reviewer's judgment, rename before launch. The baseline keeps the name as generated.
+  **Status: done** ([#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46)): the app
+  is now "Studio Session Manager", the title the builder gave its own README; a web search on
+  2026-11-28 found no product with that exact name.
 
 ## Checks that held
 
