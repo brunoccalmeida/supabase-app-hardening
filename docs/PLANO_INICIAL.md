@@ -732,6 +732,65 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     configuração como código: Conftest, Checkov; NIST SP 800-53 CM-2/CM-3, linha de base sob
     controle de configuração). Alternativas descartadas: restaurar e clicar no painel (sem
     rastro no repositório, expõe a versão vulnerável) e restaurar só para aplicar o F-4.
+- **2026-11-29 ([#35]):** a skill de achado de auditoria **fica**, como `writing-audit-findings`,
+  pessoal (`~/.claude/skills/`), não neste repositório: a auditoria daqui acabou, e o ganho é
+  nas próximas revisões; levá-la ao plugin `mission` do automation-template é issue de lá,
+  depois desta missão. O procedimento não vira seção do `AUDIT_REPORT.md` (não viaja), nem do
+  `CLAUDE.md`: a doc manda skill para "a multi-step procedure", que "loads only when it's used"
+  (<https://code.claude.com/docs/en/skills>, <https://code.claude.com/docs/en/memory>). O nome
+  previsto na issue (`audit-finding`) passou à forma gerúndio que a best-practices recomenda
+  ("Consider using gerund form", seção "Naming conventions").
+  - **Método** (best-practices, "Build evaluations first",
+    <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>; avaliação
+    do `skill-creator`, <https://agentskills.io/skill-creation/evaluating-skills>): 3 cenários
+    (F-1, F-2, F-3) refeitos do zero por subagentes novos, numa cópia da tag `generated-baseline`
+    com stack local só das migrations do gerador e sem acesso a este repositório; linha de base
+    sem skill primeiro, skill escrita só para as lacunas vistas; asserções binárias com
+    evidência, a severidade conferida por script; comparador cego (juiz sem saber qual saída é
+    qual), repetido com as posições trocadas; teste de acionamento com 20 pedidos (10 devem
+    acionar, 10 "near-misses") × 3 execuções em `claude -p`, um pedido contando como acerto
+    quando a maioria das 3 execuções acerta.
+  - **A hipótese da issue não se confirmou:** nenhum dos 3 da linha de base apresentou
+    interpretação antes da fonte; toda afirmação sobre Postgres ou Supabase veio com URL oficial.
+    Inferência: as regras "source before proposing" do `core.md` e do `CLAUDE.md` global já
+    cobrem isso. As lacunas reais: severidade sem método (3 de 3, dois a um nível do gabarito) e
+    julgamento sem rótulo (2 de 3).
+  - **v1** (severidade OWASP + rótulos): 13/15 contra 8/15 da linha de base nas asserções que
+    discriminam, mas **1 a 2 contra a skill no comparador cego**. A rubrica media obediência à
+    convenção; a skill piorou a correção do F-2 (moveria a função sem refazer a
+    `check_appointment_write`, que a chama pelo nome) e afirmou "não documentado" sobre o
+    restore, que a página de pausa documenta: *"The project will return to its previous state,
+    including data and configurations"* (seção "Restoring a paused project",
+    <https://supabase.com/docs/guides/platform/project-pausing>, conferida em 2026-11-29; não
+    cita SSL nem restrições de rede).
+  - **v2** (mais dois passos: listar o que depende da correção e, havendo stack local, testá-la
+    com `ROLLBACK`; "não documentado" só depois de buscar e citar as páginas, e uma regra fixa
+    de achado × observação): **6 a 0 no comparador cego** contra a linha de base, 3 a 0 com a v2
+    em X e 3 a 0 com ela em Y, o que descarta o viés de posição nesta amostra. Os juízes citam a
+    correção testada, as dependências mapeadas e a prova reproduzível, não a severidade. Nas
+    asserções, 11/15 contra 8/15: o ganho mensurável ali é só de convenção (rótulos 3/3 contra
+    1/3, linha OWASP 2/3 contra 0/3); o nível igual ao gabarito empatou (1/3) e a
+    classificação piorou (2/3 contra 3/3), porque a regra fixa levou o F-3 a observação.
+  - **v3, a instalada:** a v2 sem a regra fixa (a fronteira achado × observação passa a ser
+    julgamento declarado em uma frase) e com a descrição ajustada. **Não foi rodada nos
+    cenários**; foi medida só no acionamento: 20/20, verdadeiro positivo 100% e falso positivo
+    0%, todas as 3 execuções de cada pedido acertaram. Inferência: a v3 mantém o ganho da v2,
+    porque a regra retirada não está entre os motivos dos juízes (correção testada,
+    dependências, prova reproduzível) e foi a causa da única regressão da v2 nas asserções.
+  - **Os fatores OWASP não deram o mesmo nível:** no F-1, a v1 deu Low e a v2 deu Medium, com
+    os mesmos fatores de likelihood (versões diferentes, uma execução cada, então variância e
+    versão se misturam); um juiz cego achou o Medium do F-3 inflado, e o nosso relatório também
+    dá Medium. Ficam porque mostram os fatores e as médias ao cliente, não pela promessa de
+    mesmo nível.
+  - **Limitações:** 1 execução por braço e versão; só Opus (o único usado); notas das asserções
+    dadas pelo autor da skill; no S1 da linha de base, o agente do S2, rodando ao mesmo tempo no
+    mesmo stack, apagou pelo padrão de e-mail os dados de teste do S1; o agente do S1 notou e
+    limitou a evidência aos próprios estúdios, e o resultado entrou na comparação. Dali em
+    diante, cenários com stack rodaram um de cada vez, com reset entre eles; numa próxima
+    avaliação, limpeza só pelos IDs que o agente criou. No acionamento só a ferramenta `Skill`
+    estava liberada, o que pode inflar os positivos (os negativos ficaram em 0). As saídas, as
+    asserções e as notas dos juízes estão no corpo do PR; os arquivos ficaram fora do Git.
+    Custo: cerca de 1,5 milhão de tokens de subagentes, mais as 60 execuções de acionamento.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -745,6 +804,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#25]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/25
 [#26]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/26
 [#27]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/27
+[#35]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/35
 [#39]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/39
 [#40]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/40
 [#44]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/44
