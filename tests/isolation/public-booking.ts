@@ -14,8 +14,8 @@ export const trainerId = studioA.trainer.id;
 export const serviceId = intro.id;
 
 // Server-created rows have no fixed ID, so the tests mark them instead: every e-mail they
-// send ends in this domain, and createBooking notes every appointment "Booked online",
-// which no seeded appointment carries.
+// send ends in this domain, createBooking notes every appointment "Booked online", which
+// no seeded appointment carries, and marks every client it creates with source "online".
 export const TEST_DOMAIN = "ki.example.test";
 const BOOKED_ONLINE = "Booked online";
 
@@ -100,4 +100,10 @@ export async function removeOnlineBookings() {
     .eq("studio_id", studioA.id)
     .like("email", `%@${TEST_DOMAIN}`);
   expect(clients.error).toBeNull();
+  const online = await observer
+    .from("clients")
+    .delete()
+    .eq("studio_id", studioA.id)
+    .eq("source", "online");
+  expect(online.error).toBeNull();
 }
