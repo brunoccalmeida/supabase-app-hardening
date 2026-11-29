@@ -20,14 +20,14 @@ users, since Auth e-mail still runs on the built-in service (O-5).
 
 | Severity | Findings |
 | --- | --- |
-| High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks |
+| High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed in config, not yet applied to the hosted project) |
 | Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections; [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client; [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords |
 | Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references; [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API; [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
 
 **Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
 widens a finding before its fix):
 
-1. **Dashboard settings, no code:** network restrictions (F-4), SSL enforcement (F-3), password
+1. **Hosted project settings, no code** (versioned in `supabase/config.jsonc`): network restrictions (F-4), SSL enforcement (F-3), password
    policy (F-9, together with the two forms).
 2. **Public booking:** unconfirmed booking requests with limits (F-8, F-6), and a database
    constraint against overlaps (F-7).
@@ -297,6 +297,32 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   Functions lose direct database access once restrictions apply
   ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)) (the app does not use them; to be
   confirmed in the fix phase).
+- **Status: fixed in config, not yet applied to the hosted project**
+  ([#56](https://github.com/brunoccalmeida/supabase-app-hardening/issues/56)).
+  - **The change:** [`supabase/config.jsonc`](../supabase/config.jsonc) turns network restrictions
+    on with empty IPv4 and IPv6 allow lists. The config template built into CLI 3.4.0 says an
+    empty list blocks every address ("Set empty array to block all IPs"). No Supabase document
+    says what an applied empty list does; the guide only says that, while restrictions were never
+    applied, the list is empty and "All IPs can connect"
+    ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)).
+  - **The app needs no direct access:** the repository has no Edge Functions, and the app and its
+    server functions reach the database only through supabase-js, which restrictions do not cover.
+    Deploying migrations does: `supabase db push --remote` connects to Postgres, and CLI 3.4.0
+    answers a refused address with "Make sure your local IP is allowed in Network Restrictions
+    and Network Bans." Each later deploy allows the deployer's address for the push and removes it
+    afterwards.
+  - **Proof so far:** [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts) checks
+    what the file declares, not what the hosted project applies. The local stack does not apply
+    network restrictions: with this config, `bun run smoke` still connected to the local database
+    directly (`supabase db reset`), so no local test shows a connection being refused.
+  - **Still open:** the hosted project stays paused, because it runs the app as generated, without
+    the other fixes. Applying it is
+    [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67): the fixed migrations
+    first, then `supabase network-restrictions update`, not a `supabase config push` of this file,
+    which also declares local-only Auth settings (Site URL, redirects, e-mail confirmation off).
+    The proof then is `supabase network-restrictions get` reporting the restrictions as applied,
+    and a connection attempt with a wrong password through the IPv4 pooler, before and after:
+    refused by the password first, then by the network.
 
 ### Calling a server function directly
 
