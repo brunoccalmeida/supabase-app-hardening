@@ -90,7 +90,7 @@ read its settings. What the sources say about a restore, and what they leave out
 - Supabase also says "Free projects will move to the latest minor version when their paused
   project is restored" ([upgrading](https://supabase.com/docs/guides/platform/upgrading)): service
   versions may change on restore. Here Postgres was `17.12.0.002` in the backup taken before the
-  restore and after both restores.
+  restore and after the first two restores.
 - Every hosted setting below is **observed after that restore** and taken as the state the builder
   left, on the strength of the pausing page. Not verified: no setting was read before the restore,
   so the backup below is the only before-and-after comparison. Two settings this review changed
@@ -347,7 +347,7 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   exploit is 1 (theoretical) because nothing in this project connects without SSL, and intrusion
   detection is 9 (not logged) because reading traffic on the network path leaves no trace on the
   server. A `psql` with `sslmode=disable` shows the setting to anyone who can reach the port (the
-"Before" column below), hence ease of discovery 7.
+"Before" column below, probed on 2026-11-30 just before the fix), hence ease of discovery 7.
   The factor scores are the reviewer's judgment.
 - **Fix (direction):** turn it on. Supabase warns that it "immediately closes existing connections
   that don't use SSL" ([SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)).

@@ -995,7 +995,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   *"Free projects will move to the latest minor version when their paused project is restored"*,
   e a de pausa diz que as configurações voltam (seção "Restoring a paused project",
   [free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)). O
-  Postgres ficou em `17.12.0.002` antes e depois das duas restaurações, e SSL e Network
+  Postgres ficou em `17.12.0.002` no backup anterior e depois das duas primeiras restaurações, e SSL e Network
   Restrictions sobreviveram a uma pausa (M5b-12). A regra da evidência de banco vinda das
   migrations da tag fica. Na mesma missão, os fatores do F-3 foram conferidos contra as opções
   do OWASP (fonte: `pages/OWASP_Risk_Rating_Methodology.md` de `OWASP/www-community`):
