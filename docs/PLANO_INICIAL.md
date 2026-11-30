@@ -1031,12 +1031,16 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     `TODO passed: 2` (o número do teste) no resumo (sonda local, apagada). Diferente do
     `test.fails` do Vitest, um KI corrigido em pgTAP não reprova o CI. Nenhum KI em pgTAP está
     aberto; o mecanismo estrito fica para quando o primeiro for preciso (YAGNI).
-  - **Sondas:** locais, dentro do arquivo depois das fixtures: RLS desligada em `clients`
-    reprovou as 12 células de `clients` (3 atores × 4 operações) e nenhuma outra; uma policy
-    `using (true)` a mais em `studio_invitations` (a sonda que o guia recomenda, porque apagar
-    a policy não prova nada) reprovou leitura, insert e delete do owner A e do trainer A; o
-    update não, porque o `authenticated` não tem `UPDATE` ali, e o anon não, porque não tem
-    grant nenhum. A sonda da issue (RLS desligada) roda também no CI, num commit revertido no PR.
+  - **Sondas:** locais, dentro do arquivo depois das fixtures, uma por tabela (RLS desligada; em
+    `studio_invitations` também com grant a `anon` e `authenticated`, porque ali o grant é a
+    primeira trava), policies abertas de `SELECT` e `DELETE` (um `DELETE` com `WHERE` também
+    passa pelas policies de `SELECT`:
+    [CREATE POLICY](https://www.postgresql.org/docs/17/sql-createpolicy.html)) e os controles
+    sem a troca de usuário; cada uma das 69 asserções reprovou em alguma, e a lista está no PR.
+    A sonda da issue (RLS desligada) roda também no CI, num commit revertido no PR.
+  - **Membro adicionado é um usuário sem estúdio:** o owner A ou o trainer A entrando no estúdio
+    B esbarra no `UNIQUE (user_id)` do gerador e dá `23505` com a RLS desligada, sem provar a
+    policy. O mesmo vale para o teste do Vitest: [#101] (P2).
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -1074,3 +1078,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#87]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/87
 [#88]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/88
 [#91]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/91
+[#101]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/101
