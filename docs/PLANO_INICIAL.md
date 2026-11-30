@@ -905,6 +905,25 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     também que owner e trainer de A leem o que cada helper lhes dá. Padrão para mudança em
     função usada por policy.
   - **search_path** dos helpers segue `public`: o vazio é a O-2 ([#64]).
+- **2026-11-29 (M5b-8, [#63]):** O-1 **corrigida**: `REVOKE TRUNCATE, REFERENCES, TRIGGER,
+  MAINTAIN` de `anon` e `authenticated` em todas as tabelas de `public` e nos default privileges
+  do `postgres` em `public`.
+  - **Só o `postgres`.** O catálogo local tem duas entradas de default privileges em `public`, a do
+    `postgres` e a do `supabase_admin`, ambas por schema. O `postgres` não pode mudar as do
+    `supabase_admin` ([troubleshooting do Supabase](https://supabase.com/docs/guides/troubleshooting/cant-change-the-default-privileges-of-supabase_admin-in-the-public-schema)),
+    e elas só valem para objetos que o `supabase_admin` cria. O `REVOKE` por schema só desfaz um
+    `GRANT` por schema ([ALTER DEFAULT PRIVILEGES](https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html)):
+    a [#67] lê o `pg_default_acl` do remoto depois do push.
+  - **`service_role` fora:** a issue e a O-1 tratam só os papéis que um cliente alcança; o
+    `service_role` já ignora a RLS.
+  - **pgTAP entra aqui, não na M3b:** privilégio de tabela não aparece pela Data API, então o teste
+    lê o catálogo (`supabase test db`, sem dependência npm: o CLI roda o `pg_prove`). O arquivo
+    segue o guia [Testing RLS](https://supabase.com/docs/guides/database/postgres/testing-row-level-security)
+    (`begin`, `create extension if not exists pgtap with schema extensions`, `rollback`). Novo passo
+    `bun run test:db` no job `rls-gates`. A M3b (matriz em pgTAP, basejump, KI por TODO) segue como
+    estava. O teste cria uma tabela como `postgres` dentro da transação para provar os default
+    privileges pelo efeito, com o `SELECT` do `authenticated` como controle de que a entrada
+    continua lá.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -934,6 +953,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#60]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/60
 [#61]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/61
 [#62]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/62
+[#63]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/63
 [#64]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/64
 [#67]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/67
 [#72]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/72
