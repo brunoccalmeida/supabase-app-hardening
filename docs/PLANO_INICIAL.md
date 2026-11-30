@@ -1131,8 +1131,8 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     Before / After diz "Still open" se e só se a seção do relatório diz (nos dois sentidos, então
     ressalva que só existe no README também falha); outra linha de tabela do README que cita um
     achado aberto repete "Still open" ou aponta para `#before--after`; as tabelas de severidade e
-    de achados repetem a primeira palavra do status da seção. Só presença: não vê ressalva
-    incompleta, que foi a maioria dos erros da #107.
+    de achados citam cada achado uma vez e repetem a primeira palavra do status da seção. Só
+    presença: não vê ressalva incompleta, que foi a maioria dos erros da #107.
   - **Julgamento:** a lista dos lugares onde um status vive e o passo "reler cada cópia item por
     item" ficam em `.claude/rules/finding-status.md`, com `paths:` no README, no relatório, no
     `docs/KNOWN_ISSUES.md` e no teste, e não no `AGENTS.md`, porque só valem ao editar esses
@@ -1140,11 +1140,19 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     comparação. O `AGENTS.md` mantém a regra em uma linha, com "sem teste local" entre as
     ressalvas, e aponta para o arquivo.
   - **Lacunas achadas pelo teste na primeira execução:** o F-7 e a O-3 tinham a ressalva no
-    README e não o rótulo "Still open" na seção; o F-5 não trazia na seção "o trainer não sai do
-    estúdio", que só estava em "Builder's claims"; as linhas do F-5, F-6, O-3, F-3, F-4 e F-8 nas
-    tabelas do scanner e do mapeamento não tinham nem ressalva nem link. A linha do F-4 em
-    Before / After ganhou "só um endereço de cada família testado", que antes só o mapeamento
-    trazia.
+    README e não o rótulo "Still open" na seção; na tabela do scanner, as linhas do F-5, do F-6 e
+    a "Not listed" (F-3, F-4, F-7, F-8) não tinham nem ressalva nem link, e no mapeamento, a da
+    O-3.
+  - **Lacunas achadas na leitura, que o teste não vê:** a seção do F-5 não trazia "o trainer não
+    sai do estúdio", que só estava em "Builder's claims"; a linha do F-4 em Before / After não
+    trazia "só um endereço de cada família testado", e a seção do F-4 não marcava como
+    "Still open" a janela do deploy que o README já marcava; a linha do F-1 dizia "on every write
+    path" com um teste que cobre só insert e update do owner pela Data API (o resto vem da
+    documentação do PostgreSQL, como a seção já dizia).
+  - **Ficam como estão, por julgamento:** a nota da O-5 no README não repete "o limite não cobre
+    a taxa de devolução" (detalhe da configuração, na seção), e as linhas da O-7 dizem "every
+    member" como o título da seção, que registra que só o owner e o próprio trainer foram
+    observados (um trainer por estúdio no seed).
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5

@@ -467,7 +467,9 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
     from the client or the network. The expected answers were written before the run, except the
     form of the direct host's refusal, which no source describes.
   - **Still open:** one address of each family was tried; a refusal of every other address rests
-    on the same mechanism, not on a probe.
+    on the same mechanism, not on a probe. Each later migration deploy allows the deployer's
+    address for the push and removes it afterward (the procedure above), so the database accepts
+    that one address while the deploy runs.
 
 ### Calling a server function directly
 
@@ -658,8 +660,11 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     project" above), and with custom SMTP once the project's Auth e-mail limit is used up. Answering
     success on a failed send would hide the failure from the owner, so the error stays (reviewer's
     judgment).
-  - **Still open, a trainer cannot leave:** only the owner removes a member, so a trainer who
-    accepted an invitation still cannot leave the studio; the fix covers joining, not leaving.
+  - **Still open, a trainer cannot leave:** the fix covers joining, not leaving. The only delete
+    policy on `studio_members` is still the generated "Owners remove trainers", which no later
+    migration changes, so a trainer who accepted an invitation cannot remove their own membership
+    (read from the policy; the delete that removes nothing, under "Problem" above, was run on
+    the app as generated and not again after the fix).
 
 ### F-6: A public booking is filed under an existing client by e-mail alone
 
