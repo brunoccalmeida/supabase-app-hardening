@@ -244,7 +244,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 5b. Demais correções, um PR por achado, em ordem de severidade.
 6. E2E das jornadas críticas (cadastro/login, criar/cancelar agendamento, convite de
    funcionário, isolamento por URL direta), projeto mobile, axe.
-7. Vitrine completa: README EN + pt-BR, "How this maps to a client brief",
+7. Vitrine completa: README (só em inglês, ver o Registro de decisões, M7), "How this maps to a client brief",
    "What this review does not cover" expandido (a versão curta entra na M5a).
 7b. ~~Ferramental extra: zizmor/workflow-audit, sondas RED para cada portão da Missão 0.~~
     Entrou na M0c-a (ver o registro de decisões, 2026-11-27).

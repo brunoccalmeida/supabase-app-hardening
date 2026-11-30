@@ -24,14 +24,14 @@ launch". Each question such a brief asks, and where this repository answers it:
 | The brief asks | Answered here |
 | --- | --- |
 | Can one company read or change another company's data? | Reads are isolated ([checks that held](docs/AUDIT_REPORT.md#checks-that-held)); the one cross-studio gap was that an appointment could point at another studio's service or client (F-1, fixed). Proved per table and operation by the isolation tests through the Data API and the server functions, and again inside the database in pgTAP |
-| Does each role see only what it should? | Owner, trainer and anonymous visitor, checked against the builder's own rules ([builder's claims](docs/AUDIT_REPORT.md#builders-claims)). Still open: a trainer reads the whole team roster of their own studio (O-7, a known issue, KI-7) |
+| Does each role see only what it should? | Owner, trainer and anonymous visitor, checked against the builder's own rules ([builder's claims](docs/AUDIT_REPORT.md#builders-claims)). Still open: a trainer reads every member's e-mail and role in their own studio, not across studios (O-7; proof: [`o7-team-roster.test.ts`](tests/isolation/o7-team-roster.test.ts), a known issue, KI-7) |
 | Are the RLS policies, grants and functions safe? | Every policy, grant, `SECURITY DEFINER` function and trigger reviewed; the gaps found are F-1, F-2, O-1 and O-2 |
 | Is the auth setup ready for production? | Hosted Auth settings against Supabase's production checklist ([Auth settings](docs/AUDIT_REPORT.md#auth-settings)): F-5, F-9, O-4, O-5. Still open: custom SMTP and the public origin wait for the client's domain and deployment ([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)) |
 | Are any keys exposed? | The secret key stays on the server: the front-end bundle holds only public values ([checks that held](docs/AUDIT_REPORT.md#checks-that-held)); the committed `.env` held only public values too (O-3) |
-| Can the public endpoints be abused? | The anonymous booking flow, called directly and not only through the UI ([calling a server function directly](docs/AUDIT_REPORT.md#calling-a-server-function-directly)): F-6, F-7, F-8 |
-| Are the platform settings safe? | Network restrictions and SSL enforcement (F-4, F-3), applied to the hosted project and probed there |
+| Can the public endpoints be abused? | The anonymous booking flow, called directly and not only through the UI ([calling a server function directly](docs/AUDIT_REPORT.md#calling-a-server-function-directly)): F-6 and F-7 fixed, F-8 mitigated, each with its open caveats in [Before / After](#before--after) |
+| Are the platform settings safe? | Network restrictions and SSL enforcement (F-4, F-3), applied to the hosted project and probed there. Still open: one address of each IP family was tried, and the dedicated pooler, not on the Free plan, was not probed |
 | What should be fixed first? | Severity by the OWASP Risk Rating Methodology and a recommended order of fixes ([executive summary](docs/AUDIT_REPORT.md#executive-summary)) |
-| Will it stay fixed? | Each fix is one pull request with its test, and CI runs every test and the Security Advisor on each change ([Before / After](#before--after)) |
+| Will it stay fixed? | Each fix is one pull request with its test, and CI runs every test and the Security Advisor on each change ([Before / After](#before--after)). Hosted-project settings are checked in CI only as the config file declares them; the probes on the hosted project are in the report, not in CI |
 | What did the builder's own scanner miss? | [Compared with the builder's own scanner](#compared-with-the-builders-own-scanner) |
 
 What the client receives: the [report](docs/AUDIT_REPORT.md) with evidence and sources for each
