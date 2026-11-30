@@ -31,10 +31,6 @@
       }
     ]
   },
-  "enabledPlugins": {
-    "mission@brunoccalmeida-plugins": true,
-    "supabase-audit@brunoccalmeida-plugins": true
-  },
   "extraKnownMarketplaces": {
     "brunoccalmeida-plugins": {
       "source": {
@@ -43,5 +39,9 @@
       },
       "autoUpdate": false
     }
+  },
+  "enabledPlugins": {
+    "mission@brunoccalmeida-plugins": true,
+    "supabase-audit@brunoccalmeida-plugins": true
   }
 }

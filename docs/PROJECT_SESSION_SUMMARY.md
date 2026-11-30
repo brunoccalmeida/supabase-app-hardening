@@ -84,6 +84,11 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   temporária pelo admin API do stack local e rode `bun run smoke` depois.
 - **Limite por visitante dura uma hora no banco:** teste e uso manual do app no mesmo IP gastam a cota;
   nos testes, `newVisitorIp()`; no navegador local (IP `::1`), `bun run smoke` zera.
+- **Plugin de projeto em outro clone ou máquina:** o `enabledPlugins` commitado liga o plugin, mas
+  não o baixa; em cada clone, depois de confiar na pasta, rode
+  `claude plugin install supabase-audit@brunoccalmeida-plugins --scope project` (e o mesmo para o
+  `mission`) ([Choose an install scope](https://code.claude.com/docs/en/discover-plugins.md#choose-an-install-scope);
+  [plugin não instalado](https://code.claude.com/docs/en/plugins/loading.md#enabled-in-project-settings-but-not-installed)).
 - **Backup de sonda fora do `$TMP`:** na M5a-1 um `cp` para o `$TMP` deixou a mutação no arquivo
   (não versionado); use um caminho absoluto do scratchpad e confira com `grep` depois de desfazer.
 - **Migration de branch rebaseada fica fora de ordem:** o CLI aplica as migrations pela ordem do
