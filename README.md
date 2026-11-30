@@ -109,8 +109,9 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
    ```
 
-   `.env.local` overrides the committed `.env`, which points at the hosted project. The seed
-   refuses to run unless `SUPABASE_URL` is a local address. The two Turnstile values are
+   Keep every value in `.env.local`: Git also ignores `.env`, which the builder had committed
+   pointing at the hosted project (O-3 in the report), and Vite and the Supabase CLI would
+   still read one left in the root. The seed refuses to run unless `SUPABASE_URL` is a local address. The two Turnstile values are
    Cloudflare's always-pass test keys
    ([testing](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)): the
    booking page needs a Turnstile token, and the isolation tests refuse any other secret. A

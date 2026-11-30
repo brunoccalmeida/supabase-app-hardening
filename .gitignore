@@ -15,6 +15,8 @@ dist-ssr
 .tanstack/**
 .nitro
 *.local
+# Read by Vite and the Supabase CLI; local values go in .env.local (README, "Run locally")
+.env
 
 # Wrangler / Cloudflare
 .wrangler/
