@@ -9,7 +9,8 @@ it came out of the AI app builder (tag `generated-baseline`; how it was generate
 **What was reviewed:** the database layer (grants, RLS, functions, triggers), the server code that
 holds the secret key, the hosted project's platform and Auth settings, and the abuse paths open to
 anonymous visitors. Database and server attacks ran against a local copy of the generated app;
-hosted settings were read, not changed. Not covered: see [Limitations](#limitations).
+hosted settings were read, then the fixes were applied there in a second window
+([hosted project state](#hosted-project-state)). Not covered: see [Limitations](#limitations).
 
 **Bottom line:** studios cannot read each other's data, and the secret key stays on the server. The
 risks sit in what the app lets people do to each other: an anonymous visitor could flood a studio's
@@ -101,13 +102,15 @@ restore, Postgres was still `17.12.0.002` and the database held no rows in `stud
 `services`, `appointments` or `auth.users`. In that window, in this order:
 
 1. `supabase db push` applied the eight fix migrations (`20261128223351` to `20261129220000`).
-2. `supabase ssl-enforcement update --enable-db-ssl-enforcement` turned SSL enforcement on (F-3).
+2. `supabase ssl-enforcement update --experimental --enable-db-ssl-enforcement` turned SSL
+   enforcement on (F-3).
 3. The minimum password length was set to 15 in the dashboard (Authentication → Sign In /
    Providers → Email), with password requirements left empty (F-9). The CLI has no targeted
    command for Auth settings, and `supabase config push` would also have sent this repository's
    local-only Auth settings: `supabase config diff` showed it would turn e-mail confirmation and
    TOTP off and replace the Site URL and the Redirect URLs.
-4. `supabase network-restrictions update` with no address applied empty allow lists (F-4), last,
+4. `supabase network-restrictions update --experimental` with no address applied empty allow
+   lists (F-4), last,
    since it also blocks the CLI's own connection.
 
 Then the hosted Security Advisor, rerun in the dashboard, reported no errors, warnings or
@@ -358,9 +361,10 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
     | `disable` | `password authentication failed for user "postgres"` | `(ESSLREQUIRED) SSL connection is required for user: postgres` |
 
     The direct host (`db.<ref>.supabase.co`) resolves only to an IPv6 address from here, so it was
-    not probed.
-  - **Still open:** the shared pooler's port 6543 and the dedicated pooler (PgBouncer) were not
-    probed; the setting covers them by the documentation only.
+    not probed. Supabase documents both: "Direct connections are on IPv6, or on IPv4 if the project
+    has the IPv4 add-on", and "The shared pooler is IPv4-only on every plan" ([connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres)).
+  - **Still open:** the direct host, the shared pooler's port 6543 and the dedicated pooler
+    (PgBouncer) were not probed; the setting covers them by the documentation only.
 
 ### F-4: The database accepts connections from any IP address
 
@@ -421,6 +425,8 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 
     With `sslmode=disable` the answer after is still `ESSLREQUIRED` (F-3): observed, the missing
     SSL is reported before the address.
+  - **Still open:** one IPv4 address was probed, through the shared pooler only; the empty IPv6
+    list and the direct host (IPv6 only from here) were not probed.
 
 ### Calling a server function directly
 
@@ -1195,7 +1201,8 @@ claims:
 - Account and organization MFA are outside the review.
 - The calendar shows an appointment at a time that seems to ignore the studio's `timezone` (seen
   while seeding, not analysed). It is a functional bug, not a security finding.
-- Hosted settings are the state after the restore described above.
+- Hosted settings under each finding's "Where" and in the settings tables are the state after the
+  first restore; the fixes applied after the second restore are under each finding's status.
 - The dashboard's Data API page shows "0 of 5 tables exposed" while `authenticated` has table grants
   and the app works; what that counter means was not sourced, so it is not used as evidence.
 - PostgREST 17 documentation could not be read (rate-limited). The one statement that leans on
@@ -1206,9 +1213,10 @@ claims:
 - Whether another user of the builder's hosting can obtain a host name that matches the wildcard
   entries of the Redirect URLs (O-4), or serve a page on the origins that receive the preview
   session, was not tested: that is the builder's platform, not this project.
-- The hosted Auth server was not called (no sign-up, invite or password guess against it): its
-  behavior under the hosted settings (F-5) is read from the Auth v2.199.0 source, the version the
-  project runs.
+- The hosted Auth server was called once, after the fixes: the F-9 sign-up probe with a
+  14-character password, refused before any account or e-mail. No invite or password guess was
+  sent to it: its behavior under the hosted settings (F-5) is read from the Auth v2.199.0 source,
+  the version the project runs.
 - Whether a rejected send ("Email address not authorized") counts against the 2-per-hour e-mail
   limit is not documented and was not tested.
 - No documented platform rate limit was found for requests made with the secret key, nor for the

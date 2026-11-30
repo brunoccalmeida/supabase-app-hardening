@@ -945,12 +945,21 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     3.4.0 não tem comando direcionado de Auth e a Management API exigiria o agente manusear o token
     do dono (campos `password_min_length` e `password_required_characters` no schema
     `UpdateAuthConfigBody` de <https://api.supabase.com/api/v1-json>).
+  - **Override `remotes` avaliado e descartado:** o guia de config do CLI diz que o bloco
+    `remotes` aceita as opções da raiz, mas o descreve para branches persistentes
+    ([CLI config](https://supabase.com/docs/guides/local-development/cli/config),
+    [branching configuration](https://supabase.com/docs/guides/deployment/branching/configuration));
+    nenhuma fonte achada confirma que `config push --remote=<ref>` aplica o bloco a um projeto
+    avulso, e o `config push` não tem flag de seção. Usar seria adivinhar; o caminho direcionado
+    não depende disso.
   - **Ordem:** `db push` (banco vazio, sem risco de dado quebrar constraint nova), SSL, senha, e as
     Network Restrictions por último, porque bloqueiam também a conexão do CLI.
   - **Lacunas da documentação resolvidas por medição:** o plano Free tem `entitlement: allowed`; a
     lista vazia aplicada recusou o endereço da sonda (`EADDRNOTALLOWED`; só um endereço testado); sem SSL, o pooler responde `ESSLREQUIRED` antes
     do endereço; depois de `--append` o status passa por `stored` antes de `applied`. O host direto
-    só tem AAAA, por isso as sondas foram pelo pooler IPv4.
+    só tem AAAA, por isso as sondas foram pelo pooler IPv4; a documentação confirma: conexão direta
+    em IPv6 sem o add-on de IPv4, e o pooler compartilhado só em IPv4 em todos os planos
+    ([connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres)).
   - **O-1 no remoto:** a entrada do `postgres` em `public` é por schema, sem entrada global; o
     `revoke` da migration bastou, e nenhuma issue nova foi aberta.
   - **Sondas fora do CI:** são manuais e ficam no relatório, com o IP do operador ocultado; o CI

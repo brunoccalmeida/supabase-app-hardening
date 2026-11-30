@@ -1,7 +1,7 @@
 // Settings of the hosted project that the local stack does not apply. They live in
 // supabase/config.jsonc, or in supabase/hosted/ when the local stack must not use them, as the
 // declared intent, so this checks what the files declare; the hosted project itself is checked
-// when the setting is applied there (#67).
+// when the setting is applied there (#67; custom SMTP in supabase/hosted/: #87).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
