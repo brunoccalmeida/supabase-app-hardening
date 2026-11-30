@@ -7,6 +7,10 @@ package-lock.json
 bun.lock
 routeTree.gen.ts
 
+# Supabase CLI state written by `supabase link`; Git ignores it through
+# supabase/.gitignore, which Prettier does not read.
+supabase/.temp/
+
 # Markdown is prose wrapped by hand: Prettier reflows it and turns "5a."
 # items into paragraphs.
 *.md
