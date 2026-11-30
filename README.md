@@ -55,7 +55,7 @@ this review:
 | "Anyone can book sessions under another client's profile" and "Anyone can book under another customer's record" | F-6 |
 | "Invite links accept an untrusted redirect origin" | Observation O-4, fixed: the link is built from the app's own origin |
 | "People can choose a password that is already leaked" | Part of F-9. Still open: the leaked-password check needs the Pro plan; the F-9 fix covers length only |
-| "Any trainer in your studio can read the full team roster" | Observation O-7. Still open: true within the trainer's own studio, where they read every member's e-mail and role although no trainer screen shows them; not across studios (proof: a local probe in the report, no test yet) |
+| "Any trainer in your studio can read the full team roster" | Observation O-7. Still open: true within the trainer's own studio, where they read every member's e-mail and role although no trainer screen shows them; not across studios (proof: [`o7-team-roster.test.ts`](tests/isolation/o7-team-roster.test.ts), a known issue, KI-7) |
 | Not listed | F-1 and F-2 (database), F-3 and F-4 (platform settings), F-7 (concurrency), F-8 (calendar flood, which the builder admitted in its chat reply but its scanner did not list) |
 
 ## What this review does not cover

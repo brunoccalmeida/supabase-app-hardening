@@ -1113,8 +1113,8 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   scanner listed it as "Any trainer in your studio can read the full team roster", a warning
   ([GENERATION.md](GENERATION.md#builders-own-security-scan-baseline)).
   - **Where:** the policy "Members see their team" on `public.studio_members`, `FOR SELECT TO
-    authenticated USING (is_studio_member(studio_id))`, from the generated migration
-    [`20261127234348_…`](../supabase/migrations/20261127234348_98192bb2-07c6-4895-a2ec-36b0e7056b43.sql).
+    authenticated USING (public.is_studio_member(studio_id))`, from the generated migration
+    [`20261127234348_…`](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/supabase/migrations/20261127234348_98192bb2-07c6-4895-a2ec-36b0e7056b43.sql).
     Since F-2's fix the helper lives in `private`; the condition is unchanged.
   - **Problem:** every member of a studio reads every membership row of that studio: `user_id`,
     `role`, `email`, `display_name` and the dates. The app shows the team only to the owner: the
@@ -1165,7 +1165,11 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   - **Not covered:** whether a trainer should know the owner's address is the client's call;
     the seed has one trainer per studio, so "colleagues" is the policy read, not observed with two
     trainers.
-  - **Status: open.**
+  - **Status: open** ([#96](https://github.com/brunoccalmeida/supabase-app-hardening/issues/96)).
+    The isolation test [`o7-team-roster.test.ts`](../tests/isolation/o7-team-roster.test.ts)
+    asserts that trainer A reads only their own membership row and is marked as a known issue
+    (KI-7, [KNOWN_ISSUES.md](KNOWN_ISSUES.md)); run as a plain test, it failed with the owner's
+    row in the result.
 
 ## Checks that held
 
