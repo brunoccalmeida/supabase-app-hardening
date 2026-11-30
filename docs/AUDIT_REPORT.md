@@ -894,6 +894,15 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   ([CREATE FUNCTION](https://www.postgresql.org/docs/17/sql-createfunction.html)), and on the hosted
   database neither `anon` nor `authenticated` can create objects in `public`; every table name in
   the functions is already schema-qualified. The hosted advisor raises no search path lint.
+  **Status: fixed**
+  ([#64](https://github.com/brunoccalmeida/supabase-app-hardening/issues/64)). A migration sets
+  `search_path = ''` on the six `SECURITY DEFINER` functions, the three RLS helpers in `private`
+  and the three triggers in `public`, without changing their bodies
+  ([`20261129220000_definer_empty_search_path.sql`](../supabase/migrations/20261129220000_definer_empty_search_path.sql)).
+  The pgTAP test [`o2_definer_search_path.test.sql`](../supabase/tests/database/o2_definer_search_path.test.sql)
+  reads the catalog of the local stack in CI, and the isolation tests, which go through the
+  policies and triggers that call these functions, still pass. Still open: not yet applied to the
+  hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)).
 - **O-3: the builder committed `.env`.** It points the app at the hosted project; among its
   variables are the project ref (`SUPABASE_PROJECT_ID`, `VITE_SUPABASE_PROJECT_ID`) and the
   publishable key (`SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PUBLISHABLE_KEY`). The repository's
