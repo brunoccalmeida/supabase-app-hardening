@@ -346,7 +346,8 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   It needs a client that connects directly without SSL and someone on its network path: ease of
   exploit is 1 (theoretical) because nothing in this project connects without SSL, and intrusion
   detection is 9 (not logged) because reading traffic on the network path leaves no trace on the
-  server. A `psql` with `sslmode=disable` shows the setting to anyone, hence ease of discovery 7.
+  server. A `psql` with `sslmode=disable` shows the setting to anyone who can reach the port (the
+"Before" column below), hence ease of discovery 7.
   The factor scores are the reviewer's judgment.
 - **Fix (direction):** turn it on. Supabase warns that it "immediately closes existing connections
   that don't use SSL" ([SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)).
