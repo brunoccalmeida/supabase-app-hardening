@@ -7,6 +7,7 @@ import type { Database } from "../../src/integrations/supabase/types";
 import { defaultHours } from "../../src/lib/studio-hours";
 import { studios, type SeedStudio, type SeedUser } from "./data";
 import { readSeedEnv, type SeedEnv } from "./env";
+import { assertLocalStackIsThisProject } from "./stack-owner";
 
 type Db = SupabaseClient<Database>;
 
@@ -130,6 +131,7 @@ async function seedStudio(env: SeedEnv, admin: Db, studio: SeedStudio): Promise<
 }
 
 const env = readSeedEnv(process.env);
+assertLocalStackIsThisProject(env.url);
 const admin = createClient<Database>(env.url, env.secretKey, { auth: noSession });
 for (const studio of studios) {
   await seedStudio(env, admin, studio);
