@@ -1041,7 +1041,8 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     A sonda da issue (RLS desligada) roda também no CI, num commit revertido no PR.
   - **Membro adicionado é um usuário sem estúdio:** o owner A ou o trainer A entrando no estúdio
     B esbarra no `UNIQUE (user_id)` do gerador e dá `23505` com a RLS desligada, sem provar a
-    policy. O mesmo vale para o teste do Vitest: [#101] (P2).
+    policy. O mesmo valia para o teste do Vitest, corrigido na [#101] com um usuário sem estúdio
+    que o `observer` cria e apaga.
 - **2026-11-30 (M6, [#92]):** E2E das jornadas críticas com **Playwright** (`@playwright/test`
   1.65.1 e `@axe-core/playwright` 4.14.1, fixos), em `tests/e2e/`, `bun run test:e2e`, no job
   `rls-gates` depois do `test:isolation`. Fontes lidas no `.md` bruto da tag `v1.65.1` do
