@@ -65,6 +65,7 @@ function Layout() {
           </nav>
           <button
             onClick={signOut}
+            aria-label="Sign out"
             className="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <LogOut className="size-4" /> <span className="hidden sm:inline">Sign out</span>
