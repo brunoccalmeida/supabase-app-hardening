@@ -1,0 +1,38 @@
+// axe scan of the pages a client and a studio owner use, limited to the WCAG A and AA rules, the
+// tags the Playwright guide uses to match Accessibility Insights' automated checks
+// (https://playwright.dev/docs/accessibility-testing).
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { studioA } from "../../scripts/seed/data";
+import { seedPassword } from "./db";
+import { signIn } from "./session";
+
+const WCAG_A_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+
+async function violations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_A_AA).analyze();
+  return results.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) }));
+}
+
+test("the sign-in and public booking pages", async ({ page }) => {
+  await page.goto("/auth");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  expect(await violations(page), "/auth").toEqual([]);
+
+  await page.goto(`/book/${studioA.slug}`);
+  await expect(page.getByText(studioA.name).first()).toBeVisible();
+  expect(await violations(page), `/book/${studioA.slug}`).toEqual([]);
+});
+
+test("the owner's pages", async ({ page }) => {
+  await signIn(page, studioA.owner.email, seedPassword);
+  for (const [path, heading] of [
+    ["/calendar", studioA.name],
+    ["/clients", studioA.clients[0]!.name],
+    ["/team", studioA.trainer.displayName],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByText(heading).first()).toBeVisible();
+    expect(await violations(page), path).toEqual([]);
+  }
+});

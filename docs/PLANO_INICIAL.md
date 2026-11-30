@@ -1042,6 +1042,45 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **Membro adicionado é um usuário sem estúdio:** o owner A ou o trainer A entrando no estúdio
     B esbarra no `UNIQUE (user_id)` do gerador e dá `23505` com a RLS desligada, sem provar a
     policy. O mesmo vale para o teste do Vitest: [#101] (P2).
+- **2026-11-30 (M6, [#92]):** E2E das jornadas críticas com **Playwright** (`@playwright/test`
+  1.65.1 e `@axe-core/playwright` 4.14.1, fixos), em `tests/e2e/`, `bun run test:e2e`, no job
+  `rls-gates` depois do `test:isolation`. Fontes lidas no `.md` bruto da tag `v1.65.1` do
+  repositório `microsoft/playwright`.
+  - **Servidor do app pelo `globalSetup`, não pelo `webServer`:** o mesmo motivo da M3c (sem
+    processo filho para matar no Windows). O arranque saiu do `app-server.ts` para
+    `tests/support/dev-server.ts`, usado pelas duas suítes. O `globalSetup` do Playwright pode
+    devolver a função de teardown ("let `globalSetup` return a function that will be used as a
+    global teardown", `test-global-setup-teardown-js.md`). O `playwright.config.ts` é lido
+    antes dele, então a `baseURL` é fixa (8080, `strictPort` do gerador), e o setup recusa outra.
+  - **Runner no Node, não no Bun:** o Bun virou suportado na 1.65, mas "Our CI runs the test
+    runner tests under Bun 1.4.3 on Linux" (`release-notes-js.md`), sem o Windows, com limites
+    listados ali. No CI, o Node 22 da imagem `ubuntu-24.04` (README do `actions/runner-images`)
+    está entre os suportados ("Node.js: latest 22.x, 24.x or 26.x", `intro-js.md`); sem
+    `setup-node` (YAGNI).
+  - **Dois projetos no Chromium:** `Desktop Chrome` e `Pixel 7` (`defaultBrowserType: chromium`
+    em `packages/isomorphic/deviceDescriptorsSource.json`), e o CI instala só o Chromium.
+    `locale: en-US` e `timezoneId: UTC` fixos: sem eles, o Chromium herdou o pt-BR da máquina.
+  - **axe com `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`**, as tags que o guia de acessibilidade
+    do Playwright usa para imitar o Accessibility Insights (`accessibility-testing-js.md`). Achou
+    dois defeitos reais, corrigidos no PR por decisão do dono: o "Sign out" sem nome acessível
+    abaixo de 640 px (`button-name`) e rótulos de botão que não contêm o texto visível
+    (`label-content-name-mismatch`) nos dias do calendário mobile, no botão flutuante "Book" e
+    nos dias da página pública. O primeiro também quebrava a jornada de cadastro no mobile.
+  - **"Acesso por URL direta" é o que a URL alcança:** as rotas não levam ID de estúdio (o
+    estúdio vem do vínculo do usuário), então a jornada cobre o visitante sem login nas páginas
+    da equipe, o trainer nas páginas do dono e uma semana em que os dois estúdios têm
+    agendamentos. Um passo com `?trainer=<id do estúdio B>` saiu: passou com o vazamento ligado
+    na sonda, porque a ausência era conferida antes de o React desenhar.
+  - **Hidratação:** em `/auth`, um clique antes da hidratação envia o formulário nativamente
+    (visto: URL `/auth?`). O React não tem sinal público de "hidratado"; o teste espera a
+    chave `__reactProps$` no formulário, nome interno que falha por timeout se mudar.
+  - **Sondas:** locais, uma por jornada (cancelar sem gravar o status; entrada no estúdio no
+    convite, o comportamento anterior ao F-5; redirecionamentos e o filtro `studio_id`
+    retirados com a RLS de `clients` e `appointments` desligada; senha diferente no `signUp`);
+    os comandos e os erros estão no PR.
+  - **Fora daqui:** a `/book` formata datas pela localidade padrão de quem renderiza, e o
+    servidor e o navegador discordam (erro de hidratação visto: "seg." contra "Mon"); fica numa
+    issue própria.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -1079,4 +1118,5 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#87]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/87
 [#88]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/88
 [#91]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/91
+[#92]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/92
 [#101]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/101
