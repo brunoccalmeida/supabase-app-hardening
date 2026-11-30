@@ -82,9 +82,9 @@ begin
     ('15000000-0000-4000-8000-0000000000b2', '11000000-0000-4000-8000-00000000000b', 'invited.b2@pgtap.test', 'Original');
 end $$;
 
--- Runs one attack. A refusal by grant or by RLS raises insufficient_privilege (42501), which is
--- the outcome the matrix expects and does not judge here: the state checks below do. Any other
--- error propagates and fails the file.
+-- Runs one attack. A missing grant or a failed WITH CHECK raises insufficient_privilege (42501);
+-- a USING filter changes no row and raises nothing. Either is an outcome the matrix expects and
+-- does not judge here: the state checks below do. Any other error propagates and fails the file.
 create function pg_temp.attempt(statement text) returns void language plpgsql as $$
 begin
   execute statement;

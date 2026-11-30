@@ -1013,15 +1013,16 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   pelo dbdev, que exige `http` e `pg_tle` e baixa o pacote de `api.database.dev` no teste
   ([Advanced pgTAP Testing](https://supabase.com/docs/guides/local-development/testing/pgtap-extended),
   seções "Setting up dbdev" e "Installing test helpers"); a versão é a 0.0.6, e o último commit
-  do repositório é de abril de 2024 (pesquisador, não conferido no texto bruto). Motivos:
+  do repositório é de 2024-04-13 (`gh api repos/usebasejump/supabase-test-helpers/commits`). Motivos:
   é o que o guia oficial mostra, evita rede e um pacote parado no CI, e o teste não precisa de
   mais que trocar papel e `sub` (YAGNI).
   - **Fixtures próprias, não o seed:** no `rls-gates` o `test:db` roda antes do `smoke`. O
     estúdio B é recriado (como `postgres`) antes de cada ator, para que um ataque que passou
     para um ator não reprove as conferências do seguinte (visto na sonda: sem isso, o insert
     do trainer A bateu na chave do que o owner A plantou e o arquivo parou no teste 31).
-  - **Ataque recusado por grant ou por RLS** levanta `42501`, que um helper engole; qualquer
-    outro erro reprova o arquivo. Quem julga é o estado que o `postgres` lê depois
+  - **Ataque recusado** por falta de grant ou por `WITH CHECK` levanta `42501`, que um helper
+    engole; o filtro do `USING` não muda linha nenhuma e não levanta nada; qualquer outro erro
+    reprova o arquivo. Quem julga é o estado que o `postgres` lê depois
     (invariante 4). Controles positivos por ator (owner A e trainer A leem o estúdio A; o
     anon roda como `anon`) provam que a troca de papel valeu.
   - **`studio_invitations` entra na matriz:** a tabela é da M5a-2, posterior à matriz do
