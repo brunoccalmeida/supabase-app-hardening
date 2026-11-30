@@ -79,7 +79,10 @@ test.describe("save over a taken time", () => {
   test.beforeEach(async () => {
     fixture = `E2E taken time ${test.info().project.name}`;
     marker = `E2E overlap ${test.info().project.name}`;
-    await removeAppointments(fixture);
+    // Every project's fixture, not only this one's: all of them take the same time, so one left
+    // by an interrupted run of the other project would refuse this insert.
+    const stale = await observer.from("appointments").delete().like("notes", "E2E taken time %");
+    if (stale.error) throw new Error(`could not delete appointments: ${stale.error.message}`);
     await removeAppointments(marker);
     const { error } = await observer.from("appointments").insert({
       studio_id: studioA.id,
@@ -122,5 +125,38 @@ test.describe("save over a taken time", () => {
     ).toHaveText("This trainer already has an appointment at that time");
     await expect(dialog).toBeVisible();
     expect(await appointmentsMarked(marker)).toEqual([]);
+  });
+
+  test("the owner reads why rebooking a cancelled appointment into a taken time is refused", async ({
+    page,
+  }) => {
+    const other = studioA.clients[1]!;
+    const { error } = await observer.from("appointments").insert({
+      studio_id: studioA.id,
+      trainer_id: studioA.owner.id,
+      client_id: other.id,
+      service_id: service.id,
+      starts_at: `${EMPTY_WEEK}T10:00:00Z`,
+      duration_minutes: service.durationMinutes,
+      status: "cancelled",
+      notes: marker,
+    });
+    if (error) throw new Error(`could not insert the cancelled appointment: ${error.message}`);
+
+    await signIn(page, studioA.owner.email, seedPassword);
+    await page.goto(calendarWeek(EMPTY_WEEK));
+
+    await page.getByRole("button", { name: new RegExp(other.name) }).click();
+    const edit = page.getByRole("dialog", { name: "Edit appointment" });
+    await edit.getByRole("combobox", { name: "Status" }).click();
+    await page.getByRole("option", { name: "Booked" }).click();
+    await edit.getByRole("button", { name: "Save" }).click();
+
+    // As above, the toast is also the sign that the save has answered.
+    await expect(
+      page.getByRole("region", { name: /Notifications/ }).getByRole("listitem"),
+    ).toHaveText("This trainer already has an appointment at that time");
+    await expect(edit).toBeVisible();
+    expect((await appointmentsMarked(marker)).map((a) => a.status)).toEqual(["cancelled"]);
   });
 });

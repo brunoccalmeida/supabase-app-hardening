@@ -802,8 +802,9 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   The constraint also refuses an overlapping appointment saved from the staff calendar, which
   maps the same `23P01` to "This trainer already has an appointment at that time" instead of
   PostgreSQL's text with the constraint name ([#48](https://github.com/brunoccalmeida/supabase-app-hardening/issues/48)).
-  Proof in [`tests/e2e/appointment.spec.ts`](../tests/e2e/appointment.spec.ts): the owner saves
-  over a taken time, reads that message, and no row is added.
+  Proof in [`tests/e2e/appointment.spec.ts`](../tests/e2e/appointment.spec.ts): the owner saves a
+  new appointment over a taken time, or turns a cancelled one back to booked in it, and reads
+  that message; no row is added and the cancelled one stays cancelled.
 
 ### F-8: One anonymous visitor can fill a studio's whole online calendar
 
