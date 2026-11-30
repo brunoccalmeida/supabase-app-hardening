@@ -2,7 +2,9 @@
 // more than the report. The report's section is the source of each status and its "Still open"
 // items; in the README, the Before / After row is the one place that restates them, and every
 // other table row that names the finding repeats "Still open" or links to Before / After.
-// A presence check: whether a caveat is complete stays with the reviewer (AGENTS.md).
+// A presence check, per row: one finding's "Still open" also satisfies any other finding the
+// same row names. Whether a caveat is complete stays with the author and the reviewer
+// (.claude/rules/finding-status.md, REVIEW.md).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";

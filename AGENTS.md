@@ -26,7 +26,7 @@ Invariantes (valem em todo PR):
 
 - Dúvida sobre Supabase ou GitHub: skills `supabase-docs` e `github-docs`, na versão usada no projeto.
 - Cada dependência entra na missão que a usa (YAGNI).
-- Texto público que resume um achado repete a ressalva que o relatório registra ("Still open") e cita a prova que o relatório cita (classe `missing-caveat`); a fonte, a única cópia das ressalvas no README e a lista dos lugares onde um status vive estão em [`.claude/rules/finding-status.md`](.claude/rules/finding-status.md).
+- Texto público que resume um achado repete a ressalva que o relatório registra ("Still open", sem teste local) e cita a prova que o relatório cita (classe `missing-caveat`); a fonte, a única cópia das ressalvas no README e a lista dos lugares onde um status vive estão em [`.claude/rules/finding-status.md`](.claude/rules/finding-status.md).
 - Markdown em português começa com `<!-- LTeX: language=pt-BR -->` (depois do frontmatter, se houver).
 
 ## Missões

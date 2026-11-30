@@ -1134,9 +1134,11 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     de achados repetem a primeira palavra do status da seção. Só presença: não vê ressalva
     incompleta, que foi a maioria dos erros da #107.
   - **Julgamento:** a lista dos lugares onde um status vive e o passo "reler cada cópia item por
-    item" ficam em `.claude/rules/finding-status.md`, com `paths:` no README, no relatório e no
-    teste, e não no `AGENTS.md`, porque só valem ao editar esses arquivos
-    (`.claude/rules/always-loaded.md`); o `REVIEW.md` manda o revisor fazer a mesma comparação.
+    item" ficam em `.claude/rules/finding-status.md`, com `paths:` no README, no relatório, no
+    `docs/KNOWN_ISSUES.md` e no teste, e não no `AGENTS.md`, porque só valem ao editar esses
+    arquivos (`.claude/rules/always-loaded.md`); o `REVIEW.md` manda o revisor fazer a mesma
+    comparação. O `AGENTS.md` mantém a regra em uma linha, com "sem teste local" entre as
+    ressalvas, e aponta para o arquivo.
   - **Lacunas achadas pelo teste na primeira execução:** o F-7 e a O-3 tinham a ressalva no
     README e não o rótulo "Still open" na seção; o F-5 não trazia na seção "o trainer não sai do
     estúdio", que só estava em "Builder's claims"; as linhas do F-5, F-6, O-3, F-3, F-4 e F-8 nas
