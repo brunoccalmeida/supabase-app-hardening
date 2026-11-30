@@ -113,25 +113,28 @@ describe("other README table rows", () => {
 });
 
 describe("report summary tables", () => {
-  const findingsTable = firstTable(report, "## Findings");
-  const severityTable = firstTable(report, "## Executive summary");
-
-  it.each(findingsTable.map((row) => [firstId(row), row]))(
-    "findings table: %s has its section's status",
-    (id, row) => {
-      const cellStatus = /\(([a-z]+)[^)]*\)\s*\|\s*$/.exec(row)?.[1];
-      expect(cellStatus, row).toBe(section(id).status);
-    },
+  const findingIds = [...sections.keys()].filter((id) => id.startsWith("F-")).sort();
+  const findingsTable = firstTable(report, "## Findings").map((row) => [firstId(row), row]);
+  // One entry per finding link: the link, then the text up to the next finding's link.
+  const severityEntries = firstTable(report, "## Executive summary").flatMap((row) =>
+    row
+      .split(/(?=\[F-\d+\]\()/)
+      .filter((entry) => entry.startsWith("[F-"))
+      .map((entry) => [firstId(entry), entry]),
   );
 
-  it.each(
-    severityTable.flatMap((row) =>
-      [...row.matchAll(/\[(F-\d+)\]\([^)]*\)[^(]*\(([a-z]+)/g)].map((m) => [
-        firstId(m[0]),
-        capture(/\(([a-z]+)$/, m[0], "severity cell"),
-      ]),
-    ),
-  )("executive summary: %s has its section's status", (id, cellStatus) => {
-    expect(cellStatus).toBe(section(id).status);
+  it("each list every finding once", () => {
+    expect(findingsTable.map(([id]) => id).sort()).toEqual(findingIds);
+    expect(severityEntries.map(([id]) => id).sort()).toEqual(findingIds);
+  });
+
+  it.each(findingsTable)("findings table: %s has its section's status", (id, row) => {
+    const cellStatus = /\(([a-z]+)[^)]*\)\s*\|\s*$/.exec(row)?.[1];
+    expect(cellStatus, row).toBe(section(id).status);
+  });
+
+  it.each(severityEntries)("executive summary: %s has its section's status", (id, entry) => {
+    const cellStatus = /^\[F-\d+\]\([^)]*\)[^(]*\(([a-z]+)/.exec(entry)?.[1];
+    expect(cellStatus, entry).toBe(section(id).status);
   });
 });
