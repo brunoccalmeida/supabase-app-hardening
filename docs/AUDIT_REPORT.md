@@ -23,7 +23,7 @@ yet applied, and needs the client's own sending domain).
 | --- | --- |
 | High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed in config, not yet applied to the hosted project) |
 | Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed in config, not yet applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client (fixed); [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords (fixed in config and in the app, not yet applied to the hosted project; no leaked-password check on the Free plan) |
-| Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references (fixed); [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API (fixed); [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency |
+| Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references (fixed); [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API (fixed); [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency (fixed) |
 
 **Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
 widens a finding before its fix):
@@ -144,13 +144,13 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 | --- | --- | --- |
 | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) | An appointment can point at another studio's service or client | Low (fixed) |
 | [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) | `SECURITY DEFINER` helpers are callable through the Data API | Low (fixed) |
-| [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | SSL is not enforced on database connections | Medium |
-| [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | The database accepts connections from any IP address | High |
+| [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | SSL is not enforced on database connections | Medium (fixed in config, not yet applied to the hosted project) |
+| [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | The database accepts connections from any IP address | High (fixed in config, not yet applied to the hosted project) |
 | [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Any signed-up user can lock any e-mail address into their studio | High (fixed) |
 | [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | A public booking is filed under an existing client by e-mail alone | Medium (fixed) |
-| [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Concurrent public bookings can double-book a trainer | Low |
+| [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Concurrent public bookings can double-book a trainer | Low (fixed) |
 | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | One anonymous visitor can fill a studio's whole online calendar | High (mitigated) |
-| [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | The password policy accepts six-character passwords | Medium |
+| [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | The password policy accepts six-character passwords | Medium (fixed in config and in the app, not yet applied to the hosted project) |
 
 ### F-1: An appointment can point at another studio's service or client
 
@@ -1050,13 +1050,13 @@ claims:
 
 | Claim | Result |
 | --- | --- |
-| "every app table carries studio_id; RLS uses is_studio_owner / is_studio_member" so "each studio sees only its own data" | Reads are isolated; references across studios are not ([F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client)) |
+| "every app table carries studio_id; RLS uses is_studio_owner / is_studio_member" so "each studio sees only its own data" | Reads are isolated; as generated, references across studios were not ([F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client), fixed) |
 | Roles live in `studio_members` because "roles must not sit on user-editable rows" | Holds: no insert or update policy, role change rejected |
 | Trainers see only their appointments and clients; "a DB trigger limits trainer edits to status (booked/completed) and notes" | Holds |
 | "no anon RLS policies" | Holds |
-| Trainer invites use `inviteUserByEmail`, "landing on public /set-password" so "the invited trainer sets a password and joins without creating a studio" | The invitee also cannot refuse or leave ([F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio)); the landing page depends on the hosted allowlist ([O-4](#observations)) |
+| Trainer invites use `inviteUserByEmail`, "landing on public /set-password" so "the invited trainer sets a password and joins without creating a studio" | As generated, the invitee also could not refuse ([F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio), fixed: the invitation now waits for the invitee to accept or decline); a trainer still cannot leave, since only the owner removes a member; the landing page depends on the hosted allowlist ([O-4](#observations)) |
 | Public booking runs only through server functions with the admin client, "returning only public studio fields", so visitors "must never read other client data" | Holds for reads; as generated, a visitor could still write under another client's record and open it to a trainer ([F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone), fixed) |
-| Free slots are "rechecked at booking" so the server never trusts "a slot sent by the browser" | Holds for one request; concurrent requests get through ([F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer)) |
+| Free slots are "rechecked at booking" so the server never trusts "a slot sent by the browser" | Holds for one request; as generated, concurrent requests got through ([F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer), fixed) |
 
 ## Notes for the test and CI phases
 
