@@ -27,6 +27,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | App local | `bun run dev` em <http://localhost:8080>, contra a stack local pelo `.env.local`; passos no README, "Run locally" |
 | Milestone "MVP" | Prazo 2026-12-09; issues [#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21) (M2, mãe de #22–#24) a [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) (M5a), divididas na missão de plano ([#20](https://github.com/brunoccalmeida/supabase-app-hardening/issues/20)) |
 | Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado e a porta 8080 livre (o `globalSetup` sobe o servidor de dev do app): matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes, M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)); o KI-2 (F-2), aberto na M3a, virou teste comum na M5b-7, em `f2-definer-helpers.test.ts`, com controles positivos das policies; viraram teste comum o KI-5 (F-7) na M5a-0 ([#47](https://github.com/brunoccalmeida/supabase-app-hardening/issues/47)), o KI-6 (F-8) na M5a-1, com `f8-booking-bot-check.test.ts`, o KI-3 (F-5) na M5a-2, em `f5-pending-invitation.test.ts`, o KI-4 (F-6) na M5b-4, em `f6-booking-existing-client.test.ts`, e o KI-1 (F-1) na M5b-6, em `f1-cross-studio-references.test.ts`. F-9 em `f9-password-policy.test.ts` (M5b-3; o Auth local aplica a política). O-4 em `o4-invite-link-origin.test.ts` (M5b-11; lê o e-mail no Mailpit). O-7 em `o7-team-roster.test.ts` (#54), marcado como KI-7 até a [#96](https://github.com/brunoccalmeida/supabase-app-hardening/issues/96). 103 testes no total: 102 passam e 1 `expected fail` (KI-7). Exige `TURNSTILE_SECRET_KEY` de teste (README, "Run locally"). No CI pelo job `rls-gates` (M4); convenções em `.claude/rules/isolation-tests.md` |
+| Testes E2E (Playwright) | `bun run test:e2e` (`tests/e2e/`, `playwright.config.ts`; M6, [#92](https://github.com/brunoccalmeida/supabase-app-hardening/issues/92)): cadastro e login, criar e cancelar agendamento, convite aceito pelo trainer, páginas abertas por URL e axe (WCAG A e AA), nos projetos `desktop` e `mobile` (Pixel 7), só Chromium; 16 testes. Exige o stack semeado, `MAILPIT_URL` e a porta 8080 livre (o `globalSetup` sobe o servidor de dev por `tests/support/dev-server.ts`, o mesmo do isolamento); o navegador uma vez com `bun x playwright install chromium`. No CI, no job `rls-gates`, depois do `test:isolation`; relatório HTML como artefato quando falha. Convenções em `.claude/rules/e2e-tests.md` |
 | Testes de banco (pgTAP) | `bun run test:db` (`supabase test db`, arquivos em `supabase/tests/database/`), só precisa do stack de pé; cada arquivo em `begin`/`rollback`. Hoje a matriz entre estúdios (M3b, [#91](https://github.com/brunoccalmeida/supabase-app-hardening/issues/91): owner A, trainer A e anon contra o estúdio B, 6 tabelas com `studio_invitations`, 69 asserções, fixtures próprias porque roda antes do seed, `set local role` + `request.jwt.claim.sub`, sem basejump), o da O-1 (M5b-8, catálogo de privilégios) e o da O-2 (M5b-9, `proconfig` das funções `SECURITY DEFINER`); 74 asserções no total |
 | M3 | Issue-mãe [#25](https://github.com/brunoccalmeida/supabase-app-hardening/issues/25): M3a [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39) e M3c [#40](https://github.com/brunoccalmeida/supabase-app-hardening/issues/40) feitas; #25 fechada. F-3 e F-4 sem teste local (configuração do projeto hospedado); o F-9 ganhou teste na M5b-3 |
 | M5a | Feita: issue-mãe [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) fecha com a M5a-3 [#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46). F-7 e F-5 corrigidos, F-8 mitigado; README mínimo (At a Glance, Before/After, comparação com o scanner, "What this review does not cover") e app renomeado para "Studio Session Manager" (O-6 feita). MVP completo |
@@ -36,13 +37,22 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Próxima missão
 
-1. A [#91](https://github.com/brunoccalmeida/supabase-app-hardening/issues/91) (M3b, matriz em pgTAP) está feita. Pela regra (prioridade, depois o menor
-   número, pulando a #53 e a #87, `blocked`), a próxima é a **[#92](https://github.com/brunoccalmeida/supabase-app-hardening/issues/92)** (P1): E2E das jornadas
-   críticas com Playwright (M6). Depois, na ordem: [#93](https://github.com/brunoccalmeida/supabase-app-hardening/issues/93) e [#94](https://github.com/brunoccalmeida/supabase-app-hardening/issues/94).
+1. A [#92](https://github.com/brunoccalmeida/supabase-app-hardening/issues/92) (M6, E2E com Playwright) está feita. Pela regra (prioridade, depois o menor
+   número, pulando a #53 e a #87, `blocked`), a próxima é a **[#93](https://github.com/brunoccalmeida/supabase-app-hardening/issues/93)** (P1): README completo
+   para o cliente (M7). Depois, [#94](https://github.com/brunoccalmeida/supabase-app-hardening/issues/94) (P1). A [#101](https://github.com/brunoccalmeida/supabase-app-hardening/issues/101) (P2) é um teste que passa pelo motivo errado.
 2. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
    evidência do banco vinda das migrations da tag no stack local.
 
 ## Armadilhas e lembretes
+
+- **Clique antes da hidratação** (M6): em `/auth`, que o servidor renderiza, o Playwright
+  preenche e clica antes de o React ligar o formulário, e o envio nativo recarrega a página
+  (URL `/auth?`, campos vazios). Use `waitForHydratedForm` de `tests/e2e/session.ts`.
+- **Chromium herda a localidade da máquina** (pt-BR aqui): o `playwright.config.ts` fixa
+  `en-US` e `UTC`. A `/book` ainda dá erro de hidratação no log do E2E, porque o servidor
+  formata datas em pt-BR ([#103](https://github.com/brunoccalmeida/supabase-app-hardening/issues/103)); o teste passa.
+- **Playwright no Node, não no Bun** (M6): `bun run test:e2e` roda o `playwright test` pelo
+  shebang, no Node (26 aqui; no CI, o 24 da imagem `ubuntu-latest`, hoje Ubuntu 26.04).
 
 - **TODO do pgTAP não reprova quando passa** (M3b): o `supabase test db` dá `Result: PASS` e só
   lista `TODO passed` no resumo. Um KI em pgTAP precisa de mecanismo estrito antes de entrar

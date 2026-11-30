@@ -202,8 +202,8 @@ jobs:
         run: bun run test:isolation
 
       # Chromium only: both Playwright projects (desktop and Pixel 7) run on it. Playwright
-      # 1.65 supports Node.js 22.x (playwright.dev/docs/intro), which the ubuntu-24.04 image
-      # ships (actions/runner-images), so the runner runs on that Node without a setup-node step.
+      # 1.65 supports Node.js 22, 24 and 26 (playwright.dev/docs/intro); ubuntu-latest is
+      # Ubuntu 26.04, which ships Node.js 24 (actions/runner-images), so no setup-node step.
       - name: Install the Playwright browser
         if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
         run: bun x playwright install --with-deps chromium
