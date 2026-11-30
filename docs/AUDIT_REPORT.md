@@ -127,7 +127,8 @@ changed nothing that stayed: it probed the routes the second window had left out
 prober's addresses allowed for a few minutes and removed (F-4). The network restrictions and SSL
 enforcement were still applied after the pause. Custom SMTP (O-5) and the hosted Site URL and Redirect URLs (O-4) were not applied:
 they wait for the client's sending domain and a public deployment
-([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)).
+([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)). O-7's migration came
+after these windows and is not on the hosted project yet.
 
 ## Inventory of the exposed schemas
 
@@ -1142,7 +1143,8 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   - **Where:** the policy "Members see their team" on `public.studio_members`, `FOR SELECT TO
     authenticated USING (public.is_studio_member(studio_id))`, from the generated migration
     [`20261127234348_…`](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/supabase/migrations/20261127234348_98192bb2-07c6-4895-a2ec-36b0e7056b43.sql).
-    Since F-2's fix the helper lives in `private`; the condition is unchanged.
+    F-2's fix moved the helper to `private` without changing the condition; O-7's fix replaces the
+    policy (Status, below).
   - **Problem:** every member of a studio reads every membership row of that studio: `user_id`,
     `role`, `email`, `display_name` and the dates. The app shows the team only to the owner: the
     Team page sends a trainer back to the calendar, and the calendar shows trainer names only when
@@ -1177,7 +1179,7 @@ Not findings: no risk was shown, but each goes beyond what is needed.
     one studio, shared with people the owner chose to invite; nothing crosses studios and nothing
     can be changed. It is still more than the app needs, since no trainer screen uses another
     member's e-mail.
-  - **Fix (direction):** a trainer reads only their own membership row, and the owner the whole
+  - **Fix:** a trainer reads only their own membership row, and the owner the whole
     team: `USING (user_id = auth.uid() OR private.is_studio_owner(studio_id))`. What reads the
     table: the app's `studioQuery` asks for the caller's own row; `membersQuery`, for a trainer,
     then returns only their own row, the one name the trainer's calendar shows ("You"). The
@@ -1189,14 +1191,17 @@ Not findings: no risk was shown, but each goes beyond what is needed.
     transaction that ended in `ROLLBACK`: trainer A read 1 membership row (their own) instead of 2,
     and still 1 studio, 2 appointments and 1 client, as before the change; owner A still read both
     rows.
-  - **Not covered:** whether a trainer should know the owner's address is the client's call;
-    the seed has one trainer per studio, so "colleagues" is the policy read, not observed with two
-    trainers.
-  - **Status: open** ([#96](https://github.com/brunoccalmeida/supabase-app-hardening/issues/96)).
-    The isolation test [`o7-team-roster.test.ts`](../tests/isolation/o7-team-roster.test.ts)
-    asserts that trainer A reads only their own membership row and is marked as a known issue
-    (KI-7, [KNOWN_ISSUES.md](KNOWN_ISSUES.md)); run as a plain test, it failed with the owner's
-    row in the result.
+  - **Not covered:** whether a trainer should know the owner's address is the client's call; with
+    the fix, the app gives a trainer no way to see it.
+  - **Status: fixed** ([#96](https://github.com/brunoccalmeida/supabase-app-hardening/issues/96)).
+    A migration replaces the policy with the condition above, named "Members see their own row,
+    owners the team"
+    ([`20261130190000_trainer_reads_own_membership.sql`](../supabase/migrations/20261130190000_trainer_reads_own_membership.sql)).
+    The isolation test [`o7-team-roster.test.ts`](../tests/isolation/o7-team-roster.test.ts) adds
+    a second trainer to studio A and asserts that trainer A reads only their own membership row,
+    neither the owner's nor the colleague's (before the fix: 3 rows), and that owner A still reads
+    all three. Still open: not yet applied to the hosted project, which is paused; it goes with the
+    next `supabase db push`.
 
 ## Checks that held
 
