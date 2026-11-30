@@ -201,6 +201,29 @@ jobs:
           TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
         run: bun run test:isolation
 
+      # Chromium only: both Playwright projects (desktop and Pixel 7) run on it. Playwright
+      # 1.65 supports Node.js 22, 24 and 26 (playwright.dev/docs/intro); ubuntu-latest is
+      # Ubuntu 26.04, which ships Node.js 24 (actions/runner-images), so no setup-node step.
+      - name: Install the Playwright browser
+        if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
+        run: bun x playwright install --with-deps chromium
+
+      # The critical journeys in a browser, after the isolation tests, against the same seeded
+      # stack; tests/e2e cleans up what it creates.
+      - name: Run the E2E tests
+        id: e2e
+        if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
+        run: bun run test:e2e
+
+      # The HTML report with the trace of each failed test (playwright.dev/docs/ci).
+      - name: Upload the Playwright report
+        if: ${{ !cancelled() && steps.e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+
   # The single required check of the ruleset (contract `gate`,
   # .github/rulesets/protect-main.json). Requiring each job by name would
   # mean editing the ruleset whenever a job is added or renamed; this job's
