@@ -172,6 +172,17 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    bun run test:db
    ```
 
+   End-to-end tests in Playwright ([tests/e2e/](tests/e2e/)) drive the app in Chromium, on a
+   desktop and an emulated phone: sign-up and sign-in, booking and cancelling an appointment,
+   inviting a trainer who then accepts, opening staff pages by URL, and an axe scan for WCAG
+   A and AA. Each journey is checked against what the database holds afterwards. They also
+   start the dev server, so port 8080 must be free. Install the browser once, then run them:
+
+   ```sh
+   bun x playwright install chromium
+   bun run test:e2e
+   ```
+
 6. Start the app and sign in at <http://localhost:8080/auth> with one of the users below and
    your `SEED_USER_PASSWORD`:
 
