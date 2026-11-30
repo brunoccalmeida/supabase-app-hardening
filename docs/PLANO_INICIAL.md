@@ -1084,6 +1084,25 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **Fora daqui:** a `/book` formata datas pela localidade padrão de quem renderiza, e o
     servidor e o navegador discordam (erro de hidratação visto: "seg." contra "Mon"); fica numa
     issue própria, a [#103] (P2).
+- **2026-11-30 (M7, [#93]):** README completo para o cliente.
+  - **README só em inglês, não "EN + pt-BR"** (a nota da Missão 7): o `AGENTS.md` e a exceção
+    ao núcleo no `CLAUDE.md` mandam o texto publicado em inglês, para o cliente que avalia o
+    portfólio, e o público-alvo são vagas em inglês. Uma segunda versão dobraria o texto que
+    precisa repetir cada ressalva do relatório (classe `missing-caveat`) e se desencontraria a
+    cada correção. Julgamento do revisor; nenhuma fonte externa.
+  - **"How this maps to a client brief":** as perguntas de um briefing como as vagas-alvo
+    (isolamento entre empresas, papéis, policies e funções, Auth, chaves, endpoints públicos,
+    plataforma, ordem das correções, regressão, scanner do gerador), cada uma apontando para a
+    seção do relatório ou do README que a responde. Sem prazo nem preço: oferta é decisão
+    comercial do dono, fora do repositório.
+  - **"What this review does not cover" ampliado** a partir das Limitations do relatório; o que
+    nem o escopo nem as Limitations diziam (XSS e outras falhas do front-end, dependências além
+    do `bun audit`, operação) entrou também nas Limitations, para o README não afirmar o que o
+    relatório não registra.
+  - **Ressalvas conferidas linha a linha** contra o "Still open" de cada seção: faltavam no README
+    as do F-5 (conta não confirmada criada pelo convite, convite sem prazo), do F-6 (o horário
+    fica tomado antes da confirmação), do F-7 ([#48]) e do F-8 (muitos endereços, endereço
+    compartilhado, `CF-Connecting-IP`).
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -1122,6 +1141,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#88]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/88
 [#91]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/91
 [#92]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/92
+[#93]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/93
 [#101]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/101
 [#103]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/103
 [#104]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/104

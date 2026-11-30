@@ -15,19 +15,41 @@ reproduce, lock it with CI, and fix it.
 | **How it is proved** | Isolation tests through the Data API and the app's server functions, which check the database state after each write; open defects that a local stack can reproduce are tests marked as expected failures ([docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)) |
 | **How it is locked** | Every pull request runs the tests and the Security Advisor's security lints on a fresh local Supabase stack (`rls-gates` in [CI](.github/workflows/ci.yml)) |
 
+## How this maps to a client brief
+
+A typical request reads like "security review of a Supabase app built with Lovable: several
+companies share one database, separated by RLS; check the policies, auth and functions before
+launch". Each question such a brief asks, and where this repository answers it:
+
+| The brief asks | Answered here |
+| --- | --- |
+| Can one company read or change another company's data? | Reads are isolated ([checks that held](docs/AUDIT_REPORT.md#checks-that-held)); the one cross-studio gap was that an appointment could point at another studio's service or client (F-1, fixed). Proved per table and operation by the isolation tests through the Data API and the server functions, and again inside the database in pgTAP |
+| Does each role see only what it should? | Owner, trainer and anonymous visitor, checked against the builder's own rules ([builder's claims](docs/AUDIT_REPORT.md#builders-claims)). Still open: a trainer reads the whole team roster of their own studio (O-7, a known issue, KI-7) |
+| Are the RLS policies, grants and functions safe? | Every policy, grant, `SECURITY DEFINER` function and trigger reviewed; the gaps found are F-1, F-2, O-1 and O-2 |
+| Is the auth setup ready for production? | Hosted Auth settings against Supabase's production checklist ([Auth settings](docs/AUDIT_REPORT.md#auth-settings)): F-5, F-9, O-4, O-5. Still open: custom SMTP and the public origin wait for the client's domain and deployment ([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)) |
+| Are any keys exposed? | The secret key stays on the server: the front-end bundle holds only public values ([checks that held](docs/AUDIT_REPORT.md#checks-that-held)); the committed `.env` held only public values too (O-3) |
+| Can the public endpoints be abused? | The anonymous booking flow, called directly and not only through the UI ([calling a server function directly](docs/AUDIT_REPORT.md#calling-a-server-function-directly)): F-6, F-7, F-8 |
+| Are the platform settings safe? | Network restrictions and SSL enforcement (F-4, F-3), applied to the hosted project and probed there |
+| What should be fixed first? | Severity by the OWASP Risk Rating Methodology and a recommended order of fixes ([executive summary](docs/AUDIT_REPORT.md#executive-summary)) |
+| Will it stay fixed? | Each fix is one pull request with its test, and CI runs every test and the Security Advisor on each change ([Before / After](#before--after)) |
+| What did the builder's own scanner miss? | [Compared with the builder's own scanner](#compared-with-the-builders-own-scanner) |
+
+What the client receives: the [report](docs/AUDIT_REPORT.md) with evidence and sources for each
+finding, the tests and the CI gate in this repository, and the fixes as separate pull requests.
+
 ## Before / After
 
 Findings and observations fixed so far. Each "After" is checked by the tests in the Proof column, which run in CI; hosted-project settings are also checked by the probes the report records, which are not in CI.
 
 | Finding | Before (as generated) | After | Proof |
 | --- | --- | --- | --- |
-| [F-5](docs/AUDIT_REPORT.md#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio), High | Any signed-up user could invite any e-mail address and lock it into their studio as a trainer; the invitee could not refuse or leave | **Fixed.** An invitation stays pending until the invitee, signed in, accepts it; the owner can cancel it and the invitee can decline it. Still open: when the invite e-mail cannot be sent, the form's answer tells the inviter whether the address already has an account | [`f5-pending-invitation.test.ts`](tests/isolation/f5-pending-invitation.test.ts), [`invitation.server.test.ts`](src/lib/invitation.server.test.ts) |
-| [F-8](docs/AUDIT_REPORT.md#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar), High | One anonymous visitor could fill a studio's whole online calendar with fake bookings | **Mitigated.** A Cloudflare Turnstile bot check and at most 5 booking attempts per visitor per hour. Still open: a booking takes the slot before anyone confirms the e-mail, which needs custom SMTP | [`f8-anonymous-booking-burst.test.ts`](tests/isolation/f8-anonymous-booking-burst.test.ts), [`f8-booking-bot-check.test.ts`](tests/isolation/f8-booking-bot-check.test.ts), [`booking-guard.server.test.ts`](src/lib/booking-guard.server.test.ts) |
+| [F-5](docs/AUDIT_REPORT.md#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio), High | Any signed-up user could invite any e-mail address and lock it into their studio as a trainer; the invitee could not refuse or leave | **Fixed.** An invitation stays pending until the invitee, signed in, accepts it; the owner can cancel it and the invitee can decline it. Still open: when the invite e-mail cannot be sent, the form's answer tells the inviter whether the address already has an account; an invite still creates an unconfirmed account for a new address, which its owner can take over, and sends an e-mail in the app's name to any address the inviter chooses; invitations do not expire until the owner cancels them | [`f5-pending-invitation.test.ts`](tests/isolation/f5-pending-invitation.test.ts), [`invitation.server.test.ts`](src/lib/invitation.server.test.ts) |
+| [F-8](docs/AUDIT_REPORT.md#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar), High | One anonymous visitor could fill a studio's whole online calendar with fake bookings | **Mitigated.** A Cloudflare Turnstile bot check and at most 5 booking attempts per visitor per hour. Still open: a booking takes the slot before anyone confirms the e-mail, which needs custom SMTP; an attacker with many addresses who solves the challenges gets 5 bookings per address, while visitors who share one address share its limit; the limit trusts the `CF-Connecting-IP` header, and no Cloudflare page found states that a client cannot set it | [`f8-anonymous-booking-burst.test.ts`](tests/isolation/f8-anonymous-booking-burst.test.ts), [`f8-booking-bot-check.test.ts`](tests/isolation/f8-booking-bot-check.test.ts), [`booking-guard.server.test.ts`](src/lib/booking-guard.server.test.ts) |
 | [F-4](docs/AUDIT_REPORT.md#f-4-the-database-accepts-connections-from-any-ip-address), High | The database accepts direct connections from any IP address; only the password stands in the way | **Fixed.** Network restrictions on, with no address allowed, applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)); the app uses only the Data API, which they do not cover. Still open: each migration deploy allows the deployer's address for the push and removes it afterward | [`hosted-settings.test.ts`](tests/config/hosted-settings.test.ts) (checks the config file); [hosted probes](docs/AUDIT_REPORT.md#f-4-the-database-accepts-connections-from-any-ip-address): a wrong password is now refused by the network before it is checked, on both pooler ports and on the direct host (one IPv4 and one IPv6 address tried) |
 | [F-3](docs/AUDIT_REPORT.md#f-3-ssl-is-not-enforced-on-database-connections), Medium | Direct database connections without SSL are accepted; the Data API the app uses already enforces TLS | **Fixed.** SSL enforcement on for Postgres and both poolers, applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)); nothing in the app connects without SSL. Still open: the dedicated pooler, not on the Free plan, was not probed | [`hosted-settings.test.ts`](tests/config/hosted-settings.test.ts) (checks the config file; the local stack does not enforce SSL); [hosted probes](docs/AUDIT_REPORT.md#f-3-ssl-is-not-enforced-on-database-connections): a connection without SSL is refused on both pooler ports and on the direct host |
 | [F-9](docs/AUDIT_REPORT.md#f-9-the-password-policy-accepts-six-character-passwords), Medium | Passwords of six characters with no other rule were accepted, and both forms asked for the same | **Fixed.** At least 15 characters with no character-type rules, as NIST SP 800-63B-4 asks for a password that is the only factor; the sign-up and set-password forms ask for the same; applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)). Still open: no check against leaked passwords, which needs the Pro plan; existing shorter passwords still sign in without a prompt to change them; no CAPTCHA yet ([#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72)) | [`f9-password-policy.test.ts`](tests/isolation/f9-password-policy.test.ts) (the local Auth server applies the policy); on the hosted project a 14-character sign-up is refused with `weak_password` |
-| [F-6](docs/AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone), Medium | A public booking with an existing client's e-mail was filed under that client, and opened the client's record, health notes included, to the trainer the visitor picked | **Fixed.** Every online booking gets its own client record, marked "Booked online, e-mail not confirmed" for the studio to review. Still open: one person can now have two records, which the studio merges by hand | [`f6-booking-existing-client.test.ts`](tests/isolation/f6-booking-existing-client.test.ts) |
-| [F-7](docs/AUDIT_REPORT.md#f-7-concurrent-public-bookings-can-double-book-a-trainer), Low | Bookings sent at the same moment could give one trainer overlapping appointments | **Fixed.** A database exclusion constraint refuses overlapping active appointments for a trainer | [`f7-concurrent-double-booking.test.ts`](tests/isolation/f7-concurrent-double-booking.test.ts) |
+| [F-6](docs/AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone), Medium | A public booking with an existing client's e-mail was filed under that client, and opened the client's record, health notes included, to the trainer the visitor picked | **Fixed.** Every online booking gets its own client record, marked "Booked online, e-mail not confirmed" for the studio to review. Still open: one person can now have two records, which the studio merges by hand; a booking still takes the slot before anyone confirms the e-mail (F-8) | [`f6-booking-existing-client.test.ts`](tests/isolation/f6-booking-existing-client.test.ts) |
+| [F-7](docs/AUDIT_REPORT.md#f-7-concurrent-public-bookings-can-double-book-a-trainer), Low | Bookings sent at the same moment could give one trainer overlapping appointments | **Fixed.** A database exclusion constraint refuses overlapping active appointments for a trainer. Still open: the staff calendar shows PostgreSQL's raw error text when it refuses an overlap ([#48](https://github.com/brunoccalmeida/supabase-app-hardening/issues/48)) | [`f7-concurrent-double-booking.test.ts`](tests/isolation/f7-concurrent-double-booking.test.ts) |
 | [F-1](docs/AUDIT_REPORT.md#f-1-an-appointment-can-point-at-another-studios-service-or-client), Low | An appointment in one studio could point at another studio's service or client, which then blocked that studio from deleting its service | **Fixed.** The studio is part of each foreign key, so the database refuses a reference to another studio's service or client on every write path | [`f1-cross-studio-references.test.ts`](tests/isolation/f1-cross-studio-references.test.ts) |
 | [F-2](docs/AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api), Low | Any signed-in user could call the privileged helper functions behind the access rules through the API; they only answered about the caller, but any later change to them would have run with elevated rights for everyone | **Fixed.** The helpers live in a schema the API does not expose; the access rules still use them. The hosted Security Advisor no longer flags them ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)) | [`f2-definer-helpers.test.ts`](tests/isolation/f2-definer-helpers.test.ts) |
 | [O-1](docs/AUDIT_REPORT.md#observations), observation | The public and signed-in roles held `TRUNCATE`, `REFERENCES`, `TRIGGER` and `MAINTAIN` on every table; the API does not use them, and `TRUNCATE` ignores the access rules | **Fixed.** Revoked on every table and for tables the migrations create later, also on the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)). Still open: a table the platform's internal role creates in `public`, such as one from an extension enabled without a schema, still gets them, since that role's defaults cannot be changed from a migration | [`o1_table_privileges.test.sql`](supabase/tests/database/o1_table_privileges.test.sql) (pgTAP, reads the database catalog) |
@@ -60,13 +82,39 @@ this review:
 
 ## What this review does not cover
 
-- Penetration testing, and the builder's hosting platform.
-- The app's general functionality and design; it is reviewed for security, not rebuilt.
-- MFA for the Supabase account and organization, and MFA for the app's users.
-- The hosted project's settings as the builder left them: they were read after a restore from
+This is a security review of the Supabase configuration (RLS, auth, keys), the server code that
+holds the secret key, and the abuse paths open to anonymous visitors. It does not cover:
+
+- **Penetration testing.** Attacks ran against a local copy of the app; on the hosted project,
+  settings were read and only a few probes were sent (database connections, one sign-up with a
+  short password). The hosted Auth server's invite behavior (F-5) is read from its source code,
+  not run.
+- **The builder's hosting platform:** whether a third party can serve a page on the builder's
+  preview hosts, which receive the preview session or match the Redirect URLs (O-4); and whether
+  a client can set the IP header the booking limit trusts (F-8).
+- **The front-end code beyond what it ships:** the production bundle was searched for secrets;
+  client-side flaws such as cross-site scripting were not reviewed.
+- **Dependencies:** not reviewed; CI only fails on known high or critical advisories in the
+  packages that ship (`bun audit`).
+- **Load and denial of service:** no platform rate limit was found for requests made with the
+  secret key or for the hosting in front of the server functions; F-8 was measured on the local
+  app.
+- **Operations:** backups, logging, monitoring and incident response.
+- **The app's functionality and design;** it is reviewed for security, not rebuilt. Functional
+  bugs seen along the way are noted, not rated as findings: the calendar's handling of the
+  studio's time zone (not analyzed), the booking page's dates
+  ([#103](https://github.com/brunoccalmeida/supabase-app-hardening/issues/103)) and the
+  calendar's message for an overlapping appointment
+  ([#48](https://github.com/brunoccalmeida/supabase-app-hardening/issues/48)).
+- **MFA** for the Supabase account and organization, and for the app's users: the project allows
+  TOTP, but the app has no screen for it, and whether the studios need it is a product decision.
+- **The hosted project's settings as the builder left them:** they were read after a restore from
   pause, which Supabase says keeps configurations, but none was read before it; the database
   evidence comes from the generated migrations on a local stack.
-- The full list is in the report's [Limitations](docs/AUDIT_REPORT.md#limitations).
+- **The production build at run time:** server functions were exercised on the development
+  server; the production build was read, not run. The handlers are the same code in both.
+
+The full list is in the report's [Limitations](docs/AUDIT_REPORT.md#limitations).
 
 ## Run locally in ~10 minutes
 
