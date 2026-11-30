@@ -12,14 +12,11 @@ import { observer, signedIn } from "./clients";
 import { TEST_DOMAIN } from "./public-booking";
 import { callServerFn, resultOf } from "./server-fn";
 
-const MAILPIT = "http://127.0.0.1:54324";
+// Both are required by the suite's globalSetup (app-server.ts).
+const MAILPIT = new URL(process.env["MAILPIT_URL"] as string).origin;
 const invitee = `o4.invitee@${TEST_DOMAIN}`;
 
-function appUrl(): string {
-  const value = process.env["APP_URL"];
-  if (!value) throw new Error('Missing APP_URL (README, "Run locally").');
-  return new URL(value).origin;
-}
+const APP = new URL(process.env["APP_URL"] as string).origin;
 
 type MailpitSummary = { ID: string };
 
@@ -83,5 +80,5 @@ test("an invite's link goes to the app's own origin, not to the caller's redirec
   const href = HTML.match(/href="([^"]*\/auth\/v1\/verify[^"]*)"/)?.[1];
   if (!href) throw new Error("the invite e-mail has no verify link");
   const link = new URL(href.replaceAll("&amp;", "&"));
-  expect(link.searchParams.get("redirect_to")).toBe(`${appUrl()}/set-password`);
+  expect(link.searchParams.get("redirect_to")).toBe(`${APP}/set-password`);
 });

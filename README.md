@@ -110,6 +110,7 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA
    TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
    APP_URL=http://localhost:8080
+   MAILPIT_URL=http://127.0.0.1:54324
    ```
 
    Keep every value in `.env.local`: Git also ignores `.env`, which the builder had committed
@@ -122,7 +123,8 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    `VITE_TURNSTILE_SITE_KEY` and its secret key in `TURNSTILE_SECRET_KEY`; without the secret
    key, online booking fails. `APP_URL` is the app's own origin: trainer invite links are built
    from it, and a deployment sets it to its public origin and adds `<APP_URL>/set-password` to the
-   project's Redirect URLs; without it, invites fail.
+   project's Redirect URLs; without it, invites fail. `MAILPIT_URL` (also printed in step 3) is
+   the local stack's mail testing server, where the isolation tests read the e-mails Auth sends.
 
 5. Reset the database, seed it, and check that every seeded user can sign in:
 

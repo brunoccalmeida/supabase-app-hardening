@@ -87,8 +87,8 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   branch para um timestamp novo (só se ela nunca foi aplicada no remoto).
 - **Vitest pelo Git Bash quebra o `vi.mock`** de `booking-guard.server.test.ts` (5 de 10 falharam
   com o caminho `/c/...`); pelo PowerShell ou `bun run test` passa. Sondas de mutação: rodar pelo PowerShell.
-- **`APP_URL=http://localhost:8080` no `.env.local`** (O-4, M5b-11): sem ele o convite falha e o
-  teste da O-4 e os do F-5 reprovam. O `config.jsonc` libera só `http://localhost:8080/set-password`;
+- **`APP_URL=http://localhost:8080` e `MAILPIT_URL=http://127.0.0.1:54324` no `.env.local`** (O-4,
+  M5b-11): sem eles o `globalSetup` da suíte de isolamento recusa começar, e o convite falha. O `config.jsonc` libera só `http://localhost:8080/set-password`;
   outra porta no dev cai no `site_url`.
 - **Outro stack local nas portas 5432x:** o `supabase start` falha com `port is already allocated`,
   e a suíte roda **contra o outro projeto** se as chaves locais coincidem (M5b-11, [#85](https://github.com/brunoccalmeida/supabase-app-hardening/issues/85)).
