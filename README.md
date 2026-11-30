@@ -99,6 +99,8 @@ holds the secret key, and the abuse paths open to anonymous visitors. It does no
 - **Load and denial of service:** no platform rate limit was found for requests made with the
   secret key or for the hosting in front of the server functions; F-8 was measured on the local
   app.
+- **Database performance,** including how fast the RLS policies run as tables grow; Supabase's
+  performance advice for policies is noted in the report, not measured.
 - **Operations:** backups, logging, monitoring and incident response.
 - **The app's functionality and design;** it is reviewed for security, not rebuilt. Functional
   bugs seen along the way are noted, not rated as findings: the calendar's handling of the

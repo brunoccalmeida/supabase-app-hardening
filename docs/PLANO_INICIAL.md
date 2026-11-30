@@ -1103,6 +1103,22 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     as do F-5 (conta não confirmada criada pelo convite, convite sem prazo), do F-6 (o horário
     fica tomado antes da confirmação), do F-7 ([#48]) e do F-8 (muitos endereços, endereço
     compartilhado, `CF-Connecting-IP`).
+- **2026-11-30 ([#94]):** conferência das regras `security-` da skill oficial
+  `supabase-postgres-best-practices` (commit `c9be0e9` do `supabase/agent-skills`, lida da fonte,
+  não instalada, como decidido na M2a) contra o relatório, na seção "Cross-check against
+  Supabase's Postgres best practices". Nenhum achado novo.
+  - **`EXECUTE` dos helpers mantido para o `authenticated`, contra o exemplo da skill**, que o
+    revoga e depois chama a função numa policy. Sonda local, numa transação desfeita: sem o
+    `EXECUTE`, o owner que lia o próprio estúdio passa a receber `permission denied for function
+    is_studio_member`. Confirma a decisão da M5b-7 (policy roda com os direitos de quem consulta,
+    <https://www.postgresql.org/docs/17/sql-createpolicy.html>); o guia de RLS do Supabase não
+    revoga. Um exemplo de skill oficial não vale mais que a documentação e o teste.
+  - **`FORCE ROW LEVEL SECURITY` não entra:** o app nunca se conecta como o dono das tabelas,
+    `postgres` (só pelo Data API); no stack local o `postgres` ainda tem `BYPASSRLS`, que ignora a
+    RLS mesmo com `FORCE` (<https://www.postgresql.org/docs/17/ddl-rowsecurity.html>). No
+    hospedado, os atributos do papel não foram lidos.
+  - **Performance da RLS fica fora do escopo** e entrou nas Limitations: 7 das 19 policies chamam
+    `auth.uid()` sem `select`, o que o guia do Supabase recomenda envolver; não medido.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -1142,6 +1158,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#91]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/91
 [#92]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/92
 [#93]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/93
+[#94]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/94
 [#101]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/101
 [#103]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/103
 [#104]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/104
