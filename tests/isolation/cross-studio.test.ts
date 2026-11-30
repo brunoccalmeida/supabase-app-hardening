@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { studioA, studioB } from "../../scripts/seed/data";
 import { anonClient, expectNoRows, observer, rowsIn, signedIn } from "./clients";
+import { TEST_DOMAIN } from "./public-booking";
 
 // What studio A's owner and trainer, and an anonymous visitor, can do to studio B's rows,
 // table by table. Each write
@@ -134,13 +135,39 @@ describe.each(actors)("$actor in studio B", ({ actor, connect }) => {
   });
 });
 
-describe.each(members)("$actor joining studio B", ({ actor, user }) => {
-  test(`${actor} cannot join studio B as a member`, async () => {
+// A user who belongs to no studio. The attackers already belong to studio A, and
+// studio_members has UNIQUE (user_id), so adding one of them to studio B would be stopped by
+// the constraint even with RLS off; adding the outsider is stopped by RLS alone (#101).
+const outsider = { id: "c0000000-0000-4000-8000-0000000000c1", email: `outsider@${TEST_DOMAIN}` };
+
+async function removeOutsider(): Promise<void> {
+  const found = await observer.auth.admin.getUserById(outsider.id);
+  if (found.error?.status === 404) return;
+  if (found.error) throw new Error(`outsider lookup failed: ${found.error.message}`);
+  const removed = await observer.auth.admin.deleteUser(outsider.id);
+  if (removed.error) throw new Error(`outsider cleanup failed: ${removed.error.message}`);
+}
+
+describe("adding a member to studio B", () => {
+  beforeAll(async () => {
+    await removeOutsider();
+    const created = await observer.auth.admin.createUser({ ...outsider, email_confirm: true });
+    if (created.error) throw new Error(`outsider could not be created: ${created.error.message}`);
+  });
+
+  // A membership one actor got through would make the next actor's insert fail on UNIQUE.
+  beforeEach(async () => {
+    await remove("studio_members", { user_id: outsider.id });
+  });
+
+  afterAll(removeOutsider);
+
+  test.each(members)("$actor cannot add a member to studio B", async ({ user }) => {
     const db = await signedIn(user);
     await db
       .from("studio_members")
-      .insert({ studio_id: studioB.id, user_id: user.id, role: "trainer" });
-    expect(await rowsIn("studio_members", { studio_id: studioB.id, user_id: user.id })).toEqual([]);
+      .insert({ studio_id: studioB.id, user_id: outsider.id, role: "trainer" });
+    expect(await rowsIn("studio_members", { user_id: outsider.id })).toEqual([]);
   });
 });
 

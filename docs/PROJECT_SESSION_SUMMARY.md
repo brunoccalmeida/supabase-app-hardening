@@ -38,11 +38,11 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Próxima missão
 
-1. A [#48](https://github.com/brunoccalmeida/supabase-app-hardening/issues/48) (mensagem legível do
-   calendário para horário sobreposto, o último "Still open" do F-7) está feita. Sem P1 livre (a #53
-   e a #87 estão `blocked`), a próxima é a **[#101](https://github.com/brunoccalmeida/supabase-app-hardening/issues/101)**:
-   pela ordem do núcleo (segurança antes de dívida técnica), um teste de isolamento que passa pelo
-   motivo errado vem antes da P2 de menor número, a [#50](https://github.com/brunoccalmeida/supabase-app-hardening/issues/50) (portão de CI).
+1. A [#101](https://github.com/brunoccalmeida/supabase-app-hardening/issues/101) (teste "adding a
+   member to studio B" do Vitest barrado só pela RLS, com um usuário sem estúdio) está feita. Sem P1
+   livre (a #53 e a #87 estão `blocked`), a próxima é a **[#96](https://github.com/brunoccalmeida/supabase-app-hardening/issues/96)**
+   (O-7, o trainer lê só a própria linha da equipe; tira o KI-7): pela ordem do núcleo, uma correção
+   de segurança vem antes da P2 de menor número, a [#50](https://github.com/brunoccalmeida/supabase-app-hardening/issues/50) (portão de CI).
 2. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
    evidência do banco vinda das migrations da tag no stack local.
 
