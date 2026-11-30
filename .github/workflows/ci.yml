@@ -209,14 +209,10 @@ jobs:
         run: bun x playwright install --with-deps chromium
 
       # The critical journeys in a browser, after the isolation tests, against the same seeded
-      # stack; tests/e2e cleans up what it creates. The public booking page shows the Turnstile
-      # widget only with a site key; this is Cloudflare's always-pass test site key, public by
-      # design (developers.cloudflare.com/turnstile/troubleshooting/testing/).
+      # stack; tests/e2e cleans up what it creates.
       - name: Run the E2E tests
         id: e2e
         if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
-        env:
-          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
         run: bun run test:e2e
 
       # The HTML report with the trace of each failed test (playwright.dev/docs/ci).

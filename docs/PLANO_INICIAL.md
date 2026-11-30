@@ -1078,9 +1078,12 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     convite, o comportamento anterior ao F-5; redirecionamentos e o filtro `studio_id`
     retirados com a RLS de `clients` e `appointments` desligada; senha diferente no `signUp`);
     os comandos e os erros estão no PR.
+  - **Jornada pública fora:** os quatro critérios da issue são jornadas da equipe; a `/book`
+    entra só no scan axe do primeiro passo. Escolher horário, passar pelo Turnstile e ver o
+    selo de ficha online no calendário ficam para a [#104] (P2).
   - **Fora daqui:** a `/book` formata datas pela localidade padrão de quem renderiza, e o
     servidor e o navegador discordam (erro de hidratação visto: "seg." contra "Mon"); fica numa
-    issue própria.
+    issue própria, a [#103] (P2).
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -1120,3 +1123,5 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#91]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/91
 [#92]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/92
 [#101]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/101
+[#103]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/103
+[#104]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/104
