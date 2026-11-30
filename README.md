@@ -31,6 +31,7 @@ Findings and observations fixed so far. Each "After" is checked by the tests in 
 | [F-1](docs/AUDIT_REPORT.md#f-1-an-appointment-can-point-at-another-studios-service-or-client), Low | An appointment in one studio could point at another studio's service or client, which then blocked that studio from deleting its service | **Fixed.** The studio is part of each foreign key, so the database refuses a reference to another studio's service or client on every write path | [`f1-cross-studio-references.test.ts`](tests/isolation/f1-cross-studio-references.test.ts) |
 | [F-2](docs/AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api), Low | Any signed-in user could call the privileged helper functions behind the access rules through the API; they only answered about the caller, but any later change to them would have run with elevated rights for everyone | **Fixed.** The helpers live in a schema the API does not expose; the access rules still use them. Still open: the hosted Security Advisor, which flagged them, is read again only when the fixes reach the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)) | [`f2-definer-helpers.test.ts`](tests/isolation/f2-definer-helpers.test.ts) |
 | [O-1](docs/AUDIT_REPORT.md#observations), observation | The public and signed-in roles held `TRUNCATE`, `REFERENCES`, `TRIGGER` and `MAINTAIN` on every table; the API does not use them, and `TRUNCATE` ignores the access rules | **Fixed.** Revoked on every table and for tables the migrations create later. Still open: not yet applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)); a table the platform's internal role creates in `public`, such as one from an extension enabled without a schema, still gets them, since that role's defaults cannot be changed from a migration | [`o1_table_privileges.test.sql`](supabase/tests/database/o1_table_privileges.test.sql) (pgTAP, reads the database catalog) |
+| [O-2](docs/AUDIT_REPORT.md#observations), observation | The privileged functions behind the access rules and triggers looked names up in `public` first, instead of the empty search path Supabase recommends; not exploitable here, since every name in them was already schema-qualified | **Fixed.** Each of the six functions runs with an empty search path. Still open: not yet applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)) | [`o2_definer_search_path.test.sql`](supabase/tests/database/o2_definer_search_path.test.sql) (pgTAP, reads the database catalog) |
 
 Before launch: Auth e-mail still runs on Supabase's built-in service, which delivers only to the
 project's team, so owners cannot confirm a sign-up and invites fail
@@ -150,7 +151,7 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    ```
 
    Database tests in pgTAP ([supabase/tests/](supabase/tests/)) read the catalog directly, for
-   what the Data API cannot show, such as table privileges (O-1). CI runs them too:
+   what the Data API cannot show, such as table privileges (O-1) and function settings (O-2). CI runs them too:
 
    ```sh
    bun run test:db
