@@ -42,6 +42,10 @@ import {
 } from "@/lib/studio";
 import { cn } from "@/lib/utils";
 
+// PostgreSQL SQLSTATE exclusion_violation: appointments_no_trainer_overlap refused a save that
+// overlaps the trainer's other appointment (F-7), from a new time or a cancelled one rebooked.
+const EXCLUSION_VIOLATION = "23P01";
+
 export const Route = createFileRoute("/_authenticated/calendar")({
   validateSearch: (s: Record<string, unknown>): { week?: string; trainer?: string } => ({
     ...(typeof s["week"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s["week"])
@@ -399,7 +403,12 @@ function AppointmentForm({
       toast.success(patch?.status === "cancelled" ? "Appointment cancelled" : "Appointment saved");
       onDone();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) =>
+      toast.error(
+        "code" in e && e.code === EXCLUSION_VIOLATION
+          ? "This trainer already has an appointment at that time"
+          : e.message,
+      ),
   });
 
   return (
