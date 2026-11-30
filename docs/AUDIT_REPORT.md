@@ -1300,6 +1300,10 @@ claims:
 
 ## Limitations
 
+- Outside the [scope](#scope): client-side flaws in the front-end code, such as cross-site
+  scripting (the production bundle was searched for secrets only); the dependencies, beyond CI's
+  `bun audit` gate on known high or critical advisories in the packages that ship; and operations
+  (backups, logging, monitoring, incident response).
 - Account and organization MFA are outside the review.
 - The calendar shows an appointment at a time that seems to ignore the studio's `timezone` (seen
   while seeding, not analysed). It is a functional bug, not a security finding.

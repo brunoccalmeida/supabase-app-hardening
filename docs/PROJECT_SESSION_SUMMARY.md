@@ -33,13 +33,15 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | M5a | Feita: issue-mãe [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) fecha com a M5a-3 [#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46). F-7 e F-5 corrigidos, F-8 mitigado; README mínimo (At a Glance, Before/After, comparação com o scanner, "What this review does not cover") e app renomeado para "Studio Session Manager" (O-6 feita). MVP completo |
 | M5b | Issue-mãe [#53](https://github.com/brunoccalmeida/supabase-app-hardening/issues/53) (P1), sub-issues [#56](https://github.com/brunoccalmeida/supabase-app-hardening/issues/56)–[#66](https://github.com/brunoccalmeida/supabase-app-hardening/issues/66), um PR por achado. M5b-1 (F-4), M5b-2 (F-3), M5b-3 (F-9), M5b-4 (F-6), M5b-5 (O-5), M5b-6 (F-1), M5b-7 (F-2), M5b-8 (O-1), M5b-9 (O-2), M5b-10 (O-3) M5b-11 (O-4) e M5b-12 (implantação no hospedado, [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)) feitas; a #53 fica aberta enquanto a sub-issue [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) (SMTP e origem pública, bloqueada por domínio do cliente e deploy) estiver aberta; juntar a ficha online a um cliente existente ficou para a [#75](https://github.com/brunoccalmeida/supabase-app-hardening/issues/75) (P2); CAPTCHA no cadastro e no login ficou para a [#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72) (P2). Configurações do projeto hospedado (F-4, F-3, F-9) vão para o `supabase/config.jsonc` como intenção declarada (o SMTP da O-5, para o `supabase/hosted/auth-config.json`, porque o stack local o usaria); aplicados no remoto na M5b-12, por comandos específicos (nunca `config push` do arquivo inteiro) |
 | Turnstile | Chaves de teste no `.env.local` e no CI; o deploy precisa de widget próprio (`VITE_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`), e sem a secret o agendamento online falha |
+| README | Completo desde a M7 ([#93](https://github.com/brunoccalmeida/supabase-app-hardening/issues/93)), só em inglês (decisão no plano): At a Glance, "How this maps to a client brief", Before/After, comparação com o scanner, "What this review does not cover" ampliado, "Run locally". Todo resumo de achado repete o "Still open" da seção do relatório (classe `missing-caveat`); mudou um status no relatório, muda a linha do README |
 | Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. A [#92](https://github.com/brunoccalmeida/supabase-app-hardening/issues/92) (M6, E2E com Playwright) está feita. Pela regra (prioridade, depois o menor
-   número, pulando a #53 e a #87, `blocked`), a próxima é a **[#93](https://github.com/brunoccalmeida/supabase-app-hardening/issues/93)** (P1): README completo
-   para o cliente (M7). Depois, [#94](https://github.com/brunoccalmeida/supabase-app-hardening/issues/94) (P1). A [#101](https://github.com/brunoccalmeida/supabase-app-hardening/issues/101) (P2) é um teste que passa pelo motivo errado.
+1. A [#93](https://github.com/brunoccalmeida/supabase-app-hardening/issues/93) (M7, README completo) está feita. Pela regra (prioridade, depois o menor
+   número, pulando a #53 e a #87, `blocked`), a próxima é a **[#94](https://github.com/brunoccalmeida/supabase-app-hardening/issues/94)** (P1): conferir as regras de
+   segurança do `supabase-postgres-best-practices` contra o relatório. Depois, as P2, a começar pela [#48](https://github.com/brunoccalmeida/supabase-app-hardening/issues/48);
+   a [#101](https://github.com/brunoccalmeida/supabase-app-hardening/issues/101) é um teste que passa pelo motivo errado.
 2. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
    evidência do banco vinda das migrations da tag no stack local.
 
@@ -179,7 +181,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   `bun run smoke`, que reseta, semeia e confere.
 - **Volume do banco sobrevive ao `supabase stop`:** para provar um banco novo, `supabase stop
   --no-backup` antes do `start`.
-- **README mínimo da M5a-3:** a tabela Before/After e a comparação com o scanner só dizem o que o relatório e os testes provam; cada correção nova acrescenta a sua linha. Todo item do scanner tem veredito desde a [#54](https://github.com/brunoccalmeida/supabase-app-hardening/issues/54) (lista da equipe: O-7).
+- **README (completo desde a M7):** a tabela Before/After, o mapeamento para o briefing e a comparação com o scanner só dizem o que o relatório e os testes provam; cada correção nova acrescenta a sua linha e revê as ressalvas "Still open" das outras seções do README. Todo item do scanner tem veredito desde a [#54](https://github.com/brunoccalmeida/supabase-app-hardening/issues/54) (lista da equipe: O-7).
 - **Status de achado em quatro lugares** (#79): a seção ("Status:"), a tabela de severidade do resumo executivo, a tabela de achados e a de "Builder's claims" do `docs/AUDIT_REPORT.md`, além da linha do README; a M5a-0 atualizou só a seção e o README.
 - **Sonda de mutação contamina entre testes:** com a RLS desligada, o delete de um teste apaga o
   que o seguinte confere (cascata do estúdio, vínculo do trainer). Rode a sonda por ator
