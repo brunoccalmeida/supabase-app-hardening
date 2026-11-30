@@ -6,6 +6,7 @@
 import { createServer, loadEnv } from "vite";
 import type { TestProject } from "vitest/node";
 import { readSeedEnv } from "../../scripts/seed/env";
+import { assertLocalStackIsThisProject } from "../../scripts/seed/stack-owner";
 
 const TURNSTILE_ALWAYS_PASS_SECRET = "1x0000000000000000000000000000000AA";
 
@@ -23,8 +24,8 @@ export default async function setup(project: TestProject) {
   const mode = "development";
   Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
   // The server functions write with the secret key to SUPABASE_URL: refuse anything that is
-  // not the local stack before the server starts.
-  readSeedEnv(process.env);
+  // not this project's local stack before the server starts.
+  assertLocalStackIsThisProject(readSeedEnv(process.env).url);
   // createBooking validates a Turnstile token (F-8). The suite sends the dummy token, so it runs
   // with Cloudflare's always-pass test secret key, and requiring that one keeps a real secret
   // out of the tests (https://developers.cloudflare.com/turnstile/troubleshooting/testing/).

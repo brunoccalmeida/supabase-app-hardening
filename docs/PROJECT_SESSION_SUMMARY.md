@@ -21,9 +21,9 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Ruleset na `main` | "Protect main" ativo desde 2026-11-27 (`/new-project`, da branch da M0c-a): só PR com squash, `ci-passed` obrigatório e branch atualizada, sem bypass; labels e merge (só squash, auto-merge) aplicados e lidos de volta |
 | Dependabot | Alertas e security updates ligados à mão; o template não liga ([automation-template#98](https://github.com/brunoccalmeida/automation-template/issues/98)) |
 | Dependabot version updates | `github-actions` e `bun`, semanais, cooldown de 7 dias |
-| Contratos | `check` = `bun run check`, `test` = `bun run test` (só o projeto `unit` do Vitest), `smoke` = `bun run smoke` (reset + seed + login dos 4 usuários; exige a stack de pé e o `.env.local`) |
+| Contratos | `check` = `bun run check`, `test` = `bun run test` (só o projeto `unit` do Vitest), `smoke` = `bun run smoke` (dono do stack + reset + seed + login dos 4 usuários; exige a stack de pé e o `.env.local`) |
 | Supabase local | CLI 3.4.0 fixado no `package.json`; `supabase/config.jsonc`; as 5 migrations do gerador aplicam sem alteração (M1a, [#15](https://github.com/brunoccalmeida/supabase-app-hardening/issues/15)) |
-| Seed | `bun run db:seed` (`scripts/seed/`): 2 estúdios × (dono + trainer) com login, IDs fixos em `scripts/seed/data.ts`; só roda depois de `supabase db reset` (M1b, [#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)) |
+| Seed | `bun run db:seed` (`scripts/seed/`): 2 estúdios × (dono + trainer) com login, IDs fixos em `scripts/seed/data.ts`; só roda depois de `supabase db reset` (M1b, [#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)). O seed, o `smoke` (primeiro passo, `bun run db:check-owner`) e o `globalSetup` do isolamento recusam um stack local de outro projeto: o container que publica a porta do `SUPABASE_URL` precisa do label `com.supabase.cli.project` igual ao `project_id` do `config.jsonc` (`scripts/seed/stack-owner.ts`, [#85](https://github.com/brunoccalmeida/supabase-app-hardening/issues/85)) |
 | App local | `bun run dev` em <http://localhost:8080>, contra a stack local pelo `.env.local`; passos no README, "Run locally" |
 | Milestone "MVP" | Prazo 2026-12-09; issues [#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21) (M2, mãe de #22–#24) a [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) (M5a), divididas na missão de plano ([#20](https://github.com/brunoccalmeida/supabase-app-hardening/issues/20)) |
 | Testes de isolamento | `bun run test:isolation` (Vitest, projeto `isolation`, `tests/isolation/`), exige o stack semeado e a porta 8080 livre (o `globalSetup` sobe o servidor de dev do app): matriz entre estúdios com owner A, trainer A e anon, e leitura total do anon (61 testes, M3a, [#39](https://github.com/brunoccalmeida/supabase-app-hardening/issues/39)); o KI-2 (F-2), aberto na M3a, virou teste comum na M5b-7, em `f2-definer-helpers.test.ts`, com controles positivos das policies; viraram teste comum o KI-5 (F-7) na M5a-0 ([#47](https://github.com/brunoccalmeida/supabase-app-hardening/issues/47)), o KI-6 (F-8) na M5a-1, com `f8-booking-bot-check.test.ts`, o KI-3 (F-5) na M5a-2, em `f5-pending-invitation.test.ts`, o KI-4 (F-6) na M5b-4, em `f6-booking-existing-client.test.ts`, e o KI-1 (F-1) na M5b-6, em `f1-cross-studio-references.test.ts`. F-9 em `f9-password-policy.test.ts` (M5b-3; o Auth local aplica a política). O-4 em `o4-invite-link-origin.test.ts` (M5b-11; lê o e-mail no Mailpit). O-7 em `o7-team-roster.test.ts` (#54), marcado como KI-7 até a [#96](https://github.com/brunoccalmeida/supabase-app-hardening/issues/96). 103 testes no total: 102 passam e 1 `expected fail` (KI-7). Exige `TURNSTILE_SECRET_KEY` de teste (README, "Run locally"). No CI pelo job `rls-gates` (M4); convenções em `.claude/rules/isolation-tests.md` |
@@ -39,9 +39,9 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 1. Prioridades revistas em 2026-11-30: #54, #69, #85 e #87 subiram para P1, a #53 ganhou
    `blocked`, e as missões do plano sem issue foram abertas (M3b [#91](https://github.com/brunoccalmeida/supabase-app-hardening/issues/91), M6 [#92](https://github.com/brunoccalmeida/supabase-app-hardening/issues/92),
    M7 [#93](https://github.com/brunoccalmeida/supabase-app-hardening/issues/93) e o pendente da M2a [#94](https://github.com/brunoccalmeida/supabase-app-hardening/issues/94), P1; M8 [#95](https://github.com/brunoccalmeida/supabase-app-hardening/issues/95), P2).
-2. A [#69](https://github.com/brunoccalmeida/supabase-app-hardening/issues/69) (ressalva da restauração e nota do F-3) está feita. Pela regra (prioridade, depois o
-   menor número, pulando a #53 e a #87, `blocked`), a próxima é a **[#85](https://github.com/brunoccalmeida/supabase-app-hardening/issues/85)** (P1): testes e seed
-   recusam um stack local de outro projeto. Depois, na ordem: [#91](https://github.com/brunoccalmeida/supabase-app-hardening/issues/91) a [#94](https://github.com/brunoccalmeida/supabase-app-hardening/issues/94).
+2. A [#85](https://github.com/brunoccalmeida/supabase-app-hardening/issues/85) (guarda contra o stack local de outro projeto) está feita. Pela regra (prioridade, depois o
+   menor número, pulando a #53 e a #87, `blocked`), a próxima é a **[#91](https://github.com/brunoccalmeida/supabase-app-hardening/issues/91)** (P1): matriz de
+   isolamento entre estúdios em pgTAP (M3b). Depois, na ordem: [#92](https://github.com/brunoccalmeida/supabase-app-hardening/issues/92) a [#94](https://github.com/brunoccalmeida/supabase-app-hardening/issues/94).
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
    evidência do banco vinda das migrations da tag no stack local.
 
@@ -136,6 +136,10 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   CLI 3.4.0); depois `bun run db:start` e `bun run smoke`. Um `.env` que sobrar na raiz,
   ignorado agora, ainda manda no CLI e no Vite. Num clone limpo os nomes vêm do `project_id` do
   `config.jsonc` (`supabase_db_supabase-app-hardening`, visto na M5b-10). Nunca rode `db reset --remote`.
+- **`supabase start` falha depois de `supabase link`** ([#99](https://github.com/brunoccalmeida/supabase-app-hardening/issues/99), P2): o `link` grava as versões do
+  hospedado em `supabase/.temp/`, e a tag `postgrest:v17.1` do `rest-version` não existe nos
+  registros (`ImagePrepullError`, visto na #85). Com o `rest-version` fora de `supabase/.temp/`,
+  o `start` volta a subir com `postgrest:v16.6`.
 - **Sonda de segredo nunca na branch do PR:** o secret-scan varre todos os commits do PR, e
   sem force push o segredo falso não sai mais. Sondar num clone local com o mesmo comando.
 - **bun local via winget** (1.4.5): o `bun` não entra no PATH do Git Bash sem reiniciar o

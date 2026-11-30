@@ -18,7 +18,8 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:seed": "bun scripts/seed/index.ts",
-    "smoke": "supabase db reset && bun run db:seed && bun scripts/seed/verify.ts"
+    "db:check-owner": "bun scripts/seed/check-owner.ts",
+    "smoke": "bun run db:check-owner && supabase db reset && bun run db:seed && bun scripts/seed/verify.ts"
   },
   "overrides": {
     "rolldown": "1.2.1",
