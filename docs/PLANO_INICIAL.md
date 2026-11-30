@@ -500,7 +500,8 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   Restrictions só há o genérico *"previous state, including data and configurations"*
   (<https://supabase.com/docs/guides/platform/free-project-pausing>). Daí duas regras:
   - O que se lê no remoto entra no relatório como "observado depois da restauração em
-    `AAAA-MM-DD`, Postgres `x.y`", nunca como o estado deixado pelo gerador.
+    `AAAA-MM-DD`, Postgres `x.y`", nunca como o estado deixado pelo gerador (mudada em
+    2026-11-30, [#69]: a citação acima é do processo de upgrade, não da restauração).
   - A evidência da camada de banco vem das migrations da tag `generated-baseline`,
     reproduzidas no stack local; o remoto é só comparação.
   As chaves legadas não dependem da restauração: foram desligadas na geração, antes da
@@ -985,6 +986,23 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   A cópia em `~/.claude/skills/` foi apagada depois que uma sessão nova listou a do plugin:
   as duas carregariam juntas, porque a do plugin tem namespace
   ([Skills](https://code.claude.com/docs/en/skills.md)).
+- **2026-11-30 ([#69]):** a regra "nunca como o estado deixado pelo gerador" (entrada de
+  2026-11-28) **muda**: o que se leu no remoto depois da primeira restauração passa a ser
+  **tomado como o estado do gerador**, com o rótulo de que nada foi lido antes dela. Motivo: a
+  citação "a new instance… running the latest version of Supabase" é o passo 4 do *processo de
+  upgrade* da página [upgrading](https://supabase.com/docs/guides/platform/upgrading), não da
+  restauração (texto bruto do `.md`, conferido com `curl`); sobre a restauração a página diz só
+  *"Free projects will move to the latest minor version when their paused project is restored"*,
+  e a de pausa diz que as configurações voltam (seção "Restoring a paused project",
+  [free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)). O
+  Postgres ficou em `17.12.0.002` no backup anterior e depois das duas primeiras restaurações, e SSL e Network
+  Restrictions sobreviveram a uma pausa (M5b-12). A regra da evidência de banco vinda das
+  migrations da tag fica. Na mesma missão, os fatores do F-3 foram conferidos contra as opções
+  do OWASP (fonte: `pages/OWASP_Risk_Rating_Methodology.md` de `OWASP/www-community`):
+  oportunidade 2 não é opção (virou 4) e descoberta 3 não batia com a sonda de `psql` (virou 7);
+  probabilidade 4,6, segue Medium. A detecção de intrusão 9, que um juiz cego da [#35] achou
+  inflada, fica: a escuta no caminho de rede não deixa registro no servidor, e mesmo com 3 a nota
+  seria Medium.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -1017,6 +1035,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#63]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/63
 [#64]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/64
 [#67]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/67
+[#69]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/69
 [#72]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/72
 [#87]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/87
 [#88]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/88

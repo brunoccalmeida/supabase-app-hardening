@@ -39,8 +39,9 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 1. Prioridades revistas em 2026-11-30: #54, #69, #85 e #87 subiram para P1, a #53 ganhou
    `blocked`, e as missões do plano sem issue foram abertas (M3b [#91](https://github.com/brunoccalmeida/supabase-app-hardening/issues/91), M6 [#92](https://github.com/brunoccalmeida/supabase-app-hardening/issues/92),
    M7 [#93](https://github.com/brunoccalmeida/supabase-app-hardening/issues/93) e o pendente da M2a [#94](https://github.com/brunoccalmeida/supabase-app-hardening/issues/94), P1; M8 [#95](https://github.com/brunoccalmeida/supabase-app-hardening/issues/95), P2).
-2. Pela regra (prioridade, depois o menor número), a próxima é a **[#69](https://github.com/brunoccalmeida/supabase-app-hardening/issues/69)** (P1): rever a
-   ressalva da restauração e a nota do F-3 no relatório. Depois, na ordem: [#85](https://github.com/brunoccalmeida/supabase-app-hardening/issues/85), [#91](https://github.com/brunoccalmeida/supabase-app-hardening/issues/91) a [#94](https://github.com/brunoccalmeida/supabase-app-hardening/issues/94).
+2. A [#69](https://github.com/brunoccalmeida/supabase-app-hardening/issues/69) (ressalva da restauração e nota do F-3) está feita. Pela regra (prioridade, depois o
+   menor número, pulando a #53 e a #87, `blocked`), a próxima é a **[#85](https://github.com/brunoccalmeida/supabase-app-hardening/issues/85)** (P1): testes e seed
+   recusam um stack local de outro projeto. Depois, na ordem: [#91](https://github.com/brunoccalmeida/supabase-app-hardening/issues/91) a [#94](https://github.com/brunoccalmeida/supabase-app-hardening/issues/94).
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
    evidência do banco vinda das migrations da tag no stack local.
 
@@ -106,6 +107,12 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   falho seguiu como sucesso. Comando que decide o próximo passo vai sem pipe (saída num arquivo).
 - **Comandos Git encadeados com `&&`, nunca `;`:** na M4 um `git revert -q` inválido seguido
   de `; git commit --amend` reescreveu a mensagem do commit da sonda em vez de revertê-lo.
+- **Citação de documentação pelo texto bruto:** o WebFetch (e o pesquisador) devolve um resumo
+  feito por modelo, e não o texto original. Na [#69](https://github.com/brunoccalmeida/supabase-app-hardening/issues/69), a frase "a new instance is created"
+  da página de upgrade, citada desde a M2a como se fosse sobre a restauração, era do processo de
+  upgrade. Antes de citar, leia o `.md` da página (`curl -sL <url>.md`) ou o fonte no GitHub (o
+  OWASP Risk Rating está em `OWASP/www-community`, `pages/OWASP_Risk_Rating_Methodology.md`).
+  A `project-pausing` redireciona para a `free-project-pausing`.
 - **Fontes antes de interpretar:** na M2a, três interpretações saíram antes da fonte e
   precisaram de nova pesquisa. Ordem: fatos, depois fontes, depois classificação.
 - **Backup do remoto** (`~/Downloads/db_cluster-28-11-2026@00-53-55.backup.gz`, sha256
@@ -185,11 +192,5 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   `redirectTo` (O-4); não acusou isolamento entre estúdios (F-1) nem a plataforma (F-3, F-4)
   (comparação completa no README, "Compared with the builder's own scanner"). O próprio gerador admitiu a falta de proteção contra agendamentos
   falsos (F-8).
-- Da avaliação da [#35](https://github.com/brunoccalmeida/supabase-app-hardening/issues/35), aberto como [#69](https://github.com/brunoccalmeida/supabase-app-hardening/issues/69) (P2): a página de pausa
-  (<https://supabase.com/docs/guides/platform/project-pausing>, seção "Restoring a paused
-  project", conferida em 2026-11-29) diz que o projeto restaurado "will return to its previous
-  state, including data and configurations", sem citar SSL nem restrições de rede; pode afinar
-  a ressalva "observed after that restore". Um juiz cego achou o Medium do F-3 inflado pelo
-  fator de detecção.
 - Ordem das correções: a do resumo executivo do relatório; o SMTP próprio (O-5) só depois da
   correção do F-5, porque o torna alcançável no remoto.
