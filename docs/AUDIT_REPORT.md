@@ -923,8 +923,10 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   **Status: fixed**
   ([#65](https://github.com/brunoccalmeida/supabase-app-hardening/issues/65)). `.env` is no longer
   tracked and `.gitignore` ignores it; local values go in `.env.local`, which was already ignored
-  (README, "Run locally"). On a fresh clone the CLI names the local containers after
-  `supabase/config.jsonc` (`supabase_db_supabase-app-hardening`), not the hosted ref. The history
+  (README, "Run locally"), and [`env-file.test.ts`](../tests/config/env-file.test.ts) asks Git
+  that the file is neither tracked nor addable by accident. On a fresh clone the CLI names the
+  local containers after `supabase/config.jsonc` (`supabase_db_supabase-app-hardening`), not the
+  hosted ref. The history
   up to the generated baseline still holds the file as committed, so the secret scan keeps its two
   triaged lines; nothing in it is secret, and nothing needs rotating.
 - **O-4: the invite link's origin comes from the caller, and only the hosted allowlist stops a
