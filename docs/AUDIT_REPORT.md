@@ -114,7 +114,10 @@ restore, Postgres was still `17.12.0.002` and the database held no rows in `stud
    since it also blocks the CLI's own connection.
 
 Then the hosted Security Advisor, rerun in the dashboard, reported no errors, warnings or
-suggestions. Custom SMTP (O-5) and the hosted Site URL and Redirect URLs (O-4) were not applied:
+suggestions. A third window the same night (restored at 02:08 UTC, paused again at 02:16 UTC)
+changed nothing that stayed: it probed the routes the second window had left out, with the
+prober's addresses allowed for a few minutes and removed (F-4). The network restrictions and SSL
+enforcement were still applied after the pause. Custom SMTP (O-5) and the hosted Site URL and Redirect URLs (O-4) were not applied:
 they wait for the client's sending domain and a public deployment
 ([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)).
 
@@ -360,11 +363,13 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
     | `require` | `password authentication failed for user "postgres"` | `password authentication failed for user "postgres"` |
     | `disable` | `password authentication failed for user "postgres"` | `(ESSLREQUIRED) SSL connection is required for user: postgres` |
 
-    The direct host (`db.<ref>.supabase.co`) resolves only to an IPv6 address from here, so it was
-    not probed. Supabase documents both: "Direct connections are on IPv6, or on IPv4 if the project
-    has the IPv4 add-on", and "The shared pooler is IPv4-only on every plan" ([connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres)).
-  - **Still open:** the direct host, the shared pooler's port 6543 and the dedicated pooler
-    (PgBouncer) were not probed; the setting covers them by the documentation only.
+    The other paths were probed in a third window, with the network restrictions on and the
+    prober's address allowed (see the matrix under F-4): without SSL, port 6543 of the shared pooler
+    also answers `ESSLREQUIRED`, and the direct host (IPv6) answers `no pg_hba.conf entry for host
+    "<probe-ipv6>", user "postgres", database "postgres", no encryption`; with SSL both reach the
+    password check.
+  - **Still open:** the dedicated pooler (PgBouncer) was not probed; the endpoint table of
+    [connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres) does not list it for the Free plan.
 
 ### F-4: The database accepts connections from any IP address
 
@@ -395,8 +400,8 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
     says what an applied empty list does; the guide only says that, while restrictions were never
     applied, the list is empty and "All IPs can connect"
     ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)). The
-    hosted probe below shows an applied empty list refusing the probe's address, consistent with
-    that comment; only one address was tried.
+    hosted probes below show an applied empty list refusing the prober's IPv4 and IPv6 addresses
+    on every route tried, consistent with that comment.
   - **The app needs no direct access:** the repository has no Edge Functions, and the app and its
     server functions reach the database only through supabase-js, which restrictions do not cover.
     Deploying migrations does: `supabase db push --remote` connects to Postgres through the
@@ -425,8 +430,28 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 
     With `sslmode=disable` the answer after is still `ESSLREQUIRED` (F-3): observed, the missing
     SSL is reported before the address.
-  - **Still open:** one IPv4 address was probed, through the shared pooler only; the empty IPv6
-    list and the direct host (IPv6 only from here) were not probed.
+  - **Every route, allowed and not allowed (2026-11-30, third window):** after the second
+    pause the project came back with the lists still empty and `"status": "applied"`, and SSL
+    enforcement still on. A wrong password from one IPv4 address (shared pooler, `psql`) and one
+    IPv6 address (direct host, Bun's built-in Postgres client); the direct host only has an IPv6
+    address, and the shared pooler only IPv4 ("Direct connections are on IPv6, or on IPv4 if the
+    project has the IPv4 add-on"; "The shared pooler is IPv4-only on every plan", [connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres)):
+
+    | Route | Lists empty | Prober's `/32` and `/128` appended, `applied` | Lists empty again |
+    | --- | --- | --- | --- |
+    | Pooler `:5432`, TLS | `EADDRNOTALLOWED` | `password authentication failed` | `EADDRNOTALLOWED` |
+    | Pooler `:5432`, no TLS | `ESSLREQUIRED` | `ESSLREQUIRED` | `ESSLREQUIRED` |
+    | Pooler `:6543`, TLS | `EADDRNOTALLOWED` | `password authentication failed` | `EADDRNOTALLOWED` |
+    | Pooler `:6543`, no TLS | `ESSLREQUIRED` | `ESSLREQUIRED` | `ESSLREQUIRED` |
+    | Direct host (IPv6), TLS | connection timeout (15 s) | `password authentication failed` | connection timeout (15 s) |
+    | Direct host (IPv6), no TLS | connection timeout (15 s) | `no pg_hba.conf entry … no encryption` | connection timeout (15 s) |
+
+    The direct host does not answer a refused address at all; the same client reaching the
+    password check once the address is allowed shows the timeout comes from the restrictions, not
+    from the client or the network. The expected answers were written before the run, except the
+    form of the direct host's refusal, which no source describes.
+  - **Still open:** one address of each family was tried; a refusal of every other address rests
+    on the same mechanism, not on a probe.
 
 ### Calling a server function directly
 

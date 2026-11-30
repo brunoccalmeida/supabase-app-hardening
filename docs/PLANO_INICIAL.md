@@ -962,6 +962,14 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     ([connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres)).
   - **O-1 no remoto:** a entrada do `postgres` em `public` é por schema, sem entrada global; o
     `revoke` da migration bastou, e nenhuma issue nova foi aberta.
+  - **Terceira janela (02:08 a 02:16 UTC):** a primeira versão do registro deixou sem sonda a
+    porta 6543, o host direto e a lista IPv6, com a justificativa de que a máquina não tinha IPv6.
+    Era falso: o `curl -6` falhou porque `supabase.com` não tem AAAA, e quem não tem IPv6 é o
+    container Docker. O projeto foi restaurado de novo, com aval do dono, só para as sondas: o par
+    liberado/não liberado vem de liberar o `/32` e o `/128` de quem testa por alguns minutos e
+    removê-los, nunca de reabrir o banco. Host direto pelo `Bun.SQL` do Windows
+    ([Bun SQL](https://bun.com/docs/runtime/sql), `sslmode` na URL); endereço não liberado no host
+    direto dá timeout, sem resposta. As restrições e o SSL sobreviveram à pausa.
   - **Sondas fora do CI:** são manuais e ficam no relatório, com o IP do operador ocultado; o CI
     não tem acesso ao projeto hospedado, e dar acesso a ele exigiria liberar o endereço do runner.
 
