@@ -109,10 +109,13 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   O commit `9fb9e61b` do gerador segue no histórico com as 2 publishable keys, triadas no
   `.gitleaksignore`; sem essas entradas o secret-scan reprova (sonda da M5b-10), porque lê
   todo o histórico do `HEAD`.
-- **Cópia local com `.env` antigo:** um `.env` que sobrou na raiz (ignorado agora) ainda manda
-  no CLI e no Vite: o `SUPABASE_PROJECT_ID` dele dá aos containers e volumes locais a ref remota.
-  Antes de tirá-lo, `supabase stop --no-backup`, para não deixar volumes com a ref órfãos; depois
-  `bun run db:start` e `bun run smoke`. Num clone limpo os nomes vêm do `project_id` do
+- **Containers com a ref remota depois do pull da M5b-10:** numa cópia de trabalho antiga, o pull
+  apaga o `.env` (era versionado e sem alteração), mas os containers e volumes criados com o
+  `SUPABASE_PROJECT_ID` dele (`supabase_db_ozldnnpzmhdlapbizawc`) ficam, e um `stop` comum já
+  mira o `project_id` do `config.jsonc`. Remova-os com
+  `bun x supabase stop --project-id ozldnnpzmhdlapbizawc --no-backup` (flag do `stop --help` do
+  CLI 3.4.0); depois `bun run db:start` e `bun run smoke`. Um `.env` que sobrar na raiz,
+  ignorado agora, ainda manda no CLI e no Vite. Num clone limpo os nomes vêm do `project_id` do
   `config.jsonc` (`supabase_db_supabase-app-hardening`, visto na M5b-10). Nunca rode `db reset --remote`.
 - **Sonda de segredo nunca na branch do PR:** o secret-scan varre todos os commits do PR, e
   sem force push o segredo falso não sai mais. Sondar num clone local com o mesmo comando.
