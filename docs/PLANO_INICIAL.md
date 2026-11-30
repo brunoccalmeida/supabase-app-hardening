@@ -1113,9 +1113,10 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     is_studio_member`. Confirma a decisão da M5b-7 (policy roda com os direitos de quem consulta,
     <https://www.postgresql.org/docs/17/sql-createpolicy.html>); o guia de RLS do Supabase não
     revoga. Um exemplo de skill oficial não vale mais que a documentação e o teste.
-  - **`FORCE ROW LEVEL SECURITY` não entra:** o dono das tabelas, `postgres`, tem `BYPASSRLS`,
-    que ignora a RLS mesmo com `FORCE`
-    (<https://www.postgresql.org/docs/17/ddl-rowsecurity.html>).
+  - **`FORCE ROW LEVEL SECURITY` não entra:** o app nunca se conecta como o dono das tabelas,
+    `postgres` (só pelo Data API); no stack local o `postgres` ainda tem `BYPASSRLS`, que ignora a
+    RLS mesmo com `FORCE` (<https://www.postgresql.org/docs/17/ddl-rowsecurity.html>). No
+    hospedado, os atributos do papel não foram lidos.
   - **Performance da RLS fica fora do escopo** e entrou nas Limitations: 7 das 19 policies chamam
     `auth.uid()` sem `select`, o que o guia do Supabase recomenda envolver; não medido.
 
