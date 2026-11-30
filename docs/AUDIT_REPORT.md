@@ -1050,7 +1050,7 @@ claims:
 
 | Claim | Result |
 | --- | --- |
-| "every app table carries studio_id; RLS uses is_studio_owner / is_studio_member" so "each studio sees only its own data" | Reads are isolated; references across studios are not ([F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client)) |
+| "every app table carries studio_id; RLS uses is_studio_owner / is_studio_member" so "each studio sees only its own data" | Reads are isolated; as generated, references across studios were not ([F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client), fixed) |
 | Roles live in `studio_members` because "roles must not sit on user-editable rows" | Holds: no insert or update policy, role change rejected |
 | Trainers see only their appointments and clients; "a DB trigger limits trainer edits to status (booked/completed) and notes" | Holds |
 | "no anon RLS policies" | Holds |
