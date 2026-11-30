@@ -36,7 +36,7 @@ widens a finding before its fix):
 3. **Invites:** a pending invitation the invitee accepts (F-5), **before** configuring custom SMTP
    (O-5), which makes F-5 reachable on the hosted project.
 4. **Hardening:** studio-scoped references (F-1), helpers out of the exposed schema (F-2), and the
-   observations (O-1 to O-4, O-6).
+   observations (O-1 to O-4, O-6, O-7).
 
 ## Scope
 
@@ -1109,6 +1109,63 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   **Status: done** ([#46](https://github.com/brunoccalmeida/supabase-app-hardening/issues/46)): the app
   is now "Studio Session Manager", the title the builder gave its own README; a web search on
   2026-11-28 found no product with that exact name.
+- **O-7: a trainer reads every member's e-mail and role in their own studio.** The builder's
+  scanner listed it as "Any trainer in your studio can read the full team roster", a warning
+  ([GENERATION.md](GENERATION.md#builders-own-security-scan-baseline)).
+  - **Where:** the policy "Members see their team" on `public.studio_members`, `FOR SELECT TO
+    authenticated USING (is_studio_member(studio_id))`, from the generated migration
+    [`20261127234348_…`](../supabase/migrations/20261127234348_98192bb2-07c6-4895-a2ec-36b0e7056b43.sql).
+    Since F-2's fix the helper lives in `private`; the condition is unchanged.
+  - **Problem:** every member of a studio reads every membership row of that studio: `user_id`,
+    `role`, `email`, `display_name` and the dates. The app shows the team only to the owner: the
+    Team page sends a trainer back to the calendar, and the calendar shows trainer names only when
+    the owner views it ([`calendar.tsx`](../src/routes/_authenticated/calendar.tsx)). The trainer's
+    own calendar still downloads the whole list with `select("*")` (`membersQuery` in
+    [`studio.ts`](../src/lib/studio.ts)), so the e-mails reach the trainer's browser without
+    being displayed.
+  - **Who can do it:** a trainer the owner invited, for their own studio only. Not another
+    studio's members (the cross-studio matrix, [Checks that held](#checks-that-held)), not the
+    pending invitations, not `anon`.
+  - **Impact:** the trainer learns the owner's and colleagues' e-mail addresses and roles. Names
+    and user IDs are already public: the booking page returns every member's user ID and display
+    name to anyone ([Checks that held](#checks-that-held)). Nothing can be changed through it: a
+    trainer cannot add, change or remove members (same section).
+  - **Proof:** on the local stack, freshly seeded (`bun run smoke`), signed in as trainer A with the
+    publishable key:
+
+    ```text
+    GET /rest/v1/studio_members?select=*                         (trainer A)
+    -> 200, 2 rows: owner.a@example.com, role owner; trainer.a@example.com, role trainer
+    GET /rest/v1/studio_invitations?select=*                     (trainer A, one invitation to studio A
+                                                                  planted with the secret key)
+    -> 200 []                                                    (the secret key reads 1; removed afterwards)
+    ```
+
+    The probe ran on the current migrations. The generated ones are unchanged since the tag
+    (`git diff generated-baseline HEAD -- supabase/migrations/20261127*.sql` is empty). The later
+    ones change the policy's helper (F-2 moved it to `private`, O-2 emptied its search path) and
+    revoke unused privileges (O-1); the policy's condition is the same, read back from
+    `pg_policies`.
+  - **Judgment:** an observation, not a finding. The data are co-workers' contact details inside
+    one studio, shared with people the owner chose to invite; nothing crosses studios and nothing
+    can be changed. It is still more than the app needs, since no trainer screen uses another
+    member's e-mail.
+  - **Fix (direction):** a trainer reads only their own membership row, and the owner the whole
+    team: `USING (user_id = auth.uid() OR private.is_studio_owner(studio_id))`. What reads the
+    table: the app's `studioQuery` asks for the caller's own row; `membersQuery`, for a trainer,
+    then returns only their own row, the one name the trainer's calendar shows ("You"). The
+    helper `private.is_studio_member` and the triggers `add_owner_member`, `block_member_studio`
+    and `check_appointment_write` are `SECURITY DEFINER` functions owned by `postgres`, which also
+    owns the table, and "Table owners normally bypass row security" unless it is forced
+    ([PostgreSQL 17](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)); it is not forced
+    here. `accept_studio_invitation` runs only as `service_role`. Run on the local stack in a
+    transaction that ended in `ROLLBACK`: trainer A read 1 membership row (their own) instead of 2,
+    and still 1 studio, 2 appointments and 1 client, as before the change; owner A still read both
+    rows.
+  - **Not covered:** whether a trainer should know the owner's address is the client's call;
+    the seed has one trainer per studio, so "colleagues" is the policy read, not observed with two
+    trainers.
+  - **Status: open.**
 
 ## Checks that held
 
