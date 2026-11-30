@@ -17,7 +17,7 @@ reproduce, lock it with CI, and fix it.
 
 ## Before / After
 
-Findings fixed so far. Each "After" is checked by the tests in the Proof column, which run in CI.
+Findings and observations fixed so far. Each "After" is checked by the tests in the Proof column, which run in CI.
 
 | Finding | Before (as generated) | After | Proof |
 | --- | --- | --- | --- |

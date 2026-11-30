@@ -1084,7 +1084,10 @@ claims:
   them only `REFERENCES`, `TRIGGER`, `TRUNCATE` and `MAINTAIN` (the platform change that stopped
   exposing new tables by default:
   [changelog](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically)).
-  Isolation tests on the local stack therefore run against wider grants than production.
+  Isolation tests on the local stack therefore run against wider grants than production. With the O-1
+  fix, the local stack no longer gives `anon` and `authenticated` those four privileges on new tables,
+  but still gives them `SELECT`, `INSERT`, `UPDATE` and `DELETE`; the fix is not yet applied to the
+  hosted project.
 - **Local Auth URLs and e-mail confirmation are ours.** The Site URL, Redirect URLs and "confirm
   e-mail" off in `supabase/config.jsonc` were written for the local stack, not by the builder; the
   hosted project has confirmation on. Tests of F-5 and O-4 that depend on them must say so.
