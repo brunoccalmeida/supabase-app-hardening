@@ -64,7 +64,8 @@ this review:
 - The app's general functionality and design; it is reviewed for security, not rebuilt.
 - MFA for the Supabase account and organization, and MFA for the app's users.
 - The hosted project's settings as the builder left them: they were read after a restore from
-  pause, and the database evidence comes from the generated migrations on a local stack.
+  pause, which Supabase says keeps configurations, but none was read before it; the database
+  evidence comes from the generated migrations on a local stack.
 - The full list is in the report's [Limitations](docs/AUDIT_REPORT.md#limitations).
 
 ## Run locally in ~10 minutes

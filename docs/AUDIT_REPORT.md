@@ -80,11 +80,22 @@ widens a finding before its fix):
 ## Hosted project state
 
 The hosted project had been paused. It was restored on 2026-11-28 (API back at 16:14 UTC) only to
-read its settings, and restoring creates a new instance
-([Supabase: upgrading](https://supabase.com/docs/guides/platform/upgrading)). So:
+read its settings. What the sources say about a restore, and what they leave out:
 
-- Every hosted setting below is **observed after that restore**, not guaranteed to be the state
-  the builder left.
+- Supabase says a restored project "will return to its previous state, including data and
+  configurations"
+  ([free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing), "Restoring a
+  paused project"). The page does not list which configurations, and does not name SSL enforcement
+  or network restrictions.
+- Supabase also says "Free projects will move to the latest minor version when their paused
+  project is restored" ([upgrading](https://supabase.com/docs/guides/platform/upgrading)): service
+  versions may change on restore. Here Postgres was `17.12.0.002` in the backup taken before the
+  restore and after both restores.
+- Every hosted setting below is **observed after that restore** and taken as the state the builder
+  left, on the strength of the pausing page. Not verified: no setting was read before the restore,
+  so the backup below is the only before-and-after comparison. Two settings this review changed
+  (network restrictions and SSL enforcement) were still applied after a later pause and restore
+  (see the end of this section).
 - Before restoring, the database backup offered by the dashboard was downloaded (dump taken
   2026-11-28 00:53:55, Postgres `17.12.0.002`). Its grants and function definitions match what was
   read after the restore. The backup is not published: it contains account data.
@@ -95,10 +106,7 @@ read its settings, and restoring creates a new instance
 The project was paused again after these reads, and restored a second time on 2026-11-30 (started
 01:31 UTC) only to apply the fixes
 ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)); it was paused again
-afterward. Supabase says a restored project returns "to its previous state, including data and
-configurations"
-([free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)). After this
-restore, Postgres was still `17.12.0.002` and the database held no rows in `studios`, `clients`,
+afterward. After this restore, Postgres was still `17.12.0.002` and the database held no rows in `studios`, `clients`,
 `services`, `appointments` or `auth.users`. In that window, in this order:
 
 1. `supabase db push` applied the eight fix migrations (`20261128223351` to `20261129220000`).
@@ -329,10 +337,17 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   enforce SSL" ([SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)). A
   client connecting directly without SSL would exchange query data in clear text, open to reading
   or tampering by anyone on the network path. The app itself makes no direct connections.
-- **Not attributed:** no source found on whether new projects start with it off, so this report
-  does not say whether it is the builder's choice or the platform default.
-- **Severity: Medium.** Likelihood 3.9, medium (6, 4, 2, 2, 3, 1, 4, 9): it needs a client that
-  connects directly without SSL and someone on its network path; impact 4.25, medium (6, 3, 1, 7).
+- **Not attributed:** no source found on whether new projects start with it off (pages searched:
+  [SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement),
+  [free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing),
+  [upgrading](https://supabase.com/docs/guides/platform/upgrading)), so this report does not say
+  whether it is the builder's choice or the platform default.
+- **Severity: Medium.** Likelihood 4.6, medium (6, 4, 4, 2, 7, 1, 4, 9); impact 4.25, medium (6, 3, 1, 7).
+  It needs a client that connects directly without SSL and someone on its network path: ease of
+  exploit is 1 (theoretical) because nothing in this project connects without SSL, and intrusion
+  detection is 9 (not logged) because reading traffic on the network path leaves no trace on the
+  server. A `psql` with `sslmode=disable` shows the setting to anyone, hence ease of discovery 7.
+  The factor scores are the reviewer's judgment.
 - **Fix (direction):** turn it on. Supabase warns that it "immediately closes existing connections
   that don't use SSL" ([SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)).
 - **Status: fixed, applied to the hosted project**
@@ -1288,7 +1303,9 @@ claims:
 - The calendar shows an appointment at a time that seems to ignore the studio's `timezone` (seen
   while seeding, not analysed). It is a functional bug, not a security finding.
 - Hosted settings under each finding's "Where" and in the settings tables are the state after the
-  first restore; the fixes applied after the second restore are under each finding's status.
+  first restore, taken as the builder's state on Supabase's word that a restore keeps
+  configurations; none was read before it ([hosted project state](#hosted-project-state)). The
+  fixes applied after the second restore are under each finding's status.
 - The dashboard's Data API page shows "0 of 5 tables exposed" while `authenticated` has table grants
   and the app works; what that counter means was not sourced, so it is not used as evidence.
 - PostgREST 17 documentation could not be read (rate-limited). The one statement that leans on
