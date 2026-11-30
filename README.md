@@ -33,6 +33,7 @@ Findings and observations fixed so far. Each "After" is checked by the tests in 
 | [O-1](docs/AUDIT_REPORT.md#observations), observation | The public and signed-in roles held `TRUNCATE`, `REFERENCES`, `TRIGGER` and `MAINTAIN` on every table; the API does not use them, and `TRUNCATE` ignores the access rules | **Fixed.** Revoked on every table and for tables the migrations create later. Still open: not yet applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)); a table the platform's internal role creates in `public`, such as one from an extension enabled without a schema, still gets them, since that role's defaults cannot be changed from a migration | [`o1_table_privileges.test.sql`](supabase/tests/database/o1_table_privileges.test.sql) (pgTAP, reads the database catalog) |
 | [O-2](docs/AUDIT_REPORT.md#observations), observation | The privileged functions behind the access rules and triggers looked names up in `public` first, instead of the empty search path Supabase recommends; not exploitable here, since every name in them was already schema-qualified | **Fixed.** Each of the six functions runs with an empty search path. Still open: not yet applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)) | [`o2_definer_search_path.test.sql`](supabase/tests/database/o2_definer_search_path.test.sql) (pgTAP, reads the database catalog) |
 | [O-3](docs/AUDIT_REPORT.md#observations), observation | The builder committed `.env`, with the hosted project's URL, ref and publishable key, all public by design; Git did not ignore it, so a secret key added there would have been committed | **Fixed.** `.env` is no longer tracked and Git ignores it; local values go in `.env.local`. Still open: the commits before the fix still hold the original file, which is kept as generated; nothing in it is secret | [`env-file.test.ts`](tests/config/env-file.test.ts) (asks Git) |
+| [O-4](docs/AUDIT_REPORT.md#observations), observation | The trainer invite link took its origin from the request, so only the hosted Redirect URLs list kept a foreign site out of the e-mail; the link carries the invitee's session | **Fixed.** The link is built from the app's own origin (`APP_URL`), whatever the request sends. Still open: the hosted Site URL is `http://localhost:3000` and the Redirect URLs list only the builder's preview hosts, so the deployment must add its own `/set-password` there ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)); the owner's sign-up still sends the browser's origin as its confirmation link | [`o4-invite-link-origin.test.ts`](tests/isolation/o4-invite-link-origin.test.ts) (reads the e-mail Auth sent), [`invitation.server.test.ts`](src/lib/invitation.server.test.ts) |
 
 Before launch: Auth e-mail still runs on Supabase's built-in service, which delivers only to the
 project's team, so owners cannot confirm a sign-up and invites fail
@@ -52,7 +53,7 @@ this review:
 | --- | --- |
 | "Any signed-in studio owner can invite anyone by email" | F-5 |
 | "Anyone can book sessions under another client's profile" and "Anyone can book under another customer's record" | F-6 |
-| "Invite links accept an untrusted redirect origin" | Observation O-4: only the hosted redirect allowlist stops a foreign origin |
+| "Invite links accept an untrusted redirect origin" | Observation O-4, fixed: the link is built from the app's own origin |
 | "People can choose a password that is already leaked" | Part of F-9. Still open: the leaked-password check needs the Pro plan; the F-9 fix covers length only |
 | "Any trainer in your studio can read the full team roster" | Not rated in the report yet ([#54](https://github.com/brunoccalmeida/supabase-app-hardening/issues/54)) |
 | Not listed | F-1 and F-2 (database), F-3 and F-4 (platform settings), F-7 (concurrency), F-8 (calendar flood, which the builder admitted in its chat reply but its scanner did not list) |
@@ -108,6 +109,8 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    SEED_USER_PASSWORD=<choose-a-password>
    VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA
    TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+   APP_URL=http://localhost:8080
+   MAILPIT_URL=http://127.0.0.1:54324
    ```
 
    Keep every value in `.env.local`: Git also ignores `.env`, which the builder had committed
@@ -118,7 +121,10 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    booking page needs a Turnstile token, and the isolation tests refuse any other secret. A
    deployment needs a Turnstile widget of its own, with its site key in
    `VITE_TURNSTILE_SITE_KEY` and its secret key in `TURNSTILE_SECRET_KEY`; without the secret
-   key, online booking fails.
+   key, online booking fails. `APP_URL` is the app's own origin: trainer invite links are built
+   from it, and a deployment sets it to its public origin and adds `<APP_URL>/set-password` to the
+   project's Redirect URLs; without it, invites fail. `MAILPIT_URL` (also printed in step 3) is
+   the local stack's mail testing server, where the isolation tests read the e-mails Auth sends.
 
 5. Reset the database, seed it, and check that every seeded user can sign in:
 

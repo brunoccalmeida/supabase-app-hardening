@@ -33,6 +33,14 @@ export default async function setup(project: TestProject) {
       `TURNSTILE_SECRET_KEY must be Cloudflare's always-pass test secret ${TURNSTILE_ALWAYS_PASS_SECRET} (README, "Run locally").`,
     );
   }
+  // The invite tests need the app's own origin, which builds the invite link (O-4), and the local
+  // stack's Mailpit, where they read the e-mail Auth sent.
+  const missing = ["APP_URL", "MAILPIT_URL"].filter((name) => !process.env[name]);
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing environment variable(s): ${missing.join(", ")}. See "Run locally" in README.md.`,
+    );
+  }
   const server = await createServer({ configFile: "vite.config.ts", mode, logLevel: "warn" });
   await server.listen();
   const url = server.resolvedUrls?.local[0];

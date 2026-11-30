@@ -70,7 +70,7 @@ async function invite(ownerToken: string, email = victim): Promise<Reply> {
       "team.functions.ts",
       "inviteTrainer",
       "POST",
-      { email, name: "Victim", redirectTo: "http://localhost:8080" },
+      { email, name: "Victim" },
       bearer(ownerToken),
     ),
   );

@@ -950,6 +950,24 @@ Not findings: no risk was shown, but each goes beyond what is needed.
     Not tested on the hosted project (no sign-up was sent to it).
   - Reviewer's judgment: the function could build the link from the app's own origin instead of
     trusting the caller, so the protection does not rest on a hosted setting alone.
+
+  **Status: fixed** ([#66](https://github.com/brunoccalmeida/supabase-app-hardening/issues/66)).
+  `inviteTrainer` no longer takes `redirectTo`; it builds the link from `APP_URL`, the app's own
+  origin set by the deployment, and refuses to invite when that variable is missing
+  ([`invitation.server.ts`](../src/lib/invitation.server.ts)). Auth still checks the link against
+  the Redirect URLs, so the deployment adds `<APP_URL>/set-password` there. The isolation test
+  [`o4-invite-link-origin.test.ts`](../tests/isolation/o4-invite-link-origin.test.ts) sends
+  `redirectTo: https://attacker.example` and reads the e-mail Auth sent from the local stack's mail
+  testing server: the link points at `http://localhost:8080/set-password`. With a local Redirect
+  URLs entry `https://attacker.example/**` added as a probe, the code as generated put
+  `https://attacker.example/set-password` in the e-mail, and the fixed code did not. Still open:
+  - On the hosted project, the Site URL (`http://localhost:3000`) and the Redirect URLs (the
+    builder's preview hosts) do not hold the app's real origin; setting them belongs to the deployment
+    ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)).
+  - The owner's sign-up still sends `window.location.origin` as its confirmation link, and the
+    sign-up endpoint takes any redirect from whoever calls it, so only the Redirect URLs decide where
+    that link lands. Not changed here: the call runs in the browser, against Auth, not through the
+    app's server.
 - **O-5: Auth e-mail runs on the built-in service, so the app cannot take real users yet.** Custom
   SMTP is off (observed after the restore). The built-in service "is not meant for production use",
   sends 2 messages per hour per project, and "will refuse to deliver messages to addresses that are not
@@ -1088,7 +1106,7 @@ claims:
 | Roles live in `studio_members` because "roles must not sit on user-editable rows" | Holds: no insert or update policy, role change rejected |
 | Trainers see only their appointments and clients; "a DB trigger limits trainer edits to status (booked/completed) and notes" | Holds |
 | "no anon RLS policies" | Holds |
-| Trainer invites use `inviteUserByEmail`, "landing on public /set-password" so "the invited trainer sets a password and joins without creating a studio" | As generated, the invitee also could not refuse ([F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio), fixed: the invitation now waits for the invitee to accept or decline); a trainer still cannot leave, since only the owner removes a member; the landing page depends on the hosted allowlist ([O-4](#observations)) |
+| Trainer invites use `inviteUserByEmail`, "landing on public /set-password" so "the invited trainer sets a password and joins without creating a studio" | As generated, the invitee also could not refuse ([F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio), fixed: the invitation now waits for the invitee to accept or decline); a trainer still cannot leave, since only the owner removes a member; the landing page now comes from the app's own origin, which the hosted Redirect URLs must list ([O-4](#observations), fixed) |
 | Public booking runs only through server functions with the admin client, "returning only public studio fields", so visitors "must never read other client data" | Holds for reads; as generated, a visitor could still write under another client's record and open it to a trainer ([F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone), fixed) |
 | Free slots are "rechecked at booking" so the server never trusts "a slot sent by the browser" | Holds for one request; as generated, concurrent requests got through ([F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer), fixed) |
 
