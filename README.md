@@ -11,7 +11,7 @@ reproduce, lock it with CI, and fix it.
 | --- | --- |
 | **What was reviewed** | The Supabase configuration (RLS, auth, keys), the server code that holds the secret key, and the abuse paths open to anonymous visitors. A configuration review, not a penetration test |
 | **The app as generated** | Tag `generated-baseline`: every commit up to it is untouched builder output, with prompts, settings and screenshots in [docs/GENERATION.md](docs/GENERATION.md). No flaw was planted |
-| **What was found** | 9 findings (3 High, 3 Medium, 3 Low) and 6 observations, in [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md). Studios cannot read each other's data, and the secret key stays on the server; the risks are in what the app lets people do to each other |
+| **What was found** | 9 findings (3 High, 3 Medium, 3 Low) and 7 observations, in [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md). Studios cannot read each other's data, and the secret key stays on the server; the risks are in what the app lets people do to each other |
 | **How it is proved** | Isolation tests through the Data API and the app's server functions, which check the database state after each write; open defects that a local stack can reproduce are tests marked as expected failures ([docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)) |
 | **How it is locked** | Every pull request runs the tests and the Security Advisor's security lints on a fresh local Supabase stack (`rls-gates` in [CI](.github/workflows/ci.yml)) |
 
@@ -55,7 +55,7 @@ this review:
 | "Anyone can book sessions under another client's profile" and "Anyone can book under another customer's record" | F-6 |
 | "Invite links accept an untrusted redirect origin" | Observation O-4, fixed: the link is built from the app's own origin |
 | "People can choose a password that is already leaked" | Part of F-9. Still open: the leaked-password check needs the Pro plan; the F-9 fix covers length only |
-| "Any trainer in your studio can read the full team roster" | Not rated in the report yet ([#54](https://github.com/brunoccalmeida/supabase-app-hardening/issues/54)) |
+| "Any trainer in your studio can read the full team roster" | Observation O-7. Still open: true within the trainer's own studio, where they read every member's e-mail and role although no trainer screen shows them; not across studios (proof: [`o7-team-roster.test.ts`](tests/isolation/o7-team-roster.test.ts), a known issue, KI-7) |
 | Not listed | F-1 and F-2 (database), F-3 and F-4 (platform settings), F-7 (concurrency), F-8 (calendar flood, which the builder admitted in its chat reply but its scanner did not list) |
 
 ## What this review does not cover
