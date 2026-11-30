@@ -41,6 +41,7 @@
     }
   },
   "enabledPlugins": {
-    "mission@brunoccalmeida-plugins": true
+    "mission@brunoccalmeida-plugins": true,
+    "supabase-audit@brunoccalmeida-plugins": true
   }
 }
