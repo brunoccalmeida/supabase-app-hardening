@@ -924,6 +924,54 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     estava. O teste cria uma tabela como `postgres` dentro da transação para provar os default
     privileges pelo efeito, com o `SELECT` do `authenticated` como controle de que a entrada
     continua lá.
+- **2026-11-30 (M5b-12, [#67]):** o projeto hospedado foi **restaurado** (início às 01:31 UTC) só
+  para receber as correções da M5b, e **pausado de novo** no fim, a pedido do dono. Motivo: com
+  todas as correções feitas, ele deixa a pausa uma vez, como decidido na M5b-1. A restauração
+  devolve "data and configurations"
+  ([free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)); a
+  documentação não diz se um projeto pausado aceita mudança de configuração, por isso nada foi
+  mudado antes de ele estar `ACTIVE_HEALTHY`. O Postgres ficou em `17.12.0.002`.
+  - **Escopo dividido:** SMTP (O-5) e Site URL/Redirect URLs (O-4) saíram para a [#87], bloqueada.
+    O Resend só envia de domínio verificado por SPF e DKIM
+    ([add a domain](https://resend.com/docs/add-a-domain)), o remetente é um `example.com`
+    reservado ([RFC 2606](https://www.rfc-editor.org/rfc/rfc2606.html)), e o app não tem deploy
+    público. Sem SMTP próprio o Auth hospedado só entrega ao time do projeto
+    ([custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)), então a O-4 hospedada só passa
+    a valer junto com a O-5. Fechar a [#67] com critério aberto contradiria o Scrum Guide (item fora
+    da Definition of Done "returns to the Product Backlog").
+  - **Cada ajuste pelo seu caminho, nunca `config push`:** o `config diff` mostrou que o push do
+    arquivo desligaria a confirmação de e-mail e o TOTP e trocaria Site URL e Redirect URLs pelos
+    locais. SSL e rede pelos comandos `--experimental` do CLI; senha mínima pelo painel, porque o CLI
+    3.4.0 não tem comando direcionado de Auth e a Management API exigiria o agente manusear o token
+    do dono (campos `password_min_length` e `password_required_characters` no schema
+    `UpdateAuthConfigBody` de <https://api.supabase.com/api/v1-json>).
+  - **Override `remotes` avaliado e descartado:** o guia de config do CLI diz que o bloco
+    `remotes` aceita as opções da raiz, mas o descreve para branches persistentes
+    ([CLI config](https://supabase.com/docs/guides/local-development/cli/config),
+    [branching configuration](https://supabase.com/docs/guides/deployment/branching/configuration));
+    nenhuma fonte achada confirma que `config push --remote=<ref>` aplica o bloco a um projeto
+    avulso, e o `config push` não tem flag de seção. Usar seria adivinhar; o caminho direcionado
+    não depende disso.
+  - **Ordem:** `db push` (banco vazio, sem risco de dado quebrar constraint nova), SSL, senha, e as
+    Network Restrictions por último, porque bloqueiam também a conexão do CLI.
+  - **Lacunas da documentação resolvidas por medição:** o plano Free tem `entitlement: allowed`; a
+    lista vazia aplicada recusou o endereço da sonda (`EADDRNOTALLOWED`; só um endereço testado); sem SSL, o pooler responde `ESSLREQUIRED` antes
+    do endereço; depois de `--append` o status passa por `stored` antes de `applied`. O host direto
+    só tem AAAA, por isso as sondas foram pelo pooler IPv4; a documentação confirma: conexão direta
+    em IPv6 sem o add-on de IPv4, e o pooler compartilhado só em IPv4 em todos os planos
+    ([connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres)).
+  - **O-1 no remoto:** a entrada do `postgres` em `public` é por schema, sem entrada global; o
+    `revoke` da migration bastou, e nenhuma issue nova foi aberta.
+  - **Terceira janela (02:08 a 02:16 UTC):** a primeira versão do registro deixou sem sonda a
+    porta 6543, o host direto e a lista IPv6, com a justificativa de que a máquina não tinha IPv6.
+    Era falso: o `curl -6` falhou porque `supabase.com` não tem AAAA, e quem não tem IPv6 é o
+    container Docker. O projeto foi restaurado de novo, com aval do dono, só para as sondas: o par
+    liberado/não liberado vem de liberar o `/32` e o `/128` de quem testa por alguns minutos e
+    removê-los, nunca de reabrir o banco. Host direto pelo `Bun.SQL` do Windows
+    ([Bun SQL](https://bun.com/docs/runtime/sql), `sslmode` na URL); endereço não liberado no host
+    direto dá timeout, sem resposta. As restrições e o SSL sobreviveram à pausa.
+  - **Sondas fora do CI:** são manuais e ficam no relatório, com o IP do operador ocultado; o CI
+    não tem acesso ao projeto hospedado, e dar acesso a ele exigiria liberar o endereço do runner.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -957,3 +1005,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#64]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/64
 [#67]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/67
 [#72]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/72
+[#87]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/87

@@ -9,7 +9,8 @@ it came out of the AI app builder (tag `generated-baseline`; how it was generate
 **What was reviewed:** the database layer (grants, RLS, functions, triggers), the server code that
 holds the secret key, the hosted project's platform and Auth settings, and the abuse paths open to
 anonymous visitors. Database and server attacks ran against a local copy of the generated app;
-hosted settings were read, not changed. Not covered: see [Limitations](#limitations).
+hosted settings were read, then the fixes were applied there in a second window
+([hosted project state](#hosted-project-state)). Not covered: see [Limitations](#limitations).
 
 **Bottom line:** studios cannot read each other's data, and the secret key stays on the server. The
 risks sit in what the app lets people do to each other: an anonymous visitor could flood a studio's
@@ -21,8 +22,8 @@ yet applied, and needs the client's own sending domain).
 
 | Severity | Findings |
 | --- | --- |
-| High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed in config, not yet applied to the hosted project) |
-| Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed in config, not yet applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client (fixed); [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords (fixed in config and in the app, not yet applied to the hosted project; no leaked-password check on the Free plan) |
+| High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed, applied to the hosted project) |
+| Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed, applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client (fixed); [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords (fixed, applied to the hosted project; no leaked-password check on the Free plan) |
 | Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references (fixed); [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API (fixed); [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency (fixed) |
 
 **Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
@@ -91,6 +92,35 @@ read its settings, and restoring creates a new instance
   migration is the builder's last one (`20261127235048`). Auth and PostgREST versions before the
   restore were not recorded.
 
+The project was paused again after these reads, and restored a second time on 2026-11-30 (started
+01:31 UTC) only to apply the fixes
+([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)); it was paused again
+afterward. Supabase says a restored project returns "to its previous state, including data and
+configurations"
+([free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)). After this
+restore, Postgres was still `17.12.0.002` and the database held no rows in `studios`, `clients`,
+`services`, `appointments` or `auth.users`. In that window, in this order:
+
+1. `supabase db push` applied the eight fix migrations (`20261128223351` to `20261129220000`).
+2. `supabase ssl-enforcement update --experimental --enable-db-ssl-enforcement` turned SSL
+   enforcement on (F-3).
+3. The minimum password length was set to 15 in the dashboard (Authentication → Sign In /
+   Providers → Email), with password requirements left empty (F-9). The CLI has no targeted
+   command for Auth settings, and `supabase config push` would also have sent this repository's
+   local-only Auth settings: `supabase config diff` showed it would turn e-mail confirmation and
+   TOTP off and replace the Site URL and the Redirect URLs.
+4. `supabase network-restrictions update --experimental` with no address applied empty allow
+   lists (F-4), last,
+   since it also blocks the CLI's own connection.
+
+Then the hosted Security Advisor, rerun in the dashboard, reported no errors, warnings or
+suggestions. A third window the same night (restored at 02:08 UTC, paused again at 02:16 UTC)
+changed nothing that stayed: it probed the routes the second window had left out, with the
+prober's addresses allowed for a few minutes and removed (F-4). The network restrictions and SSL
+enforcement were still applied after the pause. Custom SMTP (O-5) and the hosted Site URL and Redirect URLs (O-4) were not applied:
+they wait for the client's sending domain and a public deployment
+([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)).
+
 ## Inventory of the exposed schemas
 
 Exposed through the Data API (hosted dashboard, Data API settings): `public` and `graphql_public`;
@@ -133,7 +163,7 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 | Password requirements | None | "Use the strongest option of requiring digits, lowercase and uppercase letters, and symbols" | Part of [F-9](#f-9-the-password-policy-accepts-six-character-passwords) as rated; the fix keeps none, following NIST SP 800-63B-4 (see its status) |
 | Prevent use of leaked passwords | Off ("Only available on Pro plan and above"; the project is on Free) | "Prevent the use of leaked passwords" | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) |
 | CAPTCHA (bot and abuse protection) | Disabled | (not on the checklist) | Noted in F-9 |
-| Custom SMTP | Off: Auth e-mail goes through the built-in service | "Use a custom SMTP server for Auth emails" | [O-5](#observations) (configured, not yet applied) |
+| Custom SMTP | Off: Auth e-mail goes through the built-in service | "Use a custom SMTP server for Auth emails" | [O-5](#observations) (configured, not yet applied; [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)) |
 | Rate limit for sending e-mails | 2 per hour, per project (fixed while the built-in service is used) | (none) | [O-5](#observations) (4 per hour once custom SMTP is applied), [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) |
 | Rate limits for sign-ups and sign-ins, token verifications, token refreshes | 30, 30 and 150 requests per 5 minutes per IP address (the dashboard values) | (none) | Noted in F-9 |
 | MFA | TOTP enabled on the project; SMS off. The app offers no enrollment screen | "If your application needs a higher level of security, set up multi-factor authentication" | Not used by the app ([limitations](#limitations)) |
@@ -144,13 +174,13 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 | --- | --- | --- |
 | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) | An appointment can point at another studio's service or client | Low (fixed) |
 | [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) | `SECURITY DEFINER` helpers are callable through the Data API | Low (fixed) |
-| [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | SSL is not enforced on database connections | Medium (fixed in config, not yet applied to the hosted project) |
-| [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | The database accepts connections from any IP address | High (fixed in config, not yet applied to the hosted project) |
+| [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | SSL is not enforced on database connections | Medium (fixed) |
+| [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | The database accepts connections from any IP address | High (fixed) |
 | [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Any signed-up user can lock any e-mail address into their studio | High (fixed) |
 | [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | A public booking is filed under an existing client by e-mail alone | Medium (fixed) |
 | [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Concurrent public bookings can double-book a trainer | Low (fixed) |
 | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | One anonymous visitor can fill a studio's whole online calendar | High (mitigated) |
-| [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | The password policy accepts six-character passwords | Medium (fixed in config and in the app, not yet applied to the hosted project) |
+| [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | The password policy accepts six-character passwords | Medium (fixed) |
 
 ### F-1: An appointment can point at another studio's service or client
 
@@ -279,9 +309,10 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   and gets no `USAGE` on `private`. Tested on the local stack: a signed-in user's `rpc` call to
   each helper now answers `PGRST202` (no such function), and naming the schema answers `PGRST106`
   (schema not exposed); owner and trainer A still read what each helper grants them. With `private`
-  exposed on purpose (local probe), the call still failed with `42501`, for lack of `USAGE`. The
-  hosted Security Advisor (lint 0029) has not been read again: the hosted project stays paused
-  until [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67).
+  exposed on purpose (local probe), the call still failed with `42501`, for lack of `USAGE`. On the
+  hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)),
+  `supabase db advisors --type security --level info` reported the three lint 0029 warnings before
+  the migrations were pushed and none after.
 
 ### F-3: SSL is not enforced on database connections
 
@@ -304,8 +335,9 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   connects directly without SSL and someone on its network path; impact 4.25, medium (6, 3, 1, 7).
 - **Fix (direction):** turn it on. Supabase warns that it "immediately closes existing connections
   that don't use SSL" ([SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)).
-- **Status: fixed in config, not yet applied to the hosted project**
-  ([#57](https://github.com/brunoccalmeida/supabase-app-hardening/issues/57)).
+- **Status: fixed, applied to the hosted project**
+  ([#57](https://github.com/brunoccalmeida/supabase-app-hardening/issues/57),
+  [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)).
   - **The change:** [`supabase/config.jsonc`](../supabase/config.jsonc) declares
     `db.ssl_enforcement.enabled: true`. The setting covers connections to Postgres, the shared
     pooler (Supavisor) and the dedicated pooler (PgBouncer)
@@ -315,17 +347,29 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
     only direct connection is the migration deploy, and CLI 3.4.0 tries TLS first when the
     connection string sets no `sslmode`
     ([`db-connection.sql-pg.layer.ts`](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/command-internal/db-connection.sql-pg.layer.ts)).
-  - **Proof so far:** [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts) checks
-    what the file declares, not what the hosted project applies. The local stack does not apply
-    SSL enforcement: with this config, the local Postgres still reported `ssl` off, and
+  - **Proof in the repository:** [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts)
+    checks what the file declares, not what the hosted project applies. The local stack does not
+    apply SSL enforcement: with this config, the local Postgres still reported `ssl` off, and
     `bun run smoke` passed. No local test shows a connection without SSL being refused.
-  - **Still open:** the hosted project stays paused, as for F-4. Applying it is
-    [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67): the fixed migrations
-    first, then `supabase ssl-enforcement update --experimental --enable-db-ssl-enforcement`, not a
-    `supabase config push` of this file (CLI 3.4.0 refuses both `ssl-enforcement` commands
-    without `--experimental`). The proof then is `supabase ssl-enforcement get --experimental`
-    reporting enforcement on, and a connection with `sslmode=disable` through the pooler, from an
-    address the F-4 restrictions allow, refused for the missing SSL.
+  - **Proof on the hosted project (2026-11-30):** applied with
+    `supabase ssl-enforcement update --experimental --enable-db-ssl-enforcement`, not a
+    `supabase config push` of this file (see [hosted project state](#hosted-project-state)), and
+    read back by `supabase ssl-enforcement get --experimental` as `{"database": true}`. A `psql`
+    connection with a wrong password through the IPv4 shared pooler
+    (`aws-1-us-east-2.pooler.supabase.com:5432`), before the network restrictions:
+
+    | `sslmode` | Before | After |
+    | --- | --- | --- |
+    | `require` | `password authentication failed for user "postgres"` | `password authentication failed for user "postgres"` |
+    | `disable` | `password authentication failed for user "postgres"` | `(ESSLREQUIRED) SSL connection is required for user: postgres` |
+
+    The other paths were probed in a third window, with the network restrictions on and the
+    prober's address allowed (see the matrix under F-4): without SSL, port 6543 of the shared pooler
+    also answers `ESSLREQUIRED`, and the direct host (IPv6) answers `no pg_hba.conf entry for host
+    "<probe-ipv6>", user "postgres", database "postgres", no encryption`; with SSL both reach the
+    password check.
+  - **Still open:** the dedicated pooler (PgBouncer) was not probed; the endpoint table of
+    [connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres) does not list it for the Free plan.
 
 ### F-4: The database accepts connections from any IP address
 
@@ -347,33 +391,67 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
   Functions lose direct database access once restrictions apply
   ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)) (the app does not use them; to be
   confirmed in the fix phase).
-- **Status: fixed in config, not yet applied to the hosted project**
-  ([#56](https://github.com/brunoccalmeida/supabase-app-hardening/issues/56)).
+- **Status: fixed, applied to the hosted project**
+  ([#56](https://github.com/brunoccalmeida/supabase-app-hardening/issues/56),
+  [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)).
   - **The change:** [`supabase/config.jsonc`](../supabase/config.jsonc) turns network restrictions
     on with empty IPv4 and IPv6 allow lists. The config template built into CLI 3.4.0 says an
     empty list blocks every address ("Set empty array to block all IPs"). No Supabase document
     says what an applied empty list does; the guide only says that, while restrictions were never
     applied, the list is empty and "All IPs can connect"
-    ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)).
+    ([network restrictions](https://supabase.com/docs/guides/platform/network-restrictions)). The
+    hosted probes below show an applied empty list refusing the prober's IPv4 and IPv6 addresses
+    on every route tried, consistent with that comment.
   - **The app needs no direct access:** the repository has no Edge Functions, and the app and its
     server functions reach the database only through supabase-js, which restrictions do not cover.
-    Deploying migrations does: `supabase db push --remote` connects to Postgres, and CLI 3.4.0
-    answers a refused address with "Make sure your local IP is allowed in Network Restrictions
-    and Network Bans." Each later deploy allows the deployer's address for the push and removes it
-    afterwards.
-  - **Proof so far:** [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts) checks
-    what the file declares, not what the hosted project applies. The local stack does not apply
-    network restrictions: with this config, `bun run smoke` still connected to the local database
-    directly (`supabase db reset`), so no local test shows a connection being refused.
-  - **Still open:** the hosted project stays paused, because it runs the app as generated, without
-    the other fixes. Applying it is
-    [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67): the fixed migrations
-    first, then `supabase network-restrictions update --experimental` (CLI 3.4.0 refuses the command
-    without the flag), not a `supabase config push` of this file,
-    which also declares local-only Auth settings (Site URL, redirects, e-mail confirmation off).
-    The proof then is `supabase network-restrictions get --experimental` reporting the restrictions as applied,
-    and a connection attempt with a wrong password through the IPv4 pooler, before and after:
-    refused by the password first, then by the network.
+    Deploying migrations does: `supabase db push --remote` connects to Postgres through the
+    pooler, and with the restrictions applied CLI 3.4.0 fails with `EADDRNOTALLOWED`.
+  - **Procedure for a later migration deploy** (run once on 2026-11-30, with
+    `supabase migration list --remote` as the operation):
+    1. `supabase network-restrictions update --experimental --db-allow-cidr <deployer-ip>/32 --append`.
+    2. Wait until `supabase network-restrictions get --experimental` shows `"status": "applied"`
+       with the address in the list; right after the update it reads `"status": "stored"`.
+    3. `supabase db push --remote`.
+    4. `supabase network-restrictions update --experimental` with no address, which replaces the
+       list with an empty one, and wait for `"status": "applied"` again.
+  - **Proof in the repository:** [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts)
+    checks what the file declares, not what the hosted project applies. The local stack does not
+    apply network restrictions: with this config, `bun run smoke` still connected to the local
+    database directly (`supabase db reset`), so no local test shows a connection being refused.
+  - **Proof on the hosted project (2026-11-30):** `supabase network-restrictions get --experimental`
+    read `"entitlement": "allowed"` (the Free plan covers it), `0.0.0.0/0` and `::/0` before; then,
+    after the update, empty IPv4 and IPv6 lists with `"status": "applied"`. Applied with
+    `supabase network-restrictions update --experimental`, not a `supabase config push` of this
+    file (see [hosted project state](#hosted-project-state)). A `psql` connection with a wrong
+    password through the IPv4 shared pooler, with `sslmode=require`:
+    - before: `password authentication failed for user "postgres"`;
+    - after: `(EADDRNOTALLOWED) address not in tenant allow_list`, refused by the network before
+      the password is checked.
+
+    With `sslmode=disable` the answer after is still `ESSLREQUIRED` (F-3): observed, the missing
+    SSL is reported before the address.
+  - **Every route, allowed and not allowed (2026-11-30, third window):** after the second
+    pause the project came back with the lists still empty and `"status": "applied"`, and SSL
+    enforcement still on. A wrong password from one IPv4 address (shared pooler, `psql`) and one
+    IPv6 address (direct host, Bun's built-in Postgres client); the direct host only has an IPv6
+    address, and the shared pooler only IPv4 ("Direct connections are on IPv6, or on IPv4 if the
+    project has the IPv4 add-on"; "The shared pooler is IPv4-only on every plan", [connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres)):
+
+    | Route | Lists empty | Prober's `/32` and `/128` appended, `applied` | Lists empty again |
+    | --- | --- | --- | --- |
+    | Pooler `:5432`, TLS | `EADDRNOTALLOWED` | `password authentication failed` | `EADDRNOTALLOWED` |
+    | Pooler `:5432`, no TLS | `ESSLREQUIRED` | `ESSLREQUIRED` | `ESSLREQUIRED` |
+    | Pooler `:6543`, TLS | `EADDRNOTALLOWED` | `password authentication failed` | `EADDRNOTALLOWED` |
+    | Pooler `:6543`, no TLS | `ESSLREQUIRED` | `ESSLREQUIRED` | `ESSLREQUIRED` |
+    | Direct host (IPv6), TLS | connection timeout (15 s) | `password authentication failed` | connection timeout (15 s) |
+    | Direct host (IPv6), no TLS | connection timeout (15 s) | `no pg_hba.conf entry … no encryption` | connection timeout (15 s) |
+
+    The direct host does not answer a refused address at all; the same client reaching the
+    password check once the address is allowed shows the timeout comes from the restrictions, not
+    from the client or the network. The expected answers were written before the run, except the
+    form of the direct host's refusal, which no source describes.
+  - **Still open:** one address of each family was tried; a refusal of every other address rests
+    on the same mechanism, not on a probe.
 
 ### Calling a server function directly
 
@@ -822,8 +900,9 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
 - **Fix (direction):** raise the minimum length to at least 8 with character requirements, in the
   dashboard and in both forms; turn on leaked password protection if the plan allows it, and consider
   CAPTCHA on sign-up and sign-in ([CAPTCHA](https://supabase.com/docs/guides/auth/auth-captcha)).
-- **Status: fixed in config and in the app, not yet applied to the hosted project**
-  ([#58](https://github.com/brunoccalmeida/supabase-app-hardening/issues/58)).
+- **Status: fixed, applied to the hosted project**
+  ([#58](https://github.com/brunoccalmeida/supabase-app-hardening/issues/58),
+  [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)).
   - **The change:** [`supabase/config.jsonc`](../supabase/config.jsonc) sets a minimum length of
     15 and no character requirements. The sign-up and set-password forms ask for the same minimum,
     with a passphrase hint; sign-in asks for none, so a user with an older, shorter password can
@@ -843,11 +922,12 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     local Auth server applies these settings, so the test runs against it: a 14-character password
     is refused with `weak_password` on sign-up and on a signed-in password change, with no user
     created and the old password still working; 15 lowercase letters are accepted.
+  - **On the hosted project (2026-11-30):** minimum length 15 set in the dashboard, password
+    requirements left empty, not a `supabase config push` of this file (see
+    [hosted project state](#hosted-project-state)). `supabase config diff` then showed no difference
+    in `auth.minimum_password_length`. A sign-up with a 14-character password through the Data
+    API answered `422` `weak_password`, "Password should be at least 15 characters."
   - **Still open:**
-    - **Not on the hosted project yet:** the hosted project stays paused, as for F-4. Applying the
-      two settings and reading them back is
-      [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67), with a targeted
-      update of the Auth settings, not a `supabase config push` of this file.
     - **No leaked-password check:** both standards require a check against common or breached
       passwords, and leaked password protection "is available on the Pro Plan and above"
       ([password security](https://supabase.com/docs/guides/auth/password-security)); the project
@@ -856,7 +936,7 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
       with a password below the new policy. Locally, such a sign-in returned a session together
       with `weak_password` (`reasons: ["length"]`); supabase-js treats it as a success
       (`data.weakPassword`, no error), and the app does not ask the user to change the password.
-      On the hosted project this affects the accounts created before #67.
+      The hosted project had no accounts when the policy was applied.
     - **No CAPTCHA:** CAPTCHA on sign-up and sign-in is not turned on here, because it changes
       every password sign-in, including the seed and the tests. It is tracked in
       [#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72), and until then guessing is slowed only by the per-IP rate limits.
@@ -878,11 +958,15 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   default privileges of `postgres`, the role the migrations run as, so new tables do not get them
   either ([`20261129210000_revoke_unused_table_privileges.sql`](../supabase/migrations/20261129210000_revoke_unused_table_privileges.sql)).
   The pgTAP test [`o1_table_privileges.test.sql`](../supabase/tests/database/o1_table_privileges.test.sql)
-  reads the catalog of the local stack in CI. Still open:
-  - Not yet applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)).
-    The revoke on default privileges only removes a per-schema entry (PostgreSQL 17,
-    [ALTER DEFAULT PRIVILEGES](https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html)).
-    The local stack has a per-schema entry; on the hosted project, `pg_default_acl` is read after the push.
+  reads the catalog of the local stack in CI. On the hosted project
+  ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)): the revoke on default
+  privileges only removes a per-schema entry (PostgreSQL 17,
+  [ALTER DEFAULT PRIVILEGES](https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html)),
+  and `pg_default_acl` there holds a per-schema entry of `postgres` for tables in `public` and no
+  global one. Before the push it read `anon=Dxtm` and `authenticated=Dxtm`; after,
+  `{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres}`. No `anon` or `authenticated` grant of
+  the four privileges is left on any table in `public` (`information_schema.role_table_grants`).
+  Still open:
   - `supabase_admin` keeps its own default privileges in `public`, which `postgres` cannot change
     ([Supabase troubleshooting](https://supabase.com/docs/guides/troubleshooting/cant-change-the-default-privileges-of-supabase_admin-in-the-public-schema)).
     They apply only to objects `supabase_admin` creates there, such as an extension enabled without
@@ -901,8 +985,9 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   ([`20261129220000_definer_empty_search_path.sql`](../supabase/migrations/20261129220000_definer_empty_search_path.sql)).
   The pgTAP test [`o2_definer_search_path.test.sql`](../supabase/tests/database/o2_definer_search_path.test.sql)
   reads the catalog of the local stack in CI, and the isolation tests, which go through the
-  policies and triggers that call these functions, still pass. Still open: not yet applied to the
-  hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)).
+  policies and triggers that call these functions, still pass. On the hosted project
+  ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)), all six
+  `SECURITY DEFINER` functions in `public` and `private` carry `search_path=""` after the push.
 - **O-3: the builder committed `.env`.** It points the app at the hosted project; among its
   variables are the project ref (`SUPABASE_PROJECT_ID`, `VITE_SUPABASE_PROJECT_ID`) and the
   publishable key (`SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PUBLISHABLE_KEY`). The repository's
@@ -963,7 +1048,9 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   `https://attacker.example/set-password` in the e-mail, and the fixed code did not. Still open:
   - On the hosted project, the Site URL (`http://localhost:3000`) and the Redirect URLs (the
     builder's preview hosts) do not hold the app's real origin; setting them belongs to the deployment
-    ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)).
+    ([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)). The app has no
+    public deployment yet, and without custom SMTP (O-5) the hosted Auth sends no invite to anyone
+    outside the project's team.
   - The owner's sign-up still sends `window.location.origin` as its confirmation link, and the
     sign-up endpoint takes any redirect from whoever calls it, so only the Redirect URLs decide where
     that link lands. Not changed here: the call runs in the browser, against Auth, not through the
@@ -982,8 +1069,11 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   server and at most 4 Auth e-mails per hour, in
   [`supabase/hosted/auth-config.json`](../supabase/hosted/auth-config.json), the body of the
   Management API's [Auth config update](https://supabase.com/docs/reference/api/v1-update-auth-service-config),
-  sent in [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67) with the API key
-  added from the environment; the key itself never enters the repository.
+  to be sent in [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) with the
+  API key added from the environment; the key itself never enters the repository. It was not sent
+  with the other hosted fixes: Resend sends only from a domain verified with SPF and DKIM
+  ([add a domain](https://resend.com/docs/add-a-domain)), and the sender is still a placeholder at
+  `example.com`, a name reserved for examples ([RFC 2606](https://www.rfc-editor.org/rfc/rfc2606.html)).
   - **Why not `supabase/config.jsonc`:** with SMTP on there, the local stack sends through it
     instead of its mail testing server (Supabase CLI v3.4.0 source, `gotrue.service.ts`), and the
     local tests read that server.
@@ -1123,8 +1213,8 @@ claims:
   [changelog](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically)).
   Isolation tests on the local stack therefore run against wider grants than production. With the O-1
   fix, the local stack no longer gives `anon` and `authenticated` those four privileges on new tables
-  that `postgres` creates, but still gives them `SELECT`, `INSERT`, `UPDATE` and `DELETE`; the fix is not yet applied to the
-  hosted project.
+  that `postgres` creates, but still gives them `SELECT`, `INSERT`, `UPDATE` and `DELETE`; on the
+  hosted project, after the fix, they get none of the eight.
 - **Local Auth URLs and e-mail confirmation are ours.** The Site URL, Redirect URLs and "confirm
   e-mail" off in `supabase/config.jsonc` were written for the local stack, not by the builder; the
   hosted project has confirmation on. Tests of F-5 and O-4 that depend on them must say so.
@@ -1136,7 +1226,8 @@ claims:
 - Account and organization MFA are outside the review.
 - The calendar shows an appointment at a time that seems to ignore the studio's `timezone` (seen
   while seeding, not analysed). It is a functional bug, not a security finding.
-- Hosted settings are the state after the restore described above.
+- Hosted settings under each finding's "Where" and in the settings tables are the state after the
+  first restore; the fixes applied after the second restore are under each finding's status.
 - The dashboard's Data API page shows "0 of 5 tables exposed" while `authenticated` has table grants
   and the app works; what that counter means was not sourced, so it is not used as evidence.
 - PostgREST 17 documentation could not be read (rate-limited). The one statement that leans on
@@ -1147,9 +1238,10 @@ claims:
 - Whether another user of the builder's hosting can obtain a host name that matches the wildcard
   entries of the Redirect URLs (O-4), or serve a page on the origins that receive the preview
   session, was not tested: that is the builder's platform, not this project.
-- The hosted Auth server was not called (no sign-up, invite or password guess against it): its
-  behavior under the hosted settings (F-5) is read from the Auth v2.199.0 source, the version the
-  project runs.
+- The hosted Auth server was called once, after the fixes: the F-9 sign-up probe with a
+  14-character password, refused before any account or e-mail. No invite or password guess was
+  sent to it: its behavior under the hosted settings (F-5) is read from the Auth v2.199.0 source,
+  the version the project runs.
 - Whether a rejected send ("Email address not authorized") counts against the 2-per-hour e-mail
   limit is not documented and was not tested.
 - No documented platform rate limit was found for requests made with the secret key, nor for the
