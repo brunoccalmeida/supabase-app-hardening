@@ -1119,6 +1119,30 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     hospedado, os atributos do papel não foram lidos.
   - **Performance da RLS fica fora do escopo** e entrou nas Limitations: 7 das 19 policies chamam
     `auth.uid()` sem `select`, o que o guia do Supabase recomenda envolver; não medido.
+- **2026-11-30 ([#108]):** a classe `missing-caveat` (7 PRs) passa a ter **menos cópias, um teste
+  e um passo de revisão**, as três coisas juntas, porque nenhuma basta sozinha.
+  - **Menos cópias:** a seção do achado no relatório é a fonte; no README, só a linha de
+    Before / After repete as ressalvas, e o mapeamento do brief e a tabela do scanner dizem o
+    status e apontam para ela. Ficam repetindo só a O-7, que não tem linha em Before / After, e o
+    F-9 na tabela do scanner, onde a ressalva (sem checagem de senha vazada) é a resposta.
+    Princípio: DRY, uma fonte por fato; cada cópia a menos é um lugar a menos para esquecer. O
+    custo é o cliente clicar uma vez para ver as ressalvas a partir do mapeamento.
+  - **Teste** (`tests/config/finding-caveats.test.ts`, no `bun run test`): a linha de
+    Before / After diz "Still open" se e só se a seção do relatório diz (nos dois sentidos, então
+    ressalva que só existe no README também falha); outra linha de tabela do README que cita um
+    achado aberto repete "Still open" ou aponta para `#before--after`; as tabelas de severidade e
+    de achados repetem a primeira palavra do status da seção. Só presença: não vê ressalva
+    incompleta, que foi a maioria dos erros da #107.
+  - **Julgamento:** a lista dos lugares onde um status vive e o passo "reler cada cópia item por
+    item" ficam em `.claude/rules/finding-status.md`, com `paths:` no README, no relatório e no
+    teste, e não no `AGENTS.md`, porque só valem ao editar esses arquivos
+    (`.claude/rules/always-loaded.md`); o `REVIEW.md` manda o revisor fazer a mesma comparação.
+  - **Lacunas achadas pelo teste na primeira execução:** o F-7 e a O-3 tinham a ressalva no
+    README e não o rótulo "Still open" na seção; o F-5 não trazia na seção "o trainer não sai do
+    estúdio", que só estava em "Builder's claims"; as linhas do F-5, F-6, O-3, F-3, F-4 e F-8 nas
+    tabelas do scanner e do mapeamento não tinham nem ressalva nem link. A linha do F-4 em
+    Before / After ganhou "só um endereço de cada família testado", que antes só o mapeamento
+    trazia.
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -1162,3 +1186,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#101]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/101
 [#103]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/103
 [#104]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/104
+[#108]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/108

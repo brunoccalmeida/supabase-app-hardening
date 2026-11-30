@@ -15,6 +15,7 @@ Verificações específicas deste repositório para o `mission:reviewer`, somada
 - **Segredo fora do `.env`:** a `service_role`/secret key e senhas do banco só em `.env.local` ou secrets do GitHub; configuração de teste vem de variável de ambiente validada na inicialização.
 - **Dados fictícios limpos:** nenhum empregador, nome real de empresa ou domínio financeiro, nem em seeds e fixtures (invariante 6).
 - **Portão novo provado:** job novo no CI está no `needs` do `ci-passed`, e o corpo do PR diz como ele foi visto falhando.
+- **Ressalva completa (classe `missing-caveat`):** para cada achado cujo status ou ressalva o diff muda, compare os itens "Still open" da seção do relatório, um a um, com cada cópia que o [`.claude/rules/finding-status.md`](.claude/rules/finding-status.md) lista; o `finding-caveats.test.ts` só confere que a ressalva ou o link existem.
 - **Idioma:** código, commits, `README.md` e `docs/AUDIT_REPORT.md` em inglês; documentação interna em pt-BR, com o cabeçalho LTeX.
 
 ## Não reportar

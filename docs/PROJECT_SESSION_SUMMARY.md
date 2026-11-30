@@ -182,7 +182,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 - **Volume do banco sobrevive ao `supabase stop`:** para provar um banco novo, `supabase stop
   --no-backup` antes do `start`.
 - **README (completo desde a M7):** a tabela Before/After, o mapeamento para o briefing e a comparação com o scanner só dizem o que o relatório e os testes provam; cada correção nova acrescenta a sua linha e revê as ressalvas "Still open" das outras seções do README. Todo item do scanner tem veredito desde a [#54](https://github.com/brunoccalmeida/supabase-app-hardening/issues/54) (lista da equipe: O-7).
-- **Status de achado em quatro lugares** (#79): a seção ("Status:"), a tabela de severidade do resumo executivo, a tabela de achados e a de "Builder's claims" do `docs/AUDIT_REPORT.md`, além da linha do README; a M5a-0 atualizou só a seção e o README.
+- **Status de achado em vários lugares** (#79, #108): a lista completa e o passo de releitura estão em `.claude/rules/finding-status.md`; o `finding-caveats.test.ts` pega ressalva ou status ausente, não ressalva incompleta.
 - **Sonda de mutação contamina entre testes:** com a RLS desligada, o delete de um teste apaga o
   que o seguinte confere (cascata do estúdio, vínculo do trainer). Rode a sonda por ator
   (`-t "owner A"`, sem `--` depois de `bun run test:isolation`), cada vez num banco recém-semeado.
