@@ -972,6 +972,18 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     direto dá timeout, sem resposta. As restrições e o SSL sobreviveram à pausa.
   - **Sondas fora do CI:** são manuais e ficam no relatório, com o IP do operador ocultado; o CI
     não tem acesso ao projeto hospedado, e dar acesso a ele exigiria liberar o endereço do runner.
+- **2026-11-30 ([#88]):** a skill `writing-audit-findings` (decisão de 2026-11-29, [#35]) **deixa
+  de ser pessoal**: vem do plugin `supabase-audit` do marketplace `brunoccalmeida-plugins`
+  ([automation-template#119](https://github.com/brunoccalmeida/automation-template/issues/119)),
+  como `/supabase-audit:writing-audit-findings`, com o texto da v3 sem alteração (conferido byte a
+  byte contra a cópia pessoal antes de apagá-la). Instalado com **escopo de projeto**, ligado em
+  `enabledPlugins` no `.claude/settings.json`: a descrição de cada skill ligada entra em toda
+  sessão e divide um orçamento de contexto, então ela só fica ligada onde há revisão de Supabase
+  ([Skills](https://code.claude.com/docs/en/skills.md#skill-descriptions-are-cut-short),
+  [Choose an install scope](https://code.claude.com/docs/en/discover-plugins.md#choose-an-install-scope)).
+  A cópia em `~/.claude/skills/` foi apagada depois que uma sessão nova listou a do plugin:
+  as duas carregariam juntas, porque a do plugin tem namespace
+  ([Skills](https://code.claude.com/docs/en/skills.md)).
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -1006,3 +1018,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#67]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/67
 [#72]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/72
 [#87]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/87
+[#88]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/88
