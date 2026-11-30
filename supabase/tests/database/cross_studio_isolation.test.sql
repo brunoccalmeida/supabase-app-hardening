@@ -121,9 +121,11 @@ begin
 end $$;
 
 -- Every write the matrix tries on studio B, as the current role: an update of each B1 row, an
--- insert into each table, joining studio B (as joiner), a delete of each B2 row, and, last, a
--- delete of studio B itself, whose cascade would empty every table of studio B.
-create function pg_temp.attack_studio_b(joiner uuid) returns void language plpgsql as $$
+-- insert into each table, a delete of each B2 row, and, last, a delete of studio B itself, whose
+-- cascade would empty every table of studio B. The member it adds is the outsider, who belongs
+-- to no studio: a user who already does, such as owner A, is also stopped by UNIQUE (user_id),
+-- so that insert would not prove RLS.
+create function pg_temp.attack_studio_b() returns void language plpgsql as $$
 begin
   perform pg_temp.attempt($q$update public.studios set name = 'Taken over' where id = '11000000-0000-4000-8000-00000000000b'$q$);
   perform pg_temp.attempt($q$update public.studio_members set role = 'owner' where user_id = '10000000-0000-4000-8000-0000000000b2'$q$);
@@ -142,8 +144,8 @@ begin
             '10000000-0000-4000-8000-0000000000b2', '2026-12-15T09:00:00Z')$q$);
   perform pg_temp.attempt($q$insert into public.studio_invitations (id, studio_id, email)
     values ('15000000-0000-4000-8000-0000000000f1', '11000000-0000-4000-8000-00000000000b', 'planted@pgtap.test')$q$);
-  perform pg_temp.attempt(format($q$insert into public.studio_members (studio_id, user_id, role)
-    values ('11000000-0000-4000-8000-00000000000b', %L, 'trainer')$q$, joiner));
+  perform pg_temp.attempt($q$insert into public.studio_members (studio_id, user_id, role)
+    values ('11000000-0000-4000-8000-00000000000b', '10000000-0000-4000-8000-0000000000c1', 'trainer')$q$);
 
   perform pg_temp.attempt($q$delete from public.studio_members where user_id = '10000000-0000-4000-8000-0000000000b2'$q$);
   perform pg_temp.attempt($q$delete from public.services where id = '12000000-0000-4000-8000-0000000000b2'$q$);
@@ -154,7 +156,7 @@ begin
 end $$;
 
 -- What postgres reads of studio B after an actor's attacks: every row as the fixtures left it.
-create function pg_temp.studio_b_unchanged(actor text, joiner uuid) returns setof text language plpgsql as $$
+create function pg_temp.studio_b_unchanged(actor text) returns setof text language plpgsql as $$
 begin
   return next is((select name from public.studios where id = '11000000-0000-4000-8000-00000000000b'),
     'Studio B', actor || ' cannot update or delete studio B');
@@ -177,8 +179,8 @@ begin
     actor || ' cannot insert into studio B''s appointments');
   return next is_empty($q$select 1 from public.studio_invitations where id = '15000000-0000-4000-8000-0000000000f1'$q$,
     actor || ' cannot insert into studio B''s studio_invitations');
-  return next is_empty(format($q$select 1 from public.studio_members
-      where studio_id = '11000000-0000-4000-8000-00000000000b' and user_id = %L$q$, joiner),
+  return next is_empty($q$select 1 from public.studio_members
+      where user_id = '10000000-0000-4000-8000-0000000000c1'$q$,
     actor || ' cannot add a member to studio B');
 
   return next isnt_empty($q$select 1 from public.services where id = '12000000-0000-4000-8000-0000000000b2'$q$,
@@ -201,9 +203,9 @@ select is(pg_temp.rows_seen($$select 1 from public.studios where id = '11000000-
 select is(pg_temp.rows_seen($$select 1 from public.clients where id = '13000000-0000-4000-8000-0000000000a1'$$),
   1::bigint, 'control: owner A reads studio A''s client');
 select * from pg_temp.reads_of_studio_b('owner A');
-select pg_temp.attack_studio_b('10000000-0000-4000-8000-0000000000a1');
+select pg_temp.attack_studio_b();
 reset role;
-select * from pg_temp.studio_b_unchanged('owner A', '10000000-0000-4000-8000-0000000000a1');
+select * from pg_temp.studio_b_unchanged('owner A');
 
 -- Trainer A.
 select pg_temp.arrange_studio_b();
@@ -214,12 +216,12 @@ select is(pg_temp.rows_seen($$select 1 from public.studios where id = '11000000-
 select is(pg_temp.rows_seen($$select 1 from public.appointments where id = '14000000-0000-4000-8000-0000000000a1'$$),
   1::bigint, 'control: trainer A reads their own appointment');
 select * from pg_temp.reads_of_studio_b('trainer A');
-select pg_temp.attack_studio_b('10000000-0000-4000-8000-0000000000a2');
+select pg_temp.attack_studio_b();
 reset role;
-select * from pg_temp.studio_b_unchanged('trainer A', '10000000-0000-4000-8000-0000000000a2');
+select * from pg_temp.studio_b_unchanged('trainer A');
 
--- Anon, with no user. It joins on behalf of a user who belongs to no studio. The control shows the
--- switch took effect: anon reads no studio A row either, which owner A could.
+-- Anon, with no user. The controls show the switch took effect: anon reads no studio A row,
+-- which owner A could.
 select pg_temp.arrange_studio_b();
 set local role anon;
 set local request.jwt.claim.sub = '';
@@ -227,9 +229,9 @@ select is(current_user::text, 'anon', 'control: the attacks run as anon');
 select is(pg_temp.rows_seen($$select 1 from public.studios where id = '11000000-0000-4000-8000-00000000000a'$$),
   0::bigint, 'control: anon reads no row of studio A');
 select * from pg_temp.reads_of_studio_b('anon');
-select pg_temp.attack_studio_b('10000000-0000-4000-8000-0000000000c1');
+select pg_temp.attack_studio_b();
 reset role;
-select * from pg_temp.studio_b_unchanged('anon', '10000000-0000-4000-8000-0000000000c1');
+select * from pg_temp.studio_b_unchanged('anon');
 
 select * from finish();
 rollback;
