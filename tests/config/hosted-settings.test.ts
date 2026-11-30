@@ -52,7 +52,7 @@ describe("hosted project settings in supabase/config.jsonc", () => {
 
 // O-5: custom SMTP cannot live in config.jsonc, because the local stack would then send through
 // it instead of Mailpit. This file is the body of the Management API's PATCH
-// /v1/projects/{ref}/config/auth, sent as is in #67 with smtp_pass added from the environment.
+// /v1/projects/{ref}/config/auth, to be sent as is in #87 with smtp_pass added from the environment.
 const hostedAuthPath = path.resolve(__dirname, "../../supabase/hosted/auth-config.json");
 
 describe("hosted Auth settings in supabase/hosted/auth-config.json", () => {
