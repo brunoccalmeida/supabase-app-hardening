@@ -32,6 +32,7 @@ Findings and observations fixed so far. Each "After" is checked by the tests in 
 | [F-2](docs/AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api), Low | Any signed-in user could call the privileged helper functions behind the access rules through the API; they only answered about the caller, but any later change to them would have run with elevated rights for everyone | **Fixed.** The helpers live in a schema the API does not expose; the access rules still use them. Still open: the hosted Security Advisor, which flagged them, is read again only when the fixes reach the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)) | [`f2-definer-helpers.test.ts`](tests/isolation/f2-definer-helpers.test.ts) |
 | [O-1](docs/AUDIT_REPORT.md#observations), observation | The public and signed-in roles held `TRUNCATE`, `REFERENCES`, `TRIGGER` and `MAINTAIN` on every table; the API does not use them, and `TRUNCATE` ignores the access rules | **Fixed.** Revoked on every table and for tables the migrations create later. Still open: not yet applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)); a table the platform's internal role creates in `public`, such as one from an extension enabled without a schema, still gets them, since that role's defaults cannot be changed from a migration | [`o1_table_privileges.test.sql`](supabase/tests/database/o1_table_privileges.test.sql) (pgTAP, reads the database catalog) |
 | [O-2](docs/AUDIT_REPORT.md#observations), observation | The privileged functions behind the access rules and triggers looked names up in `public` first, instead of the empty search path Supabase recommends; not exploitable here, since every name in them was already schema-qualified | **Fixed.** Each of the six functions runs with an empty search path. Still open: not yet applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)) | [`o2_definer_search_path.test.sql`](supabase/tests/database/o2_definer_search_path.test.sql) (pgTAP, reads the database catalog) |
+| [O-3](docs/AUDIT_REPORT.md#observations), observation | The builder committed `.env`, with the hosted project's URL, ref and publishable key, all public by design; Git did not ignore it, so a secret key added there would have been committed | **Fixed.** `.env` is no longer tracked and Git ignores it; local values go in `.env.local`. Still open: the commits before the fix still hold the original file, which is kept as generated; nothing in it is secret | [`env-file.test.ts`](tests/config/env-file.test.ts) (asks Git) |
 
 Before launch: Auth e-mail still runs on Supabase's built-in service, which delivers only to the
 project's team, so owners cannot confirm a sign-up and invites fail
@@ -109,8 +110,9 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
    ```
 
-   `.env.local` overrides the committed `.env`, which points at the hosted project. The seed
-   refuses to run unless `SUPABASE_URL` is a local address. The two Turnstile values are
+   Keep every value in `.env.local`: Git also ignores `.env`, which the builder had committed
+   pointing at the hosted project (O-3 in the report), and Vite and the Supabase CLI would
+   still read one left in the root. The seed refuses to run unless `SUPABASE_URL` is a local address. The two Turnstile values are
    Cloudflare's always-pass test keys
    ([testing](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)): the
    booking page needs a Turnstile token, and the isolation tests refuse any other secret. A
