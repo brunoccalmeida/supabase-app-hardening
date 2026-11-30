@@ -872,6 +872,21 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   database function" ([hardening the Data API](https://supabase.com/docs/guides/api/hardening-data-api)).
   No function in the project runs `TRUNCATE`. Revoking them follows the same page's advice to grant
   "the minimum privileges each role needs".
+  **Status: fixed**
+  ([#63](https://github.com/brunoccalmeida/supabase-app-hardening/issues/63)). A migration revokes
+  the four privileges from `anon` and `authenticated` on every relation in `public`, and from the
+  default privileges of `postgres`, the role the migrations run as, so new tables do not get them
+  either ([`20261129210000_revoke_unused_table_privileges.sql`](../supabase/migrations/20261129210000_revoke_unused_table_privileges.sql)).
+  The pgTAP test [`o1_table_privileges.test.sql`](../supabase/tests/database/o1_table_privileges.test.sql)
+  reads the catalog of the local stack in CI. Still open:
+  - Not yet applied to the hosted project ([#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)).
+    The revoke on default privileges only removes a per-schema entry (PostgreSQL 17,
+    [ALTER DEFAULT PRIVILEGES](https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html)).
+    The local stack has a per-schema entry; on the hosted project, `pg_default_acl` is read after the push.
+  - `supabase_admin` keeps its own default privileges in `public`, which `postgres` cannot change
+    ([Supabase troubleshooting](https://supabase.com/docs/guides/troubleshooting/cant-change-the-default-privileges-of-supabase_admin-in-the-public-schema)).
+    They apply only to objects `supabase_admin` creates there, such as an extension enabled without
+    `with schema`. The test covers every relation in `public`, whoever created it.
 - **O-2: `SET search_path = public` instead of `''`.** Supabase recommends "Set search_path = '' on
   every security definer function and schema-qualify the names inside it"
   ([RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security)). Not exploitable
@@ -1069,7 +1084,10 @@ claims:
   them only `REFERENCES`, `TRIGGER`, `TRUNCATE` and `MAINTAIN` (the platform change that stopped
   exposing new tables by default:
   [changelog](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically)).
-  Isolation tests on the local stack therefore run against wider grants than production.
+  Isolation tests on the local stack therefore run against wider grants than production. With the O-1
+  fix, the local stack no longer gives `anon` and `authenticated` those four privileges on new tables
+  that `postgres` creates, but still gives them `SELECT`, `INSERT`, `UPDATE` and `DELETE`; the fix is not yet applied to the
+  hosted project.
 - **Local Auth URLs and e-mail confirmation are ours.** The Site URL, Redirect URLs and "confirm
   e-mail" off in `supabase/config.jsonc` were written for the local stack, not by the builder; the
   hosted project has confirmation on. Tests of F-5 and O-4 that depend on them must say so.

@@ -106,8 +106,8 @@ jobs:
       - name: Audit the dependencies
         run: bun audit --prod --audit-level=high
 
-  # RLS gates against the local Supabase stack (M4): the Security Advisor and
-  # the isolation tests (tests/isolation/). Nothing here reaches the hosted
+  # RLS gates against the local Supabase stack (M4): the Security Advisor, the
+  # pgTAP tests (supabase/tests/) and the isolation tests (tests/isolation/). Nothing here reaches the hosted
   # project: readSeedEnv refuses a SUPABASE_URL that is not localhost.
   rls-gates:
     runs-on: ubuntu-latest
@@ -168,6 +168,12 @@ jobs:
       - name: Run the Security Advisor
         id: advisor
         run: bun x supabase db advisors --type security --level info --fail-on info
+
+      # pgTAP tests in supabase/tests/ (O-1, table privileges), each in a
+      # transaction it rolls back. Runs even when the advisor fails.
+      - name: Run the database tests
+        if: ${{ !cancelled() }}
+        run: bun run test:db
 
       # Runs even when the advisor fails, so a probe shows both gates.
       - name: Seed the database
