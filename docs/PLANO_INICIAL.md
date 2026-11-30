@@ -732,7 +732,8 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     configuração como código: Conftest, Checkov; NIST SP 800-53 CM-2/CM-3, linha de base sob
     controle de configuração). Alternativas descartadas: restaurar e clicar no painel (sem
     rastro no repositório, expõe a versão vulnerável) e restaurar só para aplicar o F-4.
-- **2026-11-29 ([#35]):** a skill de achado de auditoria **fica**, como `writing-audit-findings`,
+- **2026-11-29 ([#35]):** (onde a skill mora: substituído em 2026-11-30, [#88], pelo plugin
+  `supabase-audit`) a skill de achado de auditoria **fica**, como `writing-audit-findings`,
   pessoal (`~/.claude/skills/`), não neste repositório: a auditoria daqui acabou, e o ganho é
   nas próximas revisões; levá-la ao plugin `mission` do automation-template é issue de lá,
   depois desta missão. O procedimento não vira seção do `AUDIT_REPORT.md` (não viaja), nem do
