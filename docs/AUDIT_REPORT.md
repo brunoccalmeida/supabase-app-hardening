@@ -658,6 +658,8 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     project" above), and with custom SMTP once the project's Auth e-mail limit is used up. Answering
     success on a failed send would hide the failure from the owner, so the error stays (reviewer's
     judgment).
+  - **Still open, a trainer cannot leave:** only the owner removes a member, so a trainer who
+    accepted an invitation still cannot leave the studio; the fix covers joining, not leaving.
 
 ### F-6: A public booking is filed under an existing client by e-mail alone
 
@@ -792,8 +794,8 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   with "that time was just taken". Proof in [`tests/isolation/f7-concurrent-double-booking.test.ts`](../tests/isolation/f7-concurrent-double-booking.test.ts):
   10 parallel bookings for one slot leave exactly one active appointment, and the other nine
   get that message (25 local runs in a row).
-  The constraint also refuses an overlapping appointment saved from the staff calendar; the
-  calendar still shows PostgreSQL's raw error text for it ([#48](https://github.com/brunoccalmeida/supabase-app-hardening/issues/48)).
+  The constraint also refuses an overlapping appointment saved from the staff calendar.
+  Still open: the calendar shows PostgreSQL's raw error text for it ([#48](https://github.com/brunoccalmeida/supabase-app-hardening/issues/48)).
 
 ### F-8: One anonymous visitor can fill a studio's whole online calendar
 
@@ -1027,7 +1029,7 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   (README, "Run locally"), and [`env-file.test.ts`](../tests/config/env-file.test.ts) asks Git
   that the file is neither tracked nor addable by accident. On a fresh clone the CLI names the
   local containers after `supabase/config.jsonc` (`supabase_db_supabase-app-hardening`), not the
-  hosted ref. The history
+  hosted ref. Still open: the history
   up to the generated baseline still holds the file as committed, so the secret scan keeps its two
   triaged lines; nothing in it is secret, and nothing needs rotating.
 - **O-4: the invite link's origin comes from the caller, and only the hosted allowlist stops a
