@@ -34,6 +34,10 @@ describe("readProjectId", () => {
   it("refuses a config without project_id", () => {
     expect(() => readProjectId('{ // no id\n "api": {} }')).toThrow(/project_id/);
   });
+
+  it("refuses a config that does not parse, even with a project_id", () => {
+    expect(() => readProjectId('{ "project_id": "supabase-app-hardening" ')).toThrow(/project_id/);
+  });
 });
 
 describe("checkStackOwner", () => {

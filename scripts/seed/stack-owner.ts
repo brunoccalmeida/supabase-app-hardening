@@ -5,7 +5,7 @@
 // (https://docs.docker.com/reference/cli/docker/inspect/).
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { parse, type ParseError } from "jsonc-parser";
+import ts from "typescript";
 
 const PROJECT_LABEL = "com.supabase.cli.project";
 const CONFIG_PATH = "supabase/config.jsonc";
@@ -25,11 +25,13 @@ export function sanitizeProjectId(src: string): string {
     .slice(0, 40);
 }
 
+// Parsed the way tests/config/hosted-settings.test.ts reads the same file (comments, trailing commas).
 export function readProjectId(configText: string): string {
-  const errors: ParseError[] = [];
-  const config = parse(configText, errors, { allowTrailingComma: true }) as
-    { project_id?: unknown } | undefined;
-  if (errors.length > 0 || typeof config?.project_id !== "string" || config.project_id === "") {
+  const { config, error } = ts.parseConfigFileTextToJson(CONFIG_PATH, configText) as {
+    config?: { project_id?: unknown };
+    error?: unknown;
+  };
+  if (error || typeof config?.project_id !== "string" || config.project_id === "") {
     throw new Error(`${CONFIG_PATH} has no readable top-level "project_id".`);
   }
   return sanitizeProjectId(config.project_id);
