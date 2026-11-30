@@ -203,7 +203,6 @@ function BookingPage() {
                       setDate(d);
                       setSlot("");
                     }}
-                    aria-label={dateFmt(d, { weekday: "long", month: "long", day: "numeric" })}
                     className={cn(
                       "flex w-14 shrink-0 flex-col items-center rounded-lg border py-2 text-xs disabled:opacity-40",
                       d === date ? "border-primary bg-primary text-primary-foreground" : "bg-card",
@@ -211,6 +210,7 @@ function BookingPage() {
                   >
                     <span>{dateFmt(d, { weekday: "short" })}</span>
                     <span className="text-lg font-semibold">{dateFmt(d, { day: "numeric" })}</span>
+                    <span className="sr-only">{dateFmt(d, { month: "long" })}</span>
                   </button>
                 );
               })}

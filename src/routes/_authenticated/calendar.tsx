@@ -236,7 +236,6 @@ function Calendar() {
               <button
                 key={key}
                 onClick={() => setSelected(key)}
-                aria-label={d.toDateString()}
                 className={cn(
                   "flex flex-col items-center rounded-lg py-2 text-xs",
                   key === selected
@@ -248,6 +247,9 @@ function Calendar() {
               >
                 <span>{d.toLocaleDateString(undefined, { weekday: "narrow" })}</span>
                 <span className="text-base font-semibold">{d.getDate()}</span>
+                <span className="sr-only">
+                  {d.toLocaleDateString(undefined, { month: "long" })}
+                </span>
                 <span
                   className={cn(
                     "mt-0.5 size-1.5 rounded-full",
@@ -278,7 +280,7 @@ function Calendar() {
         <Button
           size="lg"
           className="fixed bottom-20 right-4 z-10 rounded-full shadow-lg"
-          aria-label="New appointment"
+          aria-label="Book new appointment"
           onClick={() => openNew(selectedDate)}
         >
           <Plus className="size-5" /> Book
