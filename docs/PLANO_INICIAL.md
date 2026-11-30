@@ -1053,9 +1053,9 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     global teardown", `test-global-setup-teardown-js.md`). O `playwright.config.ts` é lido
     antes dele, então a `baseURL` é fixa (8080, `strictPort` do gerador), e o setup recusa outra.
   - **Runner no Node, não no Bun:** o Bun virou suportado na 1.65, mas "Our CI runs the test
-    runner tests under Bun 1.4.3 on Linux" (`release-notes-js.md`), sem o Windows, com limites
-    listados ali. No CI, o Node 22 da imagem `ubuntu-24.04` (README do `actions/runner-images`)
-    está entre os suportados ("Node.js: latest 22.x, 24.x or 26.x", `intro-js.md`); sem
+    runner tests under Bun 1.4.3 on Linux" (`release-notes-js.md`); a nota só cita o Linux, e a máquina
+    local é Windows (julgamento), além dos limites listados ali. No CI, o `ubuntu-latest` é o Ubuntu 26.04, que traz o Node 24.22.3 (README do
+    `actions/runner-images` e o da imagem, versão 20261122.9.1), entre os suportados ("Node.js: latest 22.x, 24.x or 26.x", `intro-js.md`); sem
     `setup-node` (YAGNI).
   - **Dois projetos no Chromium:** `Desktop Chrome` e `Pixel 7` (`defaultBrowserType: chromium`
     em `packages/isomorphic/deviceDescriptorsSource.json`), e o CI instala só o Chromium.

@@ -175,7 +175,7 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    End-to-end tests in Playwright ([tests/e2e/](tests/e2e/)) drive the app in Chromium, on a
    desktop and an emulated phone: sign-up and sign-in, booking and cancelling an appointment,
    inviting a trainer who then accepts, opening staff pages by URL, and an axe scan for WCAG
-   A and AA. Each journey is checked against what the database holds afterwards. They also
+   A and AA. Journeys that write are checked against what the database holds afterwards. They also
    start the dev server, so port 8080 must be free. Install the browser once, then run them:
 
    ```sh
