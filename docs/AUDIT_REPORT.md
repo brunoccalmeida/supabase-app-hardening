@@ -127,7 +127,8 @@ changed nothing that stayed: it probed the routes the second window had left out
 prober's addresses allowed for a few minutes and removed (F-4). The network restrictions and SSL
 enforcement were still applied after the pause. Custom SMTP (O-5) and the hosted Site URL and Redirect URLs (O-4) were not applied:
 they wait for the client's sending domain and a public deployment
-([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)).
+([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)). O-7's migration came
+after these windows and is not on the hosted project yet.
 
 ## Inventory of the exposed schemas
 
@@ -1142,7 +1143,8 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   - **Where:** the policy "Members see their team" on `public.studio_members`, `FOR SELECT TO
     authenticated USING (public.is_studio_member(studio_id))`, from the generated migration
     [`20261127234348_…`](https://github.com/brunoccalmeida/supabase-app-hardening/blob/generated-baseline/supabase/migrations/20261127234348_98192bb2-07c6-4895-a2ec-36b0e7056b43.sql).
-    Since F-2's fix the helper lives in `private`; the condition is unchanged.
+    F-2's fix moved the helper to `private` without changing the condition; O-7's fix replaces the
+    policy (Status, below).
   - **Problem:** every member of a studio reads every membership row of that studio: `user_id`,
     `role`, `email`, `display_name` and the dates. The app shows the team only to the owner: the
     Team page sends a trainer back to the calendar, and the calendar shows trainer names only when
@@ -1177,7 +1179,7 @@ Not findings: no risk was shown, but each goes beyond what is needed.
     one studio, shared with people the owner chose to invite; nothing crosses studios and nothing
     can be changed. It is still more than the app needs, since no trainer screen uses another
     member's e-mail.
-  - **Fix (direction):** a trainer reads only their own membership row, and the owner the whole
+  - **Fix:** a trainer reads only their own membership row, and the owner the whole
     team: `USING (user_id = auth.uid() OR private.is_studio_owner(studio_id))`. What reads the
     table: the app's `studioQuery` asks for the caller's own row; `membersQuery`, for a trainer,
     then returns only their own row, the one name the trainer's calendar shows ("You"). The
@@ -1189,14 +1191,17 @@ Not findings: no risk was shown, but each goes beyond what is needed.
     transaction that ended in `ROLLBACK`: trainer A read 1 membership row (their own) instead of 2,
     and still 1 studio, 2 appointments and 1 client, as before the change; owner A still read both
     rows.
-  - **Not covered:** whether a trainer should know the owner's address is the client's call;
-    the seed has one trainer per studio, so "colleagues" is the policy read, not observed with two
-    trainers.
-  - **Status: open** ([#96](https://github.com/brunoccalmeida/supabase-app-hardening/issues/96)).
-    The isolation test [`o7-team-roster.test.ts`](../tests/isolation/o7-team-roster.test.ts)
-    asserts that trainer A reads only their own membership row and is marked as a known issue
-    (KI-7, [KNOWN_ISSUES.md](KNOWN_ISSUES.md)); run as a plain test, it failed with the owner's
-    row in the result.
+  - **Not covered:** whether a trainer should know the owner's address is the client's call; with
+    the fix, the app gives a trainer no way to see it.
+  - **Status: fixed** ([#96](https://github.com/brunoccalmeida/supabase-app-hardening/issues/96)).
+    A migration replaces the policy with the condition above, named "Members see their own row,
+    owners the team"
+    ([`20261130190000_trainer_reads_own_membership.sql`](../supabase/migrations/20261130190000_trainer_reads_own_membership.sql)).
+    The isolation test [`o7-team-roster.test.ts`](../tests/isolation/o7-team-roster.test.ts) adds
+    a second trainer to studio A and asserts that trainer A reads only their own membership row,
+    neither the owner's nor the colleague's (before the fix: 3 rows), and that owner A still reads
+    all three. Still open: not yet applied to the hosted project, which is paused; it goes with the
+    next `supabase db push`.
 
 ## Checks that held
 
@@ -1291,8 +1296,8 @@ queried as `postgres`. The cross-check raised no new finding.
 | `security-privileges` | Revoke `PUBLIC` defaults on schema `public` and its tables | Tables: holds, `PUBLIC` has no grant on any table in `public`. Schema: not needed. `PUBLIC` keeps `USAGE` on `public`, which lets a role look up names but not use the objects ([PostgreSQL 17](https://www.postgresql.org/docs/17/ddl-priv.html)), and `anon` and `authenticated` hold their own `USAGE`, which the Data API needs ([using custom schemas](https://supabase.com/docs/guides/api/using-custom-schemas)), so revoking it from `PUBLIC` would change nothing for them. Functions, which the rule does not name: holds. `PUBLIC` can execute two trigger functions, `update_updated_at_column` and `lock_appointment_trainer` (added by the F-7 fix), neither `SECURITY DEFINER`; called directly as `authenticated`, Postgres answers "trigger functions can only be called as triggers" |
 | `security-rls-basics` | RLS on every table with tenant data | Holds: RLS is on in all six tables in `public`, and the Security Advisor gate in CI fails on a table without it |
 | `security-rls-basics` | `FORCE ROW LEVEL SECURITY`, so the table owner is subject to RLS | Not needed: the tables belong to `postgres`, and the app never connects as `postgres` (the code holds no database connection string; it reaches the database only through the Data API). On the local stack `postgres` also has `BYPASSRLS`, and "roles with the BYPASSRLS attribute always bypass the row security system" ([PostgreSQL 17](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)), so `FORCE` would change nothing there; the role's attributes were not read on the hosted project |
-| `security-rls-basics` | Policies `TO authenticated`, filtering on `auth.uid()` | Holds: all 19 policies (16 as generated, 3 added by the fixes) are `TO authenticated`, none targets `anon`, and each filters on `auth.uid()`, directly or through one of the `private` helpers |
-| `security-rls-performance` | Wrap `auth.uid()` in `select` and index the columns policies filter on | Out of scope: performance, not access control ([limitations](#limitations)). 7 of the 19 policies call `auth.uid()` directly, which Supabase's RLS guide recommends wrapping ([call functions with `select`](https://supabase.com/docs/guides/database/postgres/row-level-security#call-functions-with-select)) |
+| `security-rls-basics` | Policies `TO authenticated`, filtering on `auth.uid()` | Holds: all 19 policies (15 as generated, 3 added by the fixes, and 1 that replaced a generated one, O-7) are `TO authenticated`, none targets `anon`, and each filters on `auth.uid()`, directly or through one of the `private` helpers |
+| `security-rls-performance` | Wrap `auth.uid()` in `select` and index the columns policies filter on | Out of scope: performance, not access control ([limitations](#limitations)). 8 of the 19 policies call `auth.uid()` directly (O-7's replacement among them), which Supabase's RLS guide recommends wrapping ([call functions with `select`](https://supabase.com/docs/guides/database/postgres/row-level-security#call-functions-with-select)) |
 | `security-rls-performance` | A `SECURITY DEFINER` function checks `auth.uid()` in its body | Holds: the three helpers filter on `auth.uid()`, and `check_appointment_write` reads it. `add_owner_member` and `block_member_studio` are triggers on `studios` that use `NEW.owner_id`, which the insert policy requires to equal `auth.uid()` |
 | `security-rls-performance` | Keep it in a schema the API does not expose | [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) (fixed): the helpers moved to `private` |
 | `security-rls-performance` | `search_path = ''` | [O-2](#observations) (fixed): all six `SECURITY DEFINER` functions |
