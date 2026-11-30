@@ -919,6 +919,14 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   - The Supabase CLI reads `.env` from the project root, and `SUPABASE_PROJECT_ID` there names the
     local containers ([migrating to CLI v3](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3)):
     on this repository the local Docker containers carry the hosted project's ref.
+
+  **Status: fixed**
+  ([#65](https://github.com/brunoccalmeida/supabase-app-hardening/issues/65)). `.env` is no longer
+  tracked and `.gitignore` ignores it; local values go in `.env.local`, which was already ignored
+  (README, "Run locally"). On a fresh clone the CLI names the local containers after
+  `supabase/config.jsonc` (`supabase_db_supabase-app-hardening`), not the hosted ref. The history
+  up to the generated baseline still holds the file as committed, so the secret scan keeps its two
+  triaged lines; nothing in it is secret, and nothing needs rotating.
 - **O-4: the invite link's origin comes from the caller, and only the hosted allowlist stops a
   foreign one.** `inviteTrainer` takes `redirectTo` from the request and puts its origin in the invite
   link. Supabase Auth keeps a `redirect_to` only if it matches the project's Redirect URLs; otherwise
