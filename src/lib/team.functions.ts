@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { confirmedEmailOf } from "./invitation.server";
+import { confirmedEmailOf, inviteRedirectUrl } from "./invitation.server";
 
 // F-5: an invite records a pending invitation and binds nothing; membership starts when the owner
 // of the address accepts it (acceptInvitation). Once the invite e-mail is sent or Auth answers
@@ -14,7 +14,6 @@ export const inviteTrainer = createServerFn({ method: "POST" })
       .object({
         email: z.string().trim().toLowerCase().email(),
         name: z.string().trim().max(100),
-        redirectTo: z.string().url(),
       })
       .parse(d),
   )
@@ -25,7 +24,7 @@ export const inviteTrainer = createServerFn({ method: "POST" })
       .eq("owner_id", context.userId)
       .maybeSingle();
     if (!studio) throw new Error("Only the studio owner can invite trainers.");
-    const origin = new URL(data.redirectTo).origin;
+    const redirectTo = inviteRedirectUrl();
 
     // Under the owner's own rights: the insert policy lets an owner invite only to their studio.
     // An invitation already pending (23505) is kept, and its e-mail is sent again below.
@@ -44,7 +43,7 @@ export const inviteTrainer = createServerFn({ method: "POST" })
     // ("email_exists").
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, {
-      redirectTo: `${origin}/set-password`,
+      redirectTo,
       data: { display_name: data.name },
     });
     if (error && error.code !== "email_exists") {

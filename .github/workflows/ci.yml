@@ -141,7 +141,9 @@ jobs:
       # in bun and in Vite's loadEnv. The keys belong to this run's throwaway
       # stack, and `supabase start` has already printed them in its own step
       # (seen in run 46190073937); ::add-mask:: only hides later lines. The seed
-      # users get a password made for this run, masked before any use.
+      # users get a password made for this run, masked before any use. APP_URL is
+      # the origin of the dev server the isolation suite starts; invite links are
+      # built from it (O-4), and supabase/config.jsonc allows its /set-password.
       - name: Export the local stack's URL and keys
         run: |
           status=$(bun x supabase status -o json)
@@ -158,6 +160,7 @@ jobs:
             echo "SUPABASE_PUBLISHABLE_KEY=$publishable"
             echo "SUPABASE_SERVICE_ROLE_KEY=$secret"
             echo "SEED_USER_PASSWORD=$password"
+            echo "APP_URL=http://localhost:8080"
           } >> "$GITHUB_ENV"
 
       # Security lints only, at every level: on the generated schema the local

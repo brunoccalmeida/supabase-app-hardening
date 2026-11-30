@@ -38,7 +38,7 @@ function Team() {
   const invite = useServerFn(inviteTrainer);
 
   const send = useMutation({
-    mutationFn: () => invite({ data: { email, name, redirectTo: window.location.origin } }),
+    mutationFn: () => invite({ data: { email, name } }),
     onSuccess: (r) => {
       if (!r.ok) {
         toast.error(r.error);

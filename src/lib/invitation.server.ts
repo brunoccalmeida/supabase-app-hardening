@@ -13,3 +13,16 @@ export async function confirmedEmailOf(userId: string): Promise<string | null> {
   if (error) throw new Error(`could not read user ${userId}: ${error.message}`);
   return confirmedEmail(data.user);
 }
+
+// O-4 (docs/AUDIT_REPORT.md): the invite link is built from the app's own origin, set by the
+// deployment in APP_URL, and never from the caller. Auth still checks it against the project's
+// Redirect URLs, which must hold `${APP_URL}/set-password`.
+export function inviteRedirectUrl(env: Record<string, string | undefined> = process.env): string {
+  const value = env["APP_URL"];
+  if (!value) throw new Error("Missing environment variable APP_URL: invites are off.");
+  const url = URL.parse(value);
+  if (!url || (url.protocol !== "https:" && url.protocol !== "http:")) {
+    throw new Error(`APP_URL must be an http or https URL, got "${value}".`);
+  }
+  return `${url.origin}/set-password`;
+}
