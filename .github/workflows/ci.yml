@@ -175,8 +175,10 @@ jobs:
         id: advisor
         run: bun x supabase db advisors --type security --level info --fail-on info
 
-      # pgTAP tests in supabase/tests/ (O-1, table privileges), each in a
-      # transaction it rolls back. Runs even when the advisor fails.
+      # pgTAP tests in supabase/tests/ (the cross-studio isolation matrix, O-1
+      # table privileges, O-2 function settings), each in a transaction it rolls
+      # back, with its own fixtures, since it runs before the seed. Runs even when
+      # the advisor fails.
       - name: Run the database tests
         if: ${{ !cancelled() }}
         run: bun run test:db

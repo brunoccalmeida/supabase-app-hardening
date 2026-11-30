@@ -132,14 +132,14 @@ desligado. As demais podem esperar a missão que as usa.
 
 Adiadas para a Missão 3b (P1), junto com o pgTAP:
 
-- [ ] basejump test helpers: nome do pacote no dbdev (`basejump-supabase_test_helpers` ×
-      `basejump@supabase_test_helpers`) e versão (doc do Supabase mostra 0.0.6). Ativar só nos testes.
-- [ ] pgTAP: confirmar `todo_start()` / `todo_end()` e como o `pg_prove` reporta TODO que passa.
+- [x] basejump test helpers: **não usados** (M3b, [#91]; Registro de decisões).
+- [x] pgTAP: `todo_start()` / `todo_end()` confirmados; TODO que passa **não reprova** a execução
+      (M3b, [#91]; Registro de decisões).
 
 ## Ferramentas
 
 - Supabase CLI (`supabase start`; `supabase test db` só a partir da M3b), versão fixada no CI.
-- pgTAP + basejump test helpers (P1, Missão 3b).
+- pgTAP com `set local role` e `request.jwt.claim.sub`, sem basejump (M3b, [#91]).
 - supabase-js nos testes TypeScript, rodando no **Vitest** (projeto `isolation`,
   `bun run test:isolation`), atacando pela API com a publishable key e os usuários do seed;
   decidido na M3a (Registro de decisões).
@@ -161,7 +161,7 @@ Adiadas para a Missão 3b (P1), junto com o pgTAP:
 | Camada | Mecanismo | Quando o bug é corrigido |
 |---|---|---|
 | TypeScript (supabase-js) | `knownIssue('KI-x', …)`, sobre o `test.fails` do Vitest | o teste passa → o runner acusa → remover o marcador no PR da correção |
-| pgTAP (P1, M3b) | `todo_start('KI-x')` … `todo_end()` | aparece "TODO passed" → remover o bloco TODO no PR da correção |
+| pgTAP (P1, M3b) | `todo_start('KI-x')` … `todo_end()` | aparece "TODO passed" no resumo, **sem reprovar** (medido na M3b, [#91]) → remover o bloco TODO no PR da correção; mecanismo estrito a decidir no primeiro KI em pgTAP |
 
 ## Missões
 
@@ -237,7 +237,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 
 ### P1
 
-3b. **pgTAP.** Mesma matriz de isolamento da M3 testada dentro do banco (pgTAP + basejump),
+3b. **pgTAP.** Mesma matriz de isolamento da M3 testada dentro do banco (pgTAP; o basejump ficou de fora, ver o Registro de decisões),
    KI via `todo_start`/`todo_end`, `supabase test db` como 3º portão no CI (RED volta a ser
    3 portões). Camada que o Supabase recomenda para testar RLS; aqui é refinamento, não
    requisito para o cliente decidir.
@@ -1003,6 +1003,45 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   probabilidade 4,6, segue Medium. A detecção de intrusão 9, que um juiz cego da [#35] achou
   inflada, fica: a escuta no caminho de rede não deixa registro no servidor, e mesmo com 3 a nota
   seria Medium.
+- **2026-11-30 (M3b, [#91]):** a matriz entre estúdios entra em pgTAP
+  (`supabase/tests/database/cross_studio_isolation.test.sql`), **sem os helpers do basejump**.
+  O usuário troca como no guia oficial
+  [Test Row Level Security policies with pgTAP](https://supabase.com/docs/guides/database/postgres/testing-row-level-security)
+  (texto bruto do `.md`): usuários inseridos em `auth.users`, `set local role authenticated` e
+  `set local request.jwt.claim.sub`, tudo em `begin`/`rollback`. O `auth.uid()` do stack local
+  lê `request.jwt.claim.sub` primeiro (definição lida no catálogo). O basejump só se instala
+  pelo dbdev, que exige `http` e `pg_tle` e baixa o pacote de `api.database.dev` no teste
+  ([Advanced pgTAP Testing](https://supabase.com/docs/guides/local-development/testing/pgtap-extended),
+  seções "Setting up dbdev" e "Installing test helpers"); a versão é a 0.0.6, e o último commit
+  do repositório é de 2024-04-13 (`gh api repos/usebasejump/supabase-test-helpers/commits`). Motivos:
+  é o que o guia oficial mostra, evita rede e um pacote parado no CI, e o teste não precisa de
+  mais que trocar papel e `sub` (YAGNI).
+  - **Fixtures próprias, não o seed:** no `rls-gates` o `test:db` roda antes do `smoke`. O
+    estúdio B é recriado (como `postgres`) antes de cada ator, para que um ataque que passou
+    para um ator não reprove as conferências do seguinte (visto na sonda: sem isso, o insert
+    do trainer A bateu na chave do que o owner A plantou e o arquivo parou no teste 31).
+  - **Ataque recusado** por falta de grant ou por `WITH CHECK` levanta `42501`, que um helper
+    engole; o filtro do `USING` não muda linha nenhuma e não levanta nada; qualquer outro erro
+    reprova o arquivo. Quem julga é o estado que o `postgres` lê depois
+    (invariante 4). Controles positivos por ator (owner A e trainer A leem o estúdio A; o
+    anon roda como `anon`) provam que a troca de papel valeu.
+  - **`studio_invitations` entra na matriz:** a tabela é da M5a-2, posterior à matriz do
+    Vitest da M3a, que não a cobre.
+  - **TODO do pgTAP não é estrito:** com o `supabase test db` do CLI 3.4.0, um arquivo com um
+    `ok(true)` dentro de `todo_start`/`todo_end` deu `Result: PASS`, código 0, e só
+    `TODO passed: 2` (o número do teste) no resumo (sonda local, apagada). Diferente do
+    `test.fails` do Vitest, um KI corrigido em pgTAP não reprova o CI. Nenhum KI em pgTAP está
+    aberto; o mecanismo estrito fica para quando o primeiro for preciso (YAGNI).
+  - **Sondas:** locais, dentro do arquivo depois das fixtures, uma por tabela (RLS desligada; em
+    `studio_invitations` também com grant a `anon` e `authenticated`, porque ali o grant é a
+    primeira trava), policies abertas de `SELECT` e `DELETE` (um `DELETE` com `WHERE` também
+    passa pelas policies de `SELECT`:
+    [CREATE POLICY](https://www.postgresql.org/docs/17/sql-createpolicy.html)) e os controles
+    sem a troca de usuário; cada uma das 69 asserções reprovou em alguma, e a lista está no PR.
+    A sonda da issue (RLS desligada) roda também no CI, num commit revertido no PR.
+  - **Membro adicionado é um usuário sem estúdio:** o owner A ou o trainer A entrando no estúdio
+    B esbarra no `UNIQUE (user_id)` do gerador e dá `23505` com a RLS desligada, sem provar a
+    policy. O mesmo vale para o teste do Vitest: [#101] (P2).
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -1039,3 +1078,5 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#72]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/72
 [#87]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/87
 [#88]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/88
+[#91]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/91
+[#101]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/101

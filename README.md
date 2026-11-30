@@ -163,8 +163,10 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    bun x supabase db advisors --type security --level info --fail-on info
    ```
 
-   Database tests in pgTAP ([supabase/tests/](supabase/tests/)) read the catalog directly, for
-   what the Data API cannot show, such as table privileges (O-1) and function settings (O-2). CI runs them too:
+   Database tests in pgTAP ([supabase/tests/](supabase/tests/)) check the access rules from
+   inside the database: the cross-studio isolation matrix, run as each user with no app server
+   or Auth in the way, and what the Data API cannot show, such as table privileges (O-1) and
+   function settings (O-2). They create their own data and roll it back. CI runs them too:
 
    ```sh
    bun run test:db
