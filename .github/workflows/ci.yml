@@ -143,6 +143,16 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      # The stack's host ports (54320-54329, supabase/config.jsonc) lie inside
+      # Linux's default ephemeral range, so an outgoing connection can get one
+      # as its source port and make `supabase start` fail with "address already
+      # in use" (#74). Reserved ports "will not be used by automatic port
+      # assignments" (docs.kernel.org/networking/ip-sysctl.html,
+      # ip_local_reserved_ports). First step, before the job opens connections;
+      # a socket the runner opened before the job is not covered.
+      - name: Reserve the local stack's host ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
