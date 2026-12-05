@@ -1,0 +1,50 @@
+name: CodeQL
+
+# SAST on the app's TypeScript (#121). This job only analyzes and uploads:
+# CodeQL's analyze step has no input to fail on alerts, so the merge is gated
+# by the "code_scanning" rule of .github/rulesets/protect-main.json, not by
+# ci-passed (GitHub Docs, "Merge protection with rulesets is not related to
+# status checks"). No path filters: the rule needs results for the PR's
+# head commit, so every PR must be analyzed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: analyze (javascript-typescript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # security-events: write uploads the results; actions: read is only
+    # needed in private repositories (starter workflow, code-scanning/codeql.yml)
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # security-extended: the default suite plus lower-precision and
+      # lower-severity queries; the ruleset's thresholds decide what blocks
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: javascript-typescript
+          build-mode: none
+          queries: security-extended
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:javascript-typescript
