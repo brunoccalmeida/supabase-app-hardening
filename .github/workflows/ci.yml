@@ -172,24 +172,6 @@ jobs:
       # which Dependabot tracks, for local runs and CI. The tests use the database,
       # Auth (gotrue), the REST API (postgrest), the gateway (kong) and Mailpit
       # (the F-5 invite e-mail); the other services are not started.
-      - name: PROBE hold 54324 as the source port of an outgoing connection
-        run: |
-          range=$(sysctl -n net.ipv4.ip_local_port_range)
-          sudo sysctl -w net.ipv4.ip_local_port_range="54324 54324"
-          nohup python3 -c '
-          import socket, time
-          s = socket.socket(); s.bind(("127.0.0.1", 9000)); s.listen()
-          try:
-              c = socket.create_connection(("127.0.0.1", 9000)); a, _ = s.accept()
-              print("PROBE holding", c.getsockname(), flush=True)
-          except OSError as e:
-              print("PROBE could not take 54324:", e, flush=True)
-          time.sleep(3600)
-          ' > probe.log 2>&1 &
-          timeout 10 bash -c 'until grep -q PROBE probe.log; do sleep 0.2; done'
-          sudo sysctl -w net.ipv4.ip_local_port_range="$range"
-          cat probe.log
-
       - name: Start the local Supabase stack
         id: start
         run: bun x supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
