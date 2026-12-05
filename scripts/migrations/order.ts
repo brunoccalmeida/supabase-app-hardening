@@ -1,5 +1,9 @@
 // #50: Supabase applies migrations in timestamp order, so a migration added by a pull request
-// must sort after every migration already on main.
+// must sort after every migration already on main. On a database that already has a later one,
+// `db push` and `migration up` refuse such a file and ask for --include-all, which applies it
+// after the later one (CLI 3.4.0: ERR_MISSING_REMOTE and includeAllPending in
+// apps/cli/src/command-internal/migration-pending.ts, tag v3.4.0).
+// Same file name pattern as MIGRATE_FILE_PATTERN in that file.
 const MIGRATION_NAME = /^([0-9]+)_.*\.sql$/;
 
 function version(name: string): bigint {

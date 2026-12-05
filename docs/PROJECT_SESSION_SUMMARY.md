@@ -18,6 +18,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Portões do núcleo no CI | `core-checks` (encoding, gitleaks, zizmor) e `ci-passed`; vistos falhando no CI, exceto o secret-scan, visto falhando num clone local (ver o plano) |
 | Portões da stack no CI | `check`, `test` e `audit` (bun 1.4.5 de `.bun-version`), no `needs` do `ci-passed` (M0c-b, [#5](https://github.com/brunoccalmeida/supabase-app-hardening/issues/5)) |
 | Portões de RLS no CI | Job `rls-gates`, no `needs` do `ci-passed` (M4, [#26](https://github.com/brunoccalmeida/supabase-app-hardening/issues/26)): stack local com o CLI do `package.json`, `supabase db advisors --type security --level info --fail-on info`, `bun run test:db` (pgTAP, desde a M5b-8), `bun run smoke` e `bun run test:isolation`; cerca de 80 s. Sonda RED da M4 (RLS desligada em `clients`) reprovou o advisor e a suíte de isolamento; a do `test:db` (migration da O-1 apagada) reprovou o passo dele na M5b-8; decisões no plano |
+| Ordem das migrations no CI | Job `migration-order`, no `needs` do `ci-passed` ([#50](https://github.com/brunoccalmeida/supabase-app-hardening/issues/50)): `bun scripts/migrations/check-order.ts HEAD^1` reprova migration adicionada cujo timestamp não é posterior a todas as do primeiro pai (a ponta da `main`); a regra está em `scripts/migrations/order.ts`, com teste unitário |
 | Ruleset na `main` | "Protect main" ativo desde 2026-11-27 (`/new-project`, da branch da M0c-a): só PR com squash, `ci-passed` obrigatório e branch atualizada, sem bypass; labels e merge (só squash, auto-merge) aplicados e lidos de volta. Desde 2026-12-05 ([#121](https://github.com/brunoccalmeida/supabase-app-hardening/issues/121)) também a regra `code_scanning`: alerta do CodeQL de segurança High+ ou de nível `error` barra o merge; reaplicado com `/new-project` e lido de volta |
 | SAST (CodeQL) | `.github/workflows/codeql.yml` (advanced setup, [#121](https://github.com/brunoccalmeida/supabase-app-hardening/issues/121)): `javascript-typescript`, `build-mode: none`, suite `security-extended`, em todo PR e push na `main`, sem filtro de path; fora do `ci-passed`, porque quem barra é o ruleset. 0 alertas no código atual; sonda (`eval` de parâmetro da URL) deixou o PR `BLOCKED` com o `ci-passed` verde. Decisões no plano |
 | Dependabot | Alertas e security updates ligados à mão; o template não liga ([automation-template#98](https://github.com/brunoccalmeida/automation-template/issues/98)) |
@@ -40,11 +41,11 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Próxima missão
 
-1. A [#123](https://github.com/brunoccalmeida/supabase-app-hardening/issues/123) (threat model) está
-   feita. Não resta P1 livre: a #53 e a #87 seguem `blocked`. A próxima é a P2 de menor número,
-   **[#50](https://github.com/brunoccalmeida/supabase-app-hardening/issues/50)** (CI recusa migration
-   que ordena antes da última da `main`). Quem mudar uma fronteira, um achado ou um status atualiza
-   o `docs/THREAT_MODEL.md` (seção 4 dele).
+1. A [#50](https://github.com/brunoccalmeida/supabase-app-hardening/issues/50) (CI recusa migration
+   fora de ordem) está feita. Não resta P1 livre: a #53 e a #87 seguem `blocked`. A próxima é a P2 de
+   menor número, **[#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72)** (CAPTCHA
+   no cadastro e no login, continuação do F-9). Quem mudar uma fronteira, um achado ou um status
+   atualiza o `docs/THREAT_MODEL.md` (seção 4 dele).
 2. A migration da O-7 (`20261130190000_…`) vai para o hospedado no próximo `supabase db push`, junto
    com o que a [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) aplicar.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
@@ -114,9 +115,10 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 - **Backup de sonda fora do `$TMP`:** na M5a-1 um `cp` para o `$TMP` deixou a mutação no arquivo
   (não versionado); use um caminho absoluto do scratchpad e confira com `grep` depois de desfazer.
 - **Migration de branch rebaseada fica fora de ordem:** o CLI aplica as migrations pela ordem do
-  timestamp (guia de migrations do Supabase) e, no código do CLI v2.75.0 (não conferido no 3.4.0),
-  um arquivo anterior à última aplicada faz o `db push` pedir `--include-all`. Depois do rebase, se a `main` ganhou migration mais nova, renomeie a da
-  branch para um timestamp novo (só se ela nunca foi aplicada no remoto).
+  timestamp, e no 3.4.0 um arquivo anterior à última aplicada faz o `db push` recusar e pedir
+  `--include-all` (`ERR_MISSING_REMOTE` em `apps/cli/src/command-internal/migration-pending.ts`, tag
+  `v3.4.0`). O job `migration-order` barra isso no PR ([#50](https://github.com/brunoccalmeida/supabase-app-hardening/issues/50)):
+  depois do rebase, renomeie a da branch para um timestamp novo (só se ela nunca foi aplicada no remoto).
 - **Vitest pelo Git Bash quebra o `vi.mock`** de `booking-guard.server.test.ts` (5 de 10 falharam
   com o caminho `/c/...`); pelo PowerShell ou `bun run test` passa. Sondas de mutação: rodar pelo PowerShell.
 - **`APP_URL=http://localhost:8080` e `MAILPIT_URL=http://127.0.0.1:54324` no `.env.local`** (O-4,
