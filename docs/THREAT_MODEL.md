@@ -195,13 +195,15 @@ What this model does not cover:
 - Threats specific to AI-generated apps: no authoritative source names such a category, and the
   findings already show what this builder produced.
 - O-6 (the app's name matched an existing product) is not a security threat and has no row.
-- Supabase Storage and Edge Functions: the app uses neither ([scope](AUDIT_REPORT.md#scope)).
+- Supabase Storage and Edge Functions: the app uses neither
+  ([inventory](AUDIT_REPORT.md#inventory-of-the-exposed-schemas)).
 
 Gaps the model shows: rows 1.1, 1.7 and T.3 rest on checks done by hand during the review, with no
-automated test to keep them.
+automated test to keep them
+([#125](https://github.com/brunoccalmeida/supabase-app-hardening/issues/125)).
 
-When to update it: the cheat sheet asks that a threat model be "maintained, updated and refined
-alongside the system". Here that means each new finding, each change to a finding's status or open
+When to update it: the cheat sheet asks that a threat model be maintained alongside the system,
+not done once. Here that means each new finding, each change to a finding's status or open
 items (the places to update are listed in
 [`.claude/rules/finding-status.md`](../.claude/rules/finding-status.md)), and each new boundary: a
 new server function that uses the secret key, a new third party, Storage or Edge Functions, or the
