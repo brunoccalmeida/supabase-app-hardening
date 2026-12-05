@@ -1120,6 +1120,33 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     hospedado, os atributos do papel não foram lidos.
   - **Performance da RLS fica fora do escopo** e entrou nas Limitations: 7 das 19 policies chamam
     `auth.uid()` sem `select`, o que o guia do Supabase recomenda envolver; não medido.
+- **2026-12-05 ([#121]):** SAST com **CodeQL, advanced setup**, em `.github/workflows/codeql.yml`
+  próprio, em todo PR e push na `main`, sem filtro de path.
+  - **Portão é o ruleset, não o `ci-passed`:** o `analyze` não tem input que reprove o job por
+    alerta (`analyze/action.yml`, inputs `upload`, `wait-for-processing`); a regra
+    `code_scanning` do "Protect main" barra o merge. Limiares: `security_alerts_threshold:
+    high_or_higher`, `alerts_threshold: errors` (REST, "Repository rules"). Julgamento: barra o
+    sério sem travar PR por falso positivo de severidade baixa. Funciona no plano Free com
+    repositório público: aplicada com `/new-project` e lida de volta em `rules/branches/main`.
+  - **`protect-main.json` é do template:** a regra entra mesmo assim, porque o arquivo é a fonte
+    do ruleset e o `/new-project` manda reaplicar quando ele muda; um `copier update` que mexa no
+    arquivo pode dar conflito ali.
+  - **Sem filtro de path:** a regra exige resultado para o commit atualizado ("must ... have
+    results for both the commit and the reference being updated", REST, "Repository rules").
+    A falta de análise na `main` (antes do merge deste PR) não travou o #124: `CLEAN` com a regra
+    ativa.
+  - **Só `javascript-typescript`, `build-mode: none`, suite `security-extended`:** `actions`
+    fica de fora porque o zizmor já cobre os workflows, provado com sonda (YAGNI); o
+    `security-extended` traz mais regras, e os limiares decidem o que barra. Sem `schedule`: o
+    push na `main` e os PRs do Dependabot que sobem a action já reanalisam.
+  - **Permissões:** `contents: read` e `security-events: write` no job; `actions: read` só em
+    repositório privado (starter workflow `code-scanning/codeql.yml`).
+  - **Copilot Autofix** vem ligado em repositório público com CodeQL e só sugere; sugestão
+    aceita passa pelo ciclo de teste como qualquer correção.
+  - **Resultado:** 0 alertas no código atual (run 47557272907), com os 87 arquivos de `src/`
+    extraídos. Sonda: `eval` de parâmetro da URL deu `js/code-injection` (critical), check run
+    "CodeQL" em `failure`, `ci-passed` verde e PR de `CLEAN` para `BLOCKED` (run 47557741125);
+    revertida no mesmo PR.
 - **2026-11-30 ([#108]):** a classe `missing-caveat` (7 PRs) passa a ter **menos cópias, um teste
   e um passo de revisão**, as três coisas juntas, porque nenhuma basta sozinha.
   - **Menos cópias:** a seção do achado no relatório é a fonte; no README, só a linha de
@@ -1198,3 +1225,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#103]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/103
 [#104]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/104
 [#108]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/108
+[#121]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/121
