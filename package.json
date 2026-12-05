@@ -106,7 +106,7 @@
     "supabase": "3.4.0",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.73.0",
-    "vite": "8.1.7",
+    "vite": "8.4.0",
     "vitest": "^4.1.12"
   }
 }
