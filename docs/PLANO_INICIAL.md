@@ -1143,10 +1143,12 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     que sobem a action já reanalisam o repositório inteiro.
   - **Permissões:** `contents: read` e `security-events: write` no job; `actions: read` só em
     repositório privado (starter workflow `code-scanning/codeql.yml`).
-  - **Copilot Autofix** vem ligado em repositório público com CodeQL e só sugere; sugestão
-    aceita passa pelo ciclo de teste como qualquer correção.
-  - **Resultado:** 0 alertas no código atual (run 47557272907), com os 87 arquivos de `src/`
-    extraídos. Sonda: `eval` de parâmetro da URL deu `js/code-injection` (critical), check run
+  - **Copilot Autofix:** "enabled by default for any repository that uses CodeQL" e só propõe
+    mudanças, que "require explicit developer review and acceptance before being applied"
+    (<https://docs.github.com/en/code-security/concepts/code-scanning/copilot-autofix-for-code-scanning>);
+    sugestão aceita passa pelo ciclo de teste como qualquer correção.
+  - **Resultado:** 0 alertas no código atual (run 47557272907); o log do run lista como extraídos
+    todos os arquivos TypeScript versionados de `src/` (88), `scripts/` (8) e `tests/` (31). Sonda: `eval` de parâmetro da URL deu `js/code-injection` (critical), check run
     "CodeQL" em `failure`, `ci-passed` verde e PR de `CLEAN` para `BLOCKED` (run 47557741125);
     revertida no mesmo PR.
 - **2026-11-30 ([#108]):** a classe `missing-caveat` (7 PRs) passa a ter **menos cópias, um teste

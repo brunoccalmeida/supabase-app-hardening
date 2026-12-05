@@ -96,8 +96,9 @@ holds the secret key, and the abuse paths open to anonymous visitors. It does no
 - **A manual review of the front-end code:** the production bundle was searched for secrets, and
   CodeQL (static analysis, `security-extended` queries) runs on every pull request over the front
   end and the server functions, where it found no alert; a security alert of high severity or
-  above blocks the merge. These are automated rules for known patterns: client-side flaws such as
-  cross-site scripting that no rule describes were not reviewed by hand.
+  above, or an error-level alert, blocks the merge. No manual review of the front end was done,
+  and CodeQL finds only the patterns its queries model, so client-side flaws such as cross-site
+  scripting may remain.
 - **Dependencies:** not reviewed; CI only fails on known high or critical advisories in the
   packages that ship (`bun audit`).
 - **Load and denial of service:** no platform rate limit was found for requests made with the
