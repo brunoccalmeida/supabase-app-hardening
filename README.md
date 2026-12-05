@@ -13,6 +13,7 @@ reproduce, lock it with CI, and fix it.
 | **The app as generated** | Tag `generated-baseline`: every commit up to it is untouched builder output, with prompts, settings and screenshots in [docs/GENERATION.md](docs/GENERATION.md). No flaw was planted |
 | **What was found** | 9 findings (3 High, 3 Medium, 3 Low) and 7 observations, in [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md). Studios cannot read each other's data, and the secret key stays on the server; the risks are in what the app lets people do to each other |
 | **How it is proved** | Isolation tests through the Data API and the app's server functions, which check the database state after each write; open defects that a local stack can reproduce are tests marked as expected failures ([docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)) |
+| **Threat model** | The app's trust boundaries in a data-flow diagram, with STRIDE threats per boundary plus tenant isolation and privacy; each threat points at its finding and test, or says it was not reviewed: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
 | **How it is locked** | Every pull request runs the tests and the Security Advisor's security lints on a fresh local Supabase stack (`rls-gates` in [CI](.github/workflows/ci.yml)) |
 
 ## How this maps to a client brief

@@ -1,7 +1,9 @@
 // Guards the missing-caveat class (#108): public text that summarizes a finding must not claim
 // more than the report. The report's section is the source of each status and its "Still open"
 // items; in the README, the Before / After row is the one place that restates them, and every
-// other table row that names the finding repeats "Still open" or links to Before / After.
+// other table row that names the finding repeats "Still open" or links to Before / After. The
+// threat model (docs/THREAT_MODEL.md, #123) follows the same rule, and names every finding and
+// observation the README names, each linked to its report section.
 // A presence check, per row: one finding's "Still open" also satisfies any other finding the
 // same row names. Whether a caveat is complete stays with the author and the reviewer
 // (.claude/rules/finding-status.md, REVIEW.md).
@@ -108,6 +110,51 @@ describe("other README table rows", () => {
     "naming %s, still open in the report, repeat 'Still open' or link to Before / After",
     (id, row) => {
       expect(row.includes("Still open") || row.includes(BEFORE_AFTER_LINK), row).toBe(true);
+    },
+  );
+});
+
+describe("threat model rows", () => {
+  const threatModel = readFileSync(path.join(repoRoot, "docs/THREAT_MODEL.md"), "utf8");
+  const rows = tableRows(threatModel);
+  const readmeIds = [...new Set(readme.match(ID) ?? [])].sort();
+
+  // GitHub's heading anchor: lower case, punctuation other than hyphens dropped, spaces to hyphens.
+  const anchorOf = (id: string): string => {
+    if (id.startsWith("O-")) return "observations";
+    const heading = capture(new RegExp(`^### (${id}: .*)$`, "m"), report, `${id} heading`);
+    return heading
+      .toLowerCase()
+      .replace(/[^a-z0-9 -]/g, "")
+      .replace(/ /g, "-");
+  };
+
+  it.each(readmeIds)("name %s, linked to its report section", (id) => {
+    expect(rows.some((row) => row.includes(`[${id}](AUDIT_REPORT.md#${anchorOf(id)})`))).toBe(true);
+  });
+
+  const links = rows.flatMap((row) =>
+    [...row.matchAll(/\[([FO]-\d+)\]\(AUDIT_REPORT\.md#([^)]*)\)/g)].map(
+      ([link, id, anchor]) => [link, id ?? "", anchor ?? ""] as const,
+    ),
+  );
+
+  it.each(links)("link %s to its own report section", (link, id, anchor) => {
+    expect(anchor, link).toBe(anchorOf(id));
+  });
+
+  const openCases = rows.flatMap((row) =>
+    [...new Set(row.match(ID) ?? [])]
+      .filter((id) => section(id).stillOpen)
+      .map((id) => [id, row] as const),
+  );
+
+  it.each(openCases)(
+    "naming %s, still open in the report, repeat 'Still open' or link to Before / After",
+    (id, row) => {
+      expect(row.includes("Still open") || row.includes("(../README.md#before--after)"), row).toBe(
+        true,
+      );
     },
   );
 });
