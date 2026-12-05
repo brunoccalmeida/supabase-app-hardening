@@ -119,8 +119,28 @@ describe("threat model rows", () => {
   const rows = tableRows(threatModel);
   const readmeIds = [...new Set(readme.match(ID) ?? [])].sort();
 
+  // GitHub's heading anchor: lower case, punctuation other than hyphens dropped, spaces to hyphens.
+  const anchorOf = (id: string): string => {
+    if (id.startsWith("O-")) return "observations";
+    const heading = capture(new RegExp(`^### (${id}: .*)$`, "m"), report, `${id} heading`);
+    return heading
+      .toLowerCase()
+      .replace(/[^a-z0-9 -]/g, "")
+      .replace(/ /g, "-");
+  };
+
   it.each(readmeIds)("name %s, linked to its report section", (id) => {
-    expect(rows.some((row) => row.includes(`[${id}](AUDIT_REPORT.md#`))).toBe(true);
+    expect(rows.some((row) => row.includes(`[${id}](AUDIT_REPORT.md#${anchorOf(id)})`))).toBe(true);
+  });
+
+  const links = rows.flatMap((row) =>
+    [...row.matchAll(/\[([FO]-\d+)\]\(AUDIT_REPORT\.md#([^)]*)\)/g)].map(
+      ([link, id, anchor]) => [link, id ?? "", anchor ?? ""] as const,
+    ),
+  );
+
+  it.each(links)("link %s to its own report section", (link, id, anchor) => {
+    expect(anchor, link).toBe(anchorOf(id));
   });
 
   const openCases = rows.flatMap((row) =>

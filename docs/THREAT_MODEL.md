@@ -61,6 +61,11 @@ flowchart LR
     smtp["E-mail: built-in, Resend configured"]
   end
 
+  subgraph local["Developer machine or CI"]
+    seed["Seed and test setup:<br/>secret key, local stack only"]
+    localStack[("Local Supabase stack")]
+  end
+
   visitor --> spa
   staff --> spa
   spa -->|"B2: publishable key and user token"| dataApi
@@ -80,6 +85,7 @@ flowchart LR
   authSrv --> smtp
   operator -->|"B3: db push, settings"| direct
   direct --> db
+  seed -->|"secret key"| localStack
 ```
 
 | Boundary | What crosses it | What protects it |
@@ -113,7 +119,7 @@ The secret-key paths, where tenant isolation depends on code rather than on RLS:
 | 1.4 | T | Bookings sent at the same moment give one trainer overlapping appointments | [F-7](AUDIT_REPORT.md#f-7-concurrent-public-bookings-can-double-book-a-trainer), Low, fixed ([Before / After](../README.md#before--after)) | Exclusion constraint; [`f7-concurrent-double-booking.test.ts`](../tests/isolation/f7-concurrent-double-booking.test.ts) |
 | 1.5 | D | One anonymous visitor fills a studio's whole online calendar | [F-8](AUDIT_REPORT.md#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar), High, mitigated; open items in [Before / After](../README.md#before--after) | Turnstile and 5 attempts per visitor per hour; [`f8-anonymous-booking-burst.test.ts`](../tests/isolation/f8-anonymous-booking-burst.test.ts), [`f8-booking-bot-check.test.ts`](../tests/isolation/f8-booking-bot-check.test.ts) |
 | 1.6 | R | A studio cannot tell who made an online booking, since anyone can book under any name and e-mail | [F-8](AUDIT_REPORT.md#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar), mitigated, and [F-6](AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone), fixed; for both, the e-mail is not confirmed before the booking takes the slot (open items in [Before / After](../README.md#before--after)) | Online bookings carry the "Booked online, e-mail not confirmed" badge; [`f6-booking-existing-client.test.ts`](../tests/isolation/f6-booking-existing-client.test.ts) |
-| 1.7 | I | The public booking functions return private fields, such as members' e-mails | No finding | Only name, address, time zone, hours, services and members' display names. Checked by hand ([checks that held](AUDIT_REPORT.md#checks-that-held)); no automated test |
+| 1.7 | I | The public booking functions return private fields, such as members' e-mails | No finding | Only the studio's name, address, time zone and hours, its services, and its members' user IDs and display names, never e-mails. Checked by hand ([checks that held](AUDIT_REPORT.md#checks-that-held)); no automated test |
 | 1.8 | D | Requests in volume to the hosting in front of the server functions | Not reviewed | No platform limit was found; the builder's hosting is outside the review |
 
 ### B2. Browser ↔ Data API
@@ -122,11 +128,11 @@ The secret-key paths, where tenant isolation depends on code rather than on RLS:
 | --- | --- | --- | --- | --- |
 | 2.1 | I | The anonymous role reads table rows | No finding | No policy targets `anon`; [`anon.test.ts`](../tests/isolation/anon.test.ts) |
 | 2.2 | I | A trainer reads every member's e-mail and role in their own studio | [O-7](AUDIT_REPORT.md#observations), fixed, not yet applied to the hosted project; open item in [Before / After](../README.md#before--after) | [`o7-team-roster.test.ts`](../tests/isolation/o7-team-roster.test.ts) |
-| 2.3 | T | A trainer edits more than an appointment's notes and status, or changes their own role | No finding | Trainer trigger and no update policy on `studio_members` ([checks that held](AUDIT_REPORT.md#checks-that-held), [builder's claims](AUDIT_REPORT.md#builders-claims)) |
+| 2.3 | T | A trainer edits more than an appointment's notes and status, or changes their own role | No finding | Trainer trigger and no update policy on `studio_members`. Checked by hand ([checks that held](AUDIT_REPORT.md#checks-that-held), [builder's claims](AUDIT_REPORT.md#builders-claims)); no automated test acts as a trainer inside their own studio |
 | 2.4 | T | The signed-in role empties a table with `TRUNCATE`, which ignores RLS | [O-1](AUDIT_REPORT.md#observations), fixed; open item in [Before / After](../README.md#before--after) | [`o1_table_privileges.test.sql`](../supabase/tests/database/o1_table_privileges.test.sql) |
 | 2.5 | E | Any signed-in user calls the `SECURITY DEFINER` helpers behind the policies through `/rpc` | [F-2](AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api), Low, fixed ([Before / After](../README.md#before--after)) | Helpers in the unexposed `private` schema; [`f2-definer-helpers.test.ts`](../tests/isolation/f2-definer-helpers.test.ts) |
 | 2.6 | E | A privileged function resolves a name to an object an attacker planted earlier in the search path | [O-2](AUDIT_REPORT.md#observations), fixed ([Before / After](../README.md#before--after)) | Empty `search_path`; [`o2_definer_search_path.test.sql`](../supabase/tests/database/o2_definer_search_path.test.sql) |
-| 2.7 | E | A policy trusts data the user can edit in their own Auth record | No finding | No policy or function reads `user_metadata` or `app_metadata` ([checks that held](AUDIT_REPORT.md#checks-that-held)) |
+| 2.7 | E | A policy trusts data the user can edit in their own Auth record | No finding | No policy or function reads `user_metadata` or `app_metadata`. Read in the code by hand ([checks that held](AUDIT_REPORT.md#checks-that-held)); no automated test |
 | 2.8 | E | A new table ships without RLS | No finding | The Security Advisor's security lints fail the `rls-gates` job in CI |
 | 2.9 | D | Policies slow down as tables grow | Not reviewed | Database performance is outside the review |
 
@@ -144,8 +150,8 @@ The secret-key paths, where tenant isolation depends on code rather than on RLS:
 
 | # | STRIDE | Threat | Finding and status | Control and proof |
 | --- | --- | --- | --- | --- |
-| 4.1 | S | An account is taken over by guessing a short password | [F-9](AUDIT_REPORT.md#f-9-the-password-policy-accepts-six-character-passwords), Medium, fixed and applied to the hosted project; open items (no leaked-password check, no CAPTCHA) in [Before / After](../README.md#before--after) | At least 15 characters; [`f9-password-policy.test.ts`](../tests/isolation/f9-password-policy.test.ts) |
-| 4.2 | S | An invite link sends the invitee's session to a foreign origin | [O-4](AUDIT_REPORT.md#observations), fixed; open items (hosted Site URL and Redirect URLs, [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)) in [Before / After](../README.md#before--after) | Link built from `APP_URL`; [`o4-invite-link-origin.test.ts`](../tests/isolation/o4-invite-link-origin.test.ts) |
+| 4.1 | S | An account is taken over by guessing a short password | [F-9](AUDIT_REPORT.md#f-9-the-password-policy-accepts-six-character-passwords), Medium, fixed and applied to the hosted project; open items, among them no leaked-password check and no CAPTCHA, in [Before / After](../README.md#before--after) | At least 15 characters; [`f9-password-policy.test.ts`](../tests/isolation/f9-password-policy.test.ts) |
+| 4.2 | S | An invite link sends the invitee's session to a foreign origin | [O-4](AUDIT_REPORT.md#observations), fixed; open items, among them the hosted Site URL and Redirect URLs ([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)), in [Before / After](../README.md#before--after) | Link built from `APP_URL`; [`o4-invite-link-origin.test.ts`](../tests/isolation/o4-invite-link-origin.test.ts) |
 | 4.3 | S | Someone takes over the unconfirmed account an invite creates for a new address | [F-5](AUDIT_REPORT.md#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio), fixed; this is one of its open items in [Before / After](../README.md#before--after) | Recorded, not fixed |
 | 4.4 | D | Owners cannot confirm a sign-up and invites fail, because Auth e-mail runs on the built-in service | [O-5](AUDIT_REPORT.md#observations), configured, not yet applied. Still open: the sender is a placeholder until the client verifies a domain ([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)); see the note under [Before / After](../README.md#before--after) | [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts) checks [`auth-config.json`](../supabase/hosted/auth-config.json) |
 | 4.5 | S | A stolen password alone gives access, with no second factor | Not reviewed | MFA for the app's users is a product decision; the app has no screen for it |
@@ -156,7 +162,7 @@ The secret-key paths, where tenant isolation depends on code rather than on RLS:
 | --- | --- | --- | --- | --- |
 | 5.1 | S | A visitor sets the client IP header to get a fresh booking limit | [F-8](AUDIT_REPORT.md#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar), mitigated; whether a client can set `CF-Connecting-IP` is one of its open items in [Before / After](../README.md#before--after) | Not tested: the hosting platform is outside the review |
 | 5.2 | D | Siteverify is down or slow, and bookings either stop or pass unchecked | No finding | Fails closed: an unreachable or failing Siteverify refuses the booking ([`booking-guard.server.test.ts`](../src/lib/booking-guard.server.test.ts)) |
-| 5.3 | I | The session posted to the builder's preview hosts reaches a third party | No finding in the app's code | `postMessage` only on the preview hosts, to the builder's origins ([checks that held](AUDIT_REPORT.md#checks-that-held)); whether a third party can serve a page on those origins was not tested |
+| 5.3 | I | The session posted to the builder's preview hosts reaches a third party | No finding in the app's code | `postMessage` only on the preview hosts, to the builder's origins, and on the builder's development hosts also to `http://localhost:3000`. Read in the code by hand ([checks that held](AUDIT_REPORT.md#checks-that-held)); no automated test. Whether a third party can serve a page on those origins was not tested |
 | 5.4 | I | The builder's error reporting hooks receive runtime errors from the page | Not reviewed | [`lovable-error-reporting.ts`](../src/lib/lovable-error-reporting.ts) forwards errors to the builder's hooks when they exist; what reaches them was not analyzed |
 
 ### Tenant isolation
@@ -178,7 +184,7 @@ the members' e-mails. A short pass with the seven
 | LINDDUN | Threat | Finding and status | Control and proof |
 | --- | --- | --- | --- |
 | Linking | A public booking with a known e-mail is joined to that client's record and history | [F-6](AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone), fixed; open items in [Before / After](../README.md#before--after) | [`f6-booking-existing-client.test.ts`](../tests/isolation/f6-booking-existing-client.test.ts) |
-| Identifying | The public booking page names the studio's trainers | No finding: by design, display names only, never e-mails | Checked by hand ([checks that held](AUDIT_REPORT.md#checks-that-held)) |
+| Identifying | The public booking page names the studio's members and gives their user IDs | No finding: by design, each member's user ID and display name, never an e-mail | Checked by hand ([checks that held](AUDIT_REPORT.md#checks-that-held)); no automated test |
 | Non-repudiation | A record ties a person to a booking they want to deny | Not reviewed | Online bookings are unconfirmed (row 1.6) |
 | Detecting | The invite form tells the inviter whether an address already has an account when the e-mail cannot be sent | [F-5](AUDIT_REPORT.md#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio), fixed; this is one of its open items in [Before / After](../README.md#before--after) | Recorded, not fixed |
 | Data disclosure | A trainer reads a client's health notes, or the team's e-mails, beyond what their work needs | [F-6](AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) and [O-7](AUDIT_REPORT.md#observations), fixed; O-7 is not yet applied to the hosted project (open items for both in [Before / After](../README.md#before--after)) | Rows 1.3 and 2.2 |
@@ -198,8 +204,8 @@ What this model does not cover:
 - Supabase Storage and Edge Functions: the app uses neither
   ([inventory](AUDIT_REPORT.md#inventory-of-the-exposed-schemas)).
 
-Gaps the model shows: rows 1.1, 1.7 and T.3 rest on checks done by hand during the review, with no
-automated test to keep them
+Gaps the model shows: rows 1.1, 1.7, 2.3, 2.7, 5.3, T.3 and the Identifying row rest on checks done
+by hand during the review, with no automated test to keep them
 ([#125](https://github.com/brunoccalmeida/supabase-app-hardening/issues/125)).
 
 When to update it: the cheat sheet asks that a threat model be maintained alongside the system,
