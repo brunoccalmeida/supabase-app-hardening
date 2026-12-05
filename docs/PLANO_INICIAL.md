@@ -1120,6 +1120,26 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     hospedado, os atributos do papel não foram lidos.
   - **Performance da RLS fica fora do escopo** e entrou nas Limitations: 7 das 19 policies chamam
     `auth.uid()` sem `select`, o que o guia do Supabase recomenda envolver; não medido.
+- **2026-12-05 ([#74]):** o job `rls-gates` **reserva as portas do stack** antes de qualquer
+  outro passo (`sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329`). Motivo: as portas
+  do `supabase/config.jsonc` (54320 a 54329) estão dentro da faixa efêmera padrão do Linux
+  (32768 a 60999), e portas reservadas "will not be used by automatic port assignments"
+  (<https://docs.kernel.org/networking/ip-sysctl.html>, `ip_local_reserved_ports`).
+  - **Prova:** a sonda forçou a faixa efêmera a `54324 54324` e abriu uma conexão de saída. Sem a
+    reserva, o `supabase start` falhou com o erro da issue (run 47568038749); com ela, a sonda
+    recebeu `[Errno 99] Cannot assign requested address` e o stack subiu (job 145824987122).
+    Isso prova que uma porta de origem efêmera **basta** para o erro, não que foi ela a causa das
+    duas falhas reais (runs 46288124134 e 47564290625), que rodaram sem diagnóstico.
+  - **Alternativa descartada: mudar as portas do stack para baixo de 32768.** Fecharia também a
+    brecha que a reserva deixa (um socket aberto pelo runner antes do job), mas muda a URL do
+    Mailpit e das demais portas no README, no relatório e no `.env.local` de quem já roda o
+    projeto. Julgamento: o custo não se paga
+    enquanto a brecha não for vista. Se for, o passo de diagnóstico mostra o socket, e a mudança
+    de portas volta a ser a opção.
+  - **Diagnóstico e cascata:** quando o `start` falha, um passo lista a faixa efêmera, as portas
+    reservadas e todo socket TCP em 54320-54329, em qualquer estado (uma conexão de saída também
+    barra o `bind`); os passos de banco só rodam se o `start` passou, para não somar
+    `ECONNREFUSED` e variável ausente, que apontam para longe da causa.
 - **2026-12-05 ([#121]):** SAST com **CodeQL, advanced setup**, em `.github/workflows/codeql.yml`
   próprio, em todo PR e push na `main`, sem filtro de path.
   - **Portão é o ruleset, não o `ci-passed`:** o `analyze` não tem input que reprove o job por
@@ -1246,3 +1266,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#108]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/108
 [#50]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/50
 [#121]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/121
+[#74]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/74
