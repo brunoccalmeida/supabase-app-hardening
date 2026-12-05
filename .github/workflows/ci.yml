@@ -163,7 +163,17 @@ jobs:
       # Auth (gotrue), the REST API (postgrest), the gateway (kong) and Mailpit
       # (the F-5 invite e-mail); the other services are not started.
       - name: Start the local Supabase stack
+        id: start
         run: bun x supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      # When a host port of the stack is taken (#74), shows who holds it. All
+      # TCP states, not only listening sockets: an outgoing connection that got
+      # the port as its source port also makes bind() fail with EADDRINUSE.
+      - name: Show what holds the stack's ports
+        if: ${{ failure() && steps.start.outcome == 'failure' }}
+        run: |
+          sysctl net.ipv4.ip_local_port_range net.ipv4.ip_local_reserved_ports
+          sudo ss -tanp | grep -E '[:.]5432[0-9][[:space:]]' || echo "No socket on ports 54320-54329"
 
       # The values .env.local holds on a developer machine ("Run locally" in
       # README.md), from this run's stack. The shell wins over the .env files
@@ -207,15 +217,16 @@ jobs:
       # pgTAP tests in supabase/tests/ (the cross-studio isolation matrix, O-1
       # table privileges, O-2 function settings), each in a transaction it rolls
       # back, with its own fixtures, since it runs before the seed. Runs even when
-      # the advisor fails.
+      # the advisor fails, but not when the stack did not start (#74).
       - name: Run the database tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
         run: bun run test:db
 
-      # Runs even when the advisor fails, so a probe shows both gates.
+      # Runs even when the advisor fails, so a probe shows both gates; not when
+      # the stack did not start, where it would only add misleading errors (#74).
       - name: Seed the database
         id: seed
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
         run: bun run smoke
 
       # createBooking validates a Cloudflare Turnstile token (F-8); the suite
