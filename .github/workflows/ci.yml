@@ -130,7 +130,9 @@ jobs:
           bun-version-file: .bun-version
 
       - name: Reject a migration that sorts before the latest one on main
-        run: bun scripts/migrations/check-order.ts HEAD^1
+        run: |
+          git log -1 --format='Checking %H against its first parent %P' HEAD
+          bun scripts/migrations/check-order.ts HEAD^1
 
   # RLS gates against the local Supabase stack (M4): the Security Advisor, the
   # pgTAP tests (supabase/tests/) and the isolation tests (tests/isolation/). Nothing here reaches the hosted
