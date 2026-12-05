@@ -111,7 +111,8 @@ jobs:
   # and `supabase db reset` in rls-gates does not notice (#50). HEAD^1 is the
   # tip of main: the first parent of a pull request's test merge commit, or of
   # the squash commit on main; fetch-depth 2 brings it. The ruleset requires a
-  # branch up to date with main, so the check reruns when main moves. The
+  # branch up to date with main, so a pull request cannot merge until it is
+  # updated, and that update reruns the check against the current main. The
   # script imports nothing from node_modules, so no install step.
   migration-order:
     runs-on: ubuntu-latest

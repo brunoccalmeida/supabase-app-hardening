@@ -1151,6 +1151,21 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     todos os arquivos TypeScript versionados de `src/` (88), `scripts/` (8) e `tests/` (31). Sonda: `eval` de parâmetro da URL deu `js/code-injection` (critical), check run
     "CodeQL" em `failure`, `ci-passed` verde e PR de `CLEAN` para `BLOCKED` (run 47557741125);
     revertida no mesmo PR.
+- **2026-12-05 ([#50]):** job `migration-order` no CI, no `needs` do `ci-passed`: reprova o PR que
+  adiciona em `supabase/migrations/` um arquivo cujo timestamp não é posterior a todos os da
+  `main`. Motivo: o CLI 3.4.0 recusa no `db push` um arquivo anterior à última migration aplicada
+  e pede `--include-all`, que o aplica depois dela (`ERR_MISSING_REMOTE` e `includeAllPending` em
+  `apps/cli/src/command-internal/migration-pending.ts`, tag `v3.4.0`); o `supabase db reset` do
+  `rls-gates` parte de banco vazio e não percebe.
+  - **Base é o `HEAD^1`:** o primeiro pai do merge commit de teste do PR é a ponta da `main`, e o
+    do commit de squash na `main` é a ponta anterior; o job registra os pais no log, e a sonda
+    conferiu. Não o `pull_request.base.sha` do evento, que pode estar atrás do merge commit.
+    O ruleset exige branch atualizada, então o resultado que libera o merge é contra a `main` atual.
+  - **Sem `bun install`:** o script só importa `node:child_process` e o próprio módulo.
+  - **Nome fora do padrão reprova:** o CLI só lê arquivos que casam `^([0-9]+)_(.*)\.sql$`
+    (`MIGRATE_FILE_PATTERN`) e pula os outros com um aviso "Skipping migration"
+    (`apps/cli/src/command-internal/migration-list.ts`, tag `v3.4.0`); o portão é mais estrito de
+    propósito (fail fast), porque um `.sql` ignorado é uma migration que nunca seria aplicada.
 - **2026-11-30 ([#108]):** a classe `missing-caveat` (7 PRs) passa a ter **menos cópias, um teste
   e um passo de revisão**, as três coisas juntas, porque nenhuma basta sozinha.
   - **Menos cópias:** a seção do achado no relatório é a fonte; no README, só a linha de
@@ -1229,4 +1244,5 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#103]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/103
 [#104]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/104
 [#108]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/108
+[#50]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/50
 [#121]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/121
