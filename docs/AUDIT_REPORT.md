@@ -1341,8 +1341,16 @@ claims:
 
 ## Limitations
 
-- Outside the [scope](#scope): client-side flaws in the front-end code, such as cross-site
-  scripting (the production bundle was searched for secrets only); the dependencies, beyond CI's
+- Outside the [scope](#scope): a manual review of client-side flaws in the front-end code, such as
+  cross-site scripting (the production bundle was searched for secrets only). Since
+  [#121](https://github.com/brunoccalmeida/supabase-app-hardening/issues/121), CodeQL's
+  `security-extended` queries analyze the TypeScript (front end, server functions, scripts and
+  tests) on every pull request; the first analysis found no alert (CodeQL run 47557272907, commit
+  `e75159f`). A security alert of high severity or above, or an error-level alert, blocks the
+  merge: a probe that passed a URL parameter to `eval` raised `js/code-injection` (critical) and
+  left the pull request `BLOCKED` with `ci-passed` green (run 47557741125). Automated rules find
+  known patterns only; they are not a manual review. Also outside the scope: the dependencies,
+  beyond CI's
   `bun audit` gate on known high or critical advisories in the packages that ship; and operations
   (backups, logging, monitoring, incident response).
 - Account and organization MFA are outside the review.

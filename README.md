@@ -93,8 +93,12 @@ holds the secret key, and the abuse paths open to anonymous visitors. It does no
 - **The builder's hosting platform:** whether a third party can serve a page on the builder's
   preview hosts, which receive the preview session or match the Redirect URLs (O-4); and whether
   a client can set the IP header the booking limit trusts (F-8).
-- **The front-end code beyond what it ships:** the production bundle was searched for secrets;
-  client-side flaws such as cross-site scripting were not reviewed.
+- **A manual review of the front-end code:** the production bundle was searched for secrets, and
+  CodeQL (static analysis, `security-extended` queries) runs on every pull request over the front
+  end and the server functions, where it found no alert; a security alert of high severity or
+  above, or an error-level alert, blocks the merge. No manual review of the front end was done,
+  and CodeQL finds only the patterns its queries model, so client-side flaws such as cross-site
+  scripting may remain.
 - **Dependencies:** not reviewed; CI only fails on known high or critical advisories in the
   packages that ship (`bun audit`).
 - **Load and denial of service:** no platform rate limit was found for requests made with the
