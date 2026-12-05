@@ -5,7 +5,7 @@
 Estado entre chats. Guarda só o estado atual e a próxima missão; decisões duradouras ficam
 no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada missão, no PR.
 
-## Estado em 2026-11-30
+## Estado em 2026-12-05
 
 | Item | Estado |
 | --- | --- |
@@ -18,7 +18,8 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Portões do núcleo no CI | `core-checks` (encoding, gitleaks, zizmor) e `ci-passed`; vistos falhando no CI, exceto o secret-scan, visto falhando num clone local (ver o plano) |
 | Portões da stack no CI | `check`, `test` e `audit` (bun 1.4.5 de `.bun-version`), no `needs` do `ci-passed` (M0c-b, [#5](https://github.com/brunoccalmeida/supabase-app-hardening/issues/5)) |
 | Portões de RLS no CI | Job `rls-gates`, no `needs` do `ci-passed` (M4, [#26](https://github.com/brunoccalmeida/supabase-app-hardening/issues/26)): stack local com o CLI do `package.json`, `supabase db advisors --type security --level info --fail-on info`, `bun run test:db` (pgTAP, desde a M5b-8), `bun run smoke` e `bun run test:isolation`; cerca de 80 s. Sonda RED da M4 (RLS desligada em `clients`) reprovou o advisor e a suíte de isolamento; a do `test:db` (migration da O-1 apagada) reprovou o passo dele na M5b-8; decisões no plano |
-| Ruleset na `main` | "Protect main" ativo desde 2026-11-27 (`/new-project`, da branch da M0c-a): só PR com squash, `ci-passed` obrigatório e branch atualizada, sem bypass; labels e merge (só squash, auto-merge) aplicados e lidos de volta |
+| Ruleset na `main` | "Protect main" ativo desde 2026-11-27 (`/new-project`, da branch da M0c-a): só PR com squash, `ci-passed` obrigatório e branch atualizada, sem bypass; labels e merge (só squash, auto-merge) aplicados e lidos de volta. Desde 2026-12-05 ([#121](https://github.com/brunoccalmeida/supabase-app-hardening/issues/121)) também a regra `code_scanning`: alerta do CodeQL de segurança High+ ou de nível `error` barra o merge; reaplicado com `/new-project` e lido de volta |
+| SAST (CodeQL) | `.github/workflows/codeql.yml` (advanced setup, [#121](https://github.com/brunoccalmeida/supabase-app-hardening/issues/121)): `javascript-typescript`, `build-mode: none`, suite `security-extended`, em todo PR e push na `main`, sem filtro de path; fora do `ci-passed`, porque quem barra é o ruleset. 0 alertas no código atual; sonda (`eval` de parâmetro da URL) deixou o PR `BLOCKED` com o `ci-passed` verde. Decisões no plano |
 | Dependabot | Alertas e security updates ligados à mão; o template não liga ([automation-template#98](https://github.com/brunoccalmeida/automation-template/issues/98)) |
 | Dependabot version updates | `github-actions` e `bun`, semanais, cooldown de 7 dias |
 | Contratos | `check` = `bun run check`, `test` = `bun run test` (só o projeto `unit` do Vitest), `smoke` = `bun run smoke` (dono do stack + reset + seed + login dos 4 usuários; exige a stack de pé e o `.env.local`) |
@@ -34,14 +35,15 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | M5b | Issue-mãe [#53](https://github.com/brunoccalmeida/supabase-app-hardening/issues/53) (P1), sub-issues [#56](https://github.com/brunoccalmeida/supabase-app-hardening/issues/56)–[#66](https://github.com/brunoccalmeida/supabase-app-hardening/issues/66), um PR por achado. M5b-1 (F-4), M5b-2 (F-3), M5b-3 (F-9), M5b-4 (F-6), M5b-5 (O-5), M5b-6 (F-1), M5b-7 (F-2), M5b-8 (O-1), M5b-9 (O-2), M5b-10 (O-3) M5b-11 (O-4) e M5b-12 (implantação no hospedado, [#67](https://github.com/brunoccalmeida/supabase-app-hardening/issues/67)) feitas; a #53 fica aberta enquanto a sub-issue [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) (SMTP e origem pública, bloqueada por domínio do cliente e deploy) estiver aberta; juntar a ficha online a um cliente existente ficou para a [#75](https://github.com/brunoccalmeida/supabase-app-hardening/issues/75) (P2); CAPTCHA no cadastro e no login ficou para a [#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72) (P2). Configurações do projeto hospedado (F-4, F-3, F-9) vão para o `supabase/config.jsonc` como intenção declarada (o SMTP da O-5, para o `supabase/hosted/auth-config.json`, porque o stack local o usaria); aplicados no remoto na M5b-12, por comandos específicos (nunca `config push` do arquivo inteiro) |
 | Turnstile | Chaves de teste no `.env.local` e no CI; o deploy precisa de widget próprio (`VITE_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`), e sem a secret o agendamento online falha |
 | README | Completo desde a M7 ([#93](https://github.com/brunoccalmeida/supabase-app-hardening/issues/93)), só em inglês (decisão no plano): At a Glance, "How this maps to a client brief", Before/After, comparação com o scanner, "What this review does not cover" ampliado, "Run locally". Só a linha de Before / After repete as ressalvas ("Still open") da seção do relatório; o mapeamento do brief e a tabela do scanner apontam para ela, exceto a O-7 (sem linha ali) e o F-9 no scanner ([#108](https://github.com/brunoccalmeida/supabase-app-hardening/issues/108)). `tests/config/finding-caveats.test.ts` confere presença e status; a lista dos lugares em `.claude/rules/finding-status.md` |
-| Fila de PRs após o merge | Vazia |
+| Fila de PRs após o merge | Só os do Dependabot ([#114](https://github.com/brunoccalmeida/supabase-app-hardening/pull/114)–[#119](https://github.com/brunoccalmeida/supabase-app-hardening/pull/119)); cada um só entra com análise do CodeQL no próprio head, que chega no rebase |
 
 ## Próxima missão
 
-1. A [#96](https://github.com/brunoccalmeida/supabase-app-hardening/issues/96) (O-7) está feita. Sem P1
-   livre (a #53 e a #87 estão `blocked`), a próxima é a P2 de menor número, a
-   **[#50](https://github.com/brunoccalmeida/supabase-app-hardening/issues/50)** (portão de CI contra
-   uma migration que ordena antes da última da `main`).
+1. A [#121](https://github.com/brunoccalmeida/supabase-app-hardening/issues/121) (CodeQL) está feita.
+   A P1 livre que resta é a
+   **[#123](https://github.com/brunoccalmeida/supabase-app-hardening/issues/123)** (threat model
+   STRIDE ligado aos achados); a #53 e a #87 seguem `blocked`. Depois, as P2 por número, a começar
+   pela [#50](https://github.com/brunoccalmeida/supabase-app-hardening/issues/50).
 2. A migration da O-7 (`20261130190000_…`) vai para o hospedado no próximo `supabase db push`, junto
    com o que a [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) aplicar.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e

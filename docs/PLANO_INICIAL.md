@@ -1137,8 +1137,10 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     ativa.
   - **Só `javascript-typescript`, `build-mode: none`, suite `security-extended`:** `actions`
     fica de fora porque o zizmor já cobre os workflows, provado com sonda (YAGNI); o
-    `security-extended` traz mais regras, e os limiares decidem o que barra. Sem `schedule`: o
-    push na `main` e os PRs do Dependabot que sobem a action já reanalisam.
+    `security-extended` traz mais regras, e os limiares decidem o que barra (julgamento, escolha
+    do dono). O `build-mode: none` foi aceito pelo `init` no run 47557272907; nenhuma página lida
+    o confirma para JS/TS. Sem `schedule` (julgamento): o push na `main` e os PRs do Dependabot
+    que sobem a action já reanalisam o repositório inteiro.
   - **Permissões:** `contents: read` e `security-events: write` no job; `actions: read` só em
     repositório privado (starter workflow `code-scanning/codeql.yml`).
   - **Copilot Autofix** vem ligado em repositório público com CodeQL e só sugere; sugestão
