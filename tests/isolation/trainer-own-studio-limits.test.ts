@@ -10,8 +10,12 @@ import { observer, rowsIn, signedIn } from "./clients";
 //
 // What stops each write: the trigger check_appointment_write for the appointment's fields and
 // status; for trainer_id and studio_id also the UPDATE policy's WITH CHECK (trainer_id =
-// auth.uid() and membership of the new studio), and for studio_id the F-1 foreign keys; for the
-// role, authenticated has no UPDATE grant on studio_members and the table has no UPDATE policy.
+// auth.uid() and membership of the new studio) and the trainer's SELECT policy, which an UPDATE
+// that reads columns also checks against the new row (PostgreSQL 17, CREATE POLICY, table 298,
+// note a: https://www.postgresql.org/docs/17/sql-createpolicy.html), and for studio_id the F-1
+// foreign keys; for the role, only the absence of an UPDATE policy on studio_members, since the
+// local stack's default privileges give authenticated UPDATE on it (docs/AUDIT_REPORT.md,
+// Limitations).
 const appointmentId = "a0000000-0000-4000-8000-0000000a2301";
 
 const fixture = {
@@ -20,7 +24,7 @@ const fixture = {
   client_id: studioA.clients[0]!.id,
   service_id: studioA.services[0]!.id,
   trainer_id: studioA.trainer.id,
-  starts_at: "2027-01-04T09:00:00+00:00",
+  starts_at: "2027-02-01T09:00:00+00:00",
   duration_minutes: 60,
   status: "booked",
   notes: "row 2.3 fixture",
@@ -33,7 +37,8 @@ async function removeAppointment(): Promise<void> {
   if (error) throw new Error(`cleanup failed: ${error.message}`);
 }
 
-// Each test starts from the same row, as the observer wrote it.
+// Each test starts from the same row, as the observer wrote it. Its week holds no seeded
+// appointment and is not the empty week tests/e2e/appointment.spec.ts relies on.
 async function plantAppointment(status: string): Promise<void> {
   await removeAppointment();
   const { error } = await observer.from("appointments").insert({ ...fixture, status });
@@ -80,7 +85,7 @@ describe("row 2.3: a trainer edits only notes and status of their own appointmen
   const otherFields: [string, Record<string, unknown>][] = [
     ["client", { client_id: studioA.clients[1]!.id }],
     ["service", { service_id: studioA.services[1]!.id }],
-    ["start time", { starts_at: "2027-01-04T11:00:00+00:00" }],
+    ["start time", { starts_at: "2027-02-01T11:00:00+00:00" }],
     ["duration", { duration_minutes: 90 }],
     ["trainer", { trainer_id: studioA.owner.id }],
     ["studio", { studio_id: studioB.id }],
