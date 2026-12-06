@@ -1281,7 +1281,9 @@ Server side, on the local app and a production build:
     preview receives the session.
   - On any other host, such as the app's own domain, nothing: the session stays in `localStorage`.
   These hosts belong to the builder's platform, not to this app's deployment; whether a third party
-  can serve a page on those origins was not tested (limitations).
+  can serve a page on those origins was not tested (limitations). Since #134,
+  [`previewAuthStorage.test.ts`](../src/integrations/supabase/previewAuthStorage.test.ts) keeps
+  this list: it checks the `targetOrigin` of every post on each kind of host.
 
 Auth settings, on the hosted project after the restore ([Auth settings](#auth-settings)):
 

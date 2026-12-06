@@ -162,7 +162,7 @@ The secret-key paths, where tenant isolation depends on code rather than on RLS:
 | --- | --- | --- | --- | --- |
 | 5.1 | S | A visitor sets the client IP header to get a fresh booking limit | [F-8](AUDIT_REPORT.md#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar), mitigated; whether a client can set `CF-Connecting-IP` is one of its open items in [Before / After](../README.md#before--after) | Not tested: the hosting platform is outside the review |
 | 5.2 | D | Siteverify is down or slow, and bookings either stop or pass unchecked | No finding | Fails closed: an unreachable or failing Siteverify refuses the booking ([`booking-guard.server.test.ts`](../src/lib/booking-guard.server.test.ts)) |
-| 5.3 | I | The session posted to the builder's preview hosts reaches a third party | No finding in the app's code | `postMessage` only on the preview hosts, to the builder's origins, and on the builder's development hosts also to `http://localhost:3000`. Read in the code by hand ([checks that held](AUDIT_REPORT.md#checks-that-held)); no automated test. Whether a third party can serve a page on those origins was not tested |
+| 5.3 | I | The session posted to the builder's preview hosts reaches a third party | No finding in the app's code | `postMessage` only on the preview hosts, to the builder's origins, and on the builder's development hosts also to `http://localhost:3000` ([checks that held](AUDIT_REPORT.md#checks-that-held)). [`previewAuthStorage.test.ts`](../src/integrations/supabase/previewAuthStorage.test.ts) runs the code on each preview, development and other host, framed by the builder's editor, a lookalike or a third party, and checks every `targetOrigin` it posts to. Whether a third party can serve a page on those origins was not tested |
 | 5.4 | I | The builder's error reporting hooks receive runtime errors from the page | Not reviewed | [`lovable-error-reporting.ts`](../src/lib/lovable-error-reporting.ts) forwards errors to the builder's hooks when they exist; what reaches them was not analyzed |
 
 ### Tenant isolation
@@ -204,9 +204,11 @@ What this model does not cover:
 - Supabase Storage and Edge Functions: the app uses neither
   ([inventory](AUDIT_REPORT.md#inventory-of-the-exposed-schemas)).
 
-Gaps the model shows: row 5.3 rests on a check done
-by hand during the review, with no automated test to keep it
-([#125](https://github.com/brunoccalmeida/supabase-app-hardening/issues/125)).
+Gaps the model shows: the controls the review checked only by hand now have tests
+([#125](https://github.com/brunoccalmeida/supabase-app-hardening/issues/125)), except two that
+rest on the hosted project or the build: the search of the front-end bundle for a secret key
+(row 3.3, [#139](https://github.com/brunoccalmeida/supabase-app-hardening/issues/139)) and
+the hosted settings (row 3.4).
 
 When to update it: the cheat sheet asks that a threat model be maintained alongside the system,
 not done once. Here that means each new finding, each change to a finding's status or open
