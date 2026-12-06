@@ -3,6 +3,7 @@
 // the handlers keep them to public fields and to the studio named by the slug.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { studioA, studioB } from "../../scripts/seed/data";
+import { defaultHours } from "../../src/lib/studio-hours";
 import { rowsIn } from "./clients";
 import {
   book,
@@ -15,7 +16,7 @@ import {
 import { callServerFn, resultOf } from "./server-fn";
 
 type PublicPage = {
-  studio: Record<string, unknown>;
+  studio: Record<string, unknown> & { hours: unknown };
   services: unknown[];
   trainers: { id: string; name: string }[];
 };
@@ -40,6 +41,9 @@ describe("getBookingPage returns only the studio's public fields (rows 1.7 and I
       address: studioA.address,
       timezone: studioA.timezone,
     });
+    // toEqual, not toMatchObject, which would let extra keys inside hours through. The seed
+    // stores defaultHours() as every studio's opening hours.
+    expect(page.studio.hours).toEqual(defaultHours());
   });
 
   test("services carry only their ID, name and duration", () => {
