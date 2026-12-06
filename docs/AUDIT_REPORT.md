@@ -1216,7 +1216,11 @@ after each write:
   members, or change their own role.
 - The trainer trigger holds: a trainer can only edit `notes` and switch between `booked` and
   `completed` on their own appointments; cancelling, moving, reassigning or creating an appointment
-  that is not `booked` is rejected.
+  that is not `booked` is rejected. Since #132,
+  [`trainer-own-studio-limits.test.ts`](../tests/isolation/trainer-own-studio-limits.test.ts)
+  keeps this and the role check inside studio A: trainer A changes the notes and marks an
+  appointment completed, and cannot change its client, service, start time, duration, trainer or
+  studio, cancel or restore it, or make themselves owner.
 - An owner cannot remove the owner membership or add members through the Data API.
 - No policy or function reads `user_metadata` or `app_metadata`.
 - No views in the exposed schemas. Trigger functions cannot be called through `/rpc`: owner A gets
