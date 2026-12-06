@@ -132,7 +132,7 @@ The secret-key paths, where tenant isolation depends on code rather than on RLS:
 | 2.4 | T | The signed-in role empties a table with `TRUNCATE`, which ignores RLS | [O-1](AUDIT_REPORT.md#observations), fixed; open item in [Before / After](../README.md#before--after) | [`o1_table_privileges.test.sql`](../supabase/tests/database/o1_table_privileges.test.sql) |
 | 2.5 | E | Any signed-in user calls the `SECURITY DEFINER` helpers behind the policies through `/rpc` | [F-2](AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api), Low, fixed ([Before / After](../README.md#before--after)) | Helpers in the unexposed `private` schema; [`f2-definer-helpers.test.ts`](../tests/isolation/f2-definer-helpers.test.ts) |
 | 2.6 | E | A privileged function resolves a name to an object an attacker planted earlier in the search path | [O-2](AUDIT_REPORT.md#observations), fixed ([Before / After](../README.md#before--after)) | Empty `search_path`; [`o2_definer_search_path.test.sql`](../supabase/tests/database/o2_definer_search_path.test.sql) |
-| 2.7 | E | A policy trusts data the user can edit in their own Auth record | No finding | No policy or function reads `user_metadata` or `app_metadata`. Read in the code by hand ([checks that held](AUDIT_REPORT.md#checks-that-held)); no automated test |
+| 2.7 | E | A policy trusts data the user can edit in their own Auth record | No finding | No policy or function reads `user_metadata` or `app_metadata` ([checks that held](AUDIT_REPORT.md#checks-that-held)). [`no_auth_metadata_in_rules.test.sql`](../supabase/tests/database/no_auth_metadata_in_rules.test.sql) reads the catalog: the policies' expressions and the function bodies in `public` and `private` |
 | 2.8 | E | A new table ships without RLS | No finding | The Security Advisor's security lints fail the `rls-gates` job in CI |
 | 2.9 | D | Policies slow down as tables grow | Not reviewed | Database performance is outside the review |
 
@@ -204,8 +204,8 @@ What this model does not cover:
 - Supabase Storage and Edge Functions: the app uses neither
   ([inventory](AUDIT_REPORT.md#inventory-of-the-exposed-schemas)).
 
-Gaps the model shows: rows 2.7 and 5.3 rest on checks done
-by hand during the review, with no automated test to keep them
+Gaps the model shows: row 5.3 rests on a check done
+by hand during the review, with no automated test to keep it
 ([#125](https://github.com/brunoccalmeida/supabase-app-hardening/issues/125)).
 
 When to update it: the cheat sheet asks that a threat model be maintained alongside the system,

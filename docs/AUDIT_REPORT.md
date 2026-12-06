@@ -1222,7 +1222,10 @@ after each write:
   appointment completed, and cannot change its client, service, start time, duration, trainer or
   studio, cancel or restore it, or make themselves owner.
 - An owner cannot remove the owner membership or add members through the Data API.
-- No policy or function reads `user_metadata` or `app_metadata`.
+- No policy or function reads `user_metadata` or `app_metadata`. Since #133,
+  [`no_auth_metadata_in_rules.test.sql`](../supabase/tests/database/no_auth_metadata_in_rules.test.sql)
+  keeps this: it searches the policies' expressions and the function bodies in `public` and
+  `private` for the JWT claims and the `auth.users` columns that hold them.
 - No views in the exposed schemas. Trigger functions cannot be called through `/rpc`: owner A gets
   `404` (`PGRST202`, not in the schema cache) for `check_appointment_write`, `add_owner_member` and
   also `update_updated_at_column`, the one trigger function that `PUBLIC` can execute. `anon` and
