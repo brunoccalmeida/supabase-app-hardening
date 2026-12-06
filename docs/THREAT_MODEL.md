@@ -128,7 +128,7 @@ The secret-key paths, where tenant isolation depends on code rather than on RLS:
 | --- | --- | --- | --- | --- |
 | 2.1 | I | The anonymous role reads table rows | No finding | No policy targets `anon`; [`anon.test.ts`](../tests/isolation/anon.test.ts) |
 | 2.2 | I | A trainer reads every member's e-mail and role in their own studio | [O-7](AUDIT_REPORT.md#observations), fixed, not yet applied to the hosted project; open item in [Before / After](../README.md#before--after) | [`o7-team-roster.test.ts`](../tests/isolation/o7-team-roster.test.ts) |
-| 2.3 | T | A trainer edits more than an appointment's notes and status, or changes their own role | No finding | Trainer trigger and no update policy on `studio_members`. Checked by hand ([checks that held](AUDIT_REPORT.md#checks-that-held), [builder's claims](AUDIT_REPORT.md#builders-claims)); no automated test acts as a trainer inside their own studio |
+| 2.3 | T | A trainer edits more than an appointment's notes and status, or changes their own role | No finding | Trainer trigger, and the trainer's update and read policies on `appointments`; no update grant or policy on `studio_members` ([checks that held](AUDIT_REPORT.md#checks-that-held), [builder's claims](AUDIT_REPORT.md#builders-claims)). [`trainer-own-studio-limits.test.ts`](../tests/isolation/trainer-own-studio-limits.test.ts) tries each field and the role as trainer A in studio A and reads the database afterwards |
 | 2.4 | T | The signed-in role empties a table with `TRUNCATE`, which ignores RLS | [O-1](AUDIT_REPORT.md#observations), fixed; open item in [Before / After](../README.md#before--after) | [`o1_table_privileges.test.sql`](../supabase/tests/database/o1_table_privileges.test.sql) |
 | 2.5 | E | Any signed-in user calls the `SECURITY DEFINER` helpers behind the policies through `/rpc` | [F-2](AUDIT_REPORT.md#f-2-security-definer-helpers-are-callable-through-the-data-api), Low, fixed ([Before / After](../README.md#before--after)) | Helpers in the unexposed `private` schema; [`f2-definer-helpers.test.ts`](../tests/isolation/f2-definer-helpers.test.ts) |
 | 2.6 | E | A privileged function resolves a name to an object an attacker planted earlier in the search path | [O-2](AUDIT_REPORT.md#observations), fixed ([Before / After](../README.md#before--after)) | Empty `search_path`; [`o2_definer_search_path.test.sql`](../supabase/tests/database/o2_definer_search_path.test.sql) |
@@ -204,7 +204,7 @@ What this model does not cover:
 - Supabase Storage and Edge Functions: the app uses neither
   ([inventory](AUDIT_REPORT.md#inventory-of-the-exposed-schemas)).
 
-Gaps the model shows: rows 2.3, 2.7 and 5.3 rest on checks done
+Gaps the model shows: rows 2.7 and 5.3 rest on checks done
 by hand during the review, with no automated test to keep them
 ([#125](https://github.com/brunoccalmeida/supabase-app-hardening/issues/125)).
 
