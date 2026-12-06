@@ -1253,6 +1253,8 @@ Server side, on the local app and a production build:
   who is calling: they are public by design. The client middleware `attachSupabaseAuth` adds the
   signed-in user's access token to every server function call, public ones included; only
   `inviteTrainer` reads it.
+  [`public-booking-scope.test.ts`](../tests/isolation/public-booking-scope.test.ts) keeps the
+  `getBookingPage` fields and the `createBooking` refusals.
 - **Legacy API keys are off on the hosted project.** The dashboard offers "Re-enable JWT-based API
   keys"; one publishable key (`default`) and one secret key (`server_2026_11_28`, created at
   generation) are listed. Supabase deprecates the legacy `anon` and `service_role` keys in early 2027
