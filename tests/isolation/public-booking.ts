@@ -55,20 +55,26 @@ export function newVisitorIp(): string {
   return `2001:db8:${groups.join(":")}::1`;
 }
 
-export type BookingOptions = { ip: string; turnstileToken?: string | null };
+// trainerId and serviceId replace studio A's own, to book across studios on its page.
+export type BookingOptions = {
+  ip: string;
+  turnstileToken?: string | null;
+  trainerId?: string;
+  serviceId?: string;
+};
 
 export async function book(
   date: string,
   startsAt: string,
   visitor: Visitor,
-  { ip, turnstileToken = DUMMY_TURNSTILE_TOKEN }: BookingOptions,
+  { ip, turnstileToken = DUMMY_TURNSTILE_TOKEN, ...ids }: BookingOptions,
 ) {
   const token = turnstileToken === null ? {} : { turnstileToken };
   return callServerFn(
     FILE,
     "createBooking",
     "POST",
-    { ...slotQuery(date), startsAt, ...visitor, ...token },
+    { ...slotQuery(date), ...ids, startsAt, ...visitor, ...token },
     { "cf-connecting-ip": ip },
   );
 }
