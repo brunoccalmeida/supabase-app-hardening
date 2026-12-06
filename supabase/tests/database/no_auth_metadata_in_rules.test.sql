@@ -44,12 +44,19 @@ select is_empty(
   'no policy in public or private reads user or app metadata'
 );
 
+-- pg_get_functiondef, not prosrc: a SQL-standard body (BEGIN ATOMIC) leaves prosrc empty and is
+-- kept in prosqlbody (https://www.postgresql.org/docs/17/catalog-pg-proc.html).
+-- pg_get_functiondef reconstructs functions and procedures and raises an error on an aggregate,
+-- so aggregates fall back to prosrc.
 select is_empty(
   $$
     select p.pronamespace::regnamespace::text || '.' || p.proname
     from pg_proc p
     where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
-      and p.prosrc ~* '(user|app)_metadata|raw_(user|app)_meta_data'
+      and case
+        when p.prokind in ('f', 'p') then pg_get_functiondef(p.oid)
+        else p.prosrc
+      end ~* '(user|app)_metadata|raw_(user|app)_meta_data'
   $$,
   'no function in public or private reads user or app metadata'
 );
