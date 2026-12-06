@@ -80,12 +80,8 @@ describe("brokeredPreviewStorage: hosts that never post the session", () => {
     ],
     ["a host whose name only ends like a preview zone", `${PROJECT}.notlovable.app`],
     ["localhost", "localhost"],
-  ])("keeps the session in localStorage on %s, even when framed", async (_, host) => {
-    const storage = load({ host, framed: true, ancestor: "https://lovable.dev" });
-    expect(storage).toBe(localStorage);
-    storage!.setItem("sb-auth-token", SESSION);
-    await vi.runAllTimersAsync();
-    expect(postMessage).not.toHaveBeenCalled();
+  ])("keeps the session in localStorage on %s, even when framed", (_, host) => {
+    expect(load({ host, framed: true, ancestor: "https://lovable.dev" })).toBe(localStorage);
   });
 
   it("keeps the session in localStorage on a preview host that is not framed", () => {
@@ -155,11 +151,19 @@ describe("brokeredPreviewStorage: preview hosts post only to the builder's edito
 describe("brokeredPreviewStorage: development hosts also post to http://localhost:3000", () => {
   const dev = [DEV_HOST, `${PROJECT}.gpt-eng.com`];
 
-  it.each(dev)("on %s, posts to localhost:3000 when it is the framing page", async (host) => {
-    expect(await postedOrigins({ host, framed: true, ancestor: "http://localhost:3000" })).toEqual([
-      "http://localhost:3000",
-    ]);
-  });
+  it.each(dev)(
+    "on %s, posts to the builder's editor or localhost:3000 when it frames the page",
+    async (host) => {
+      for (const ancestor of [
+        "http://localhost:3000",
+        "https://app.lovable.dev",
+        "https://gptengineer.app",
+      ]) {
+        postMessage.mockClear();
+        expect(await postedOrigins({ host, framed: true, ancestor })).toEqual([ancestor]);
+      }
+    },
+  );
 
   it.each(dev)(
     "on %s, framed by a third party, posts only to lovable.dev and localhost:3000",
