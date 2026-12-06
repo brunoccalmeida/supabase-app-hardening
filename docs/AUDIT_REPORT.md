@@ -1237,7 +1237,11 @@ Server side, on the local app and a production build:
   ([`getClaims`](https://supabase.com/docs/reference/javascript/auth-getclaims)). `inviteTrainer` with
   no header, with a token whose `sub` or `exp` was changed, or with `alg: none` was rejected
   ("Unauthorized"); a valid user without a studio got "Only the studio owner can invite trainers."
-  and no account was created. The hosted project signs with an ECC (P-256) key; the legacy HS256
+  and no account was created. Since #130, [`forged-token.test.ts`](../tests/isolation/forged-token.test.ts)
+  keeps the check: it sends the three forged tokens to `acceptInvitation`, which, like
+  `declineInvitation` and `listMyInvitations`, acts with the secret key on the user ID the
+  middleware hands over, so the middleware is the only layer there; `inviteTrainer` reads the
+  caller's studio through the Data API, which verifies the token again. The hosted project signs with an ECC (P-256) key; the legacy HS256
   secret is revoked (observed after the restore, as recorded at generation in
   [GENERATION.md](GENERATION.md)).
 - **The public booking functions stay inside the studio named by the slug.** `getBookingPage` returns

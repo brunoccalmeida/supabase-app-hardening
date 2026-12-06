@@ -113,7 +113,7 @@ The secret-key paths, where tenant isolation depends on code rather than on RLS:
 
 | # | STRIDE | Threat | Finding and status | Control and proof |
 | --- | --- | --- | --- | --- |
-| 1.1 | S | A caller forges or alters a user token to call the team functions as someone else | No finding | `requireSupabaseAuth` verifies the token's signature with `getClaims`; a token with a changed `sub` or `exp`, or `alg: none`, was rejected. Checked by hand ([checks that held](AUDIT_REPORT.md#checks-that-held)); no automated test |
+| 1.1 | S | A caller forges or alters a user token to call the team functions as someone else | No finding | `requireSupabaseAuth` verifies the token's signature with `getClaims`; a token with a changed `sub` or `exp`, or `alg: none`, is rejected ([checks that held](AUDIT_REPORT.md#checks-that-held)). The check is the only layer behind `acceptInvitation`, `declineInvitation` and `listMyInvitations`, which act with the secret key on the user ID the middleware hands over; [`forged-token.test.ts`](../tests/isolation/forged-token.test.ts) forges each token against `acceptInvitation` and checks that no membership was written |
 | 1.2 | E | Any signed-up user invites any e-mail address and binds it to their studio | [F-5](AUDIT_REPORT.md#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio), High, fixed; open items in [Before / After](../README.md#before--after) | Pending invitation the invitee accepts; [`f5-pending-invitation.test.ts`](../tests/isolation/f5-pending-invitation.test.ts) |
 | 1.3 | T | A public booking is filed under an existing client's record, chosen by e-mail | [F-6](AUDIT_REPORT.md#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone), Medium, fixed; open items in [Before / After](../README.md#before--after) | Own client record per online booking; [`f6-booking-existing-client.test.ts`](../tests/isolation/f6-booking-existing-client.test.ts) |
 | 1.4 | T | Bookings sent at the same moment give one trainer overlapping appointments | [F-7](AUDIT_REPORT.md#f-7-concurrent-public-bookings-can-double-book-a-trainer), Low, fixed ([Before / After](../README.md#before--after)) | Exclusion constraint; [`f7-concurrent-double-booking.test.ts`](../tests/isolation/f7-concurrent-double-booking.test.ts) |
@@ -204,7 +204,7 @@ What this model does not cover:
 - Supabase Storage and Edge Functions: the app uses neither
   ([inventory](AUDIT_REPORT.md#inventory-of-the-exposed-schemas)).
 
-Gaps the model shows: rows 1.1, 1.7, 2.3, 2.7, 5.3, T.3 and the Identifying row rest on checks done
+Gaps the model shows: rows 1.7, 2.3, 2.7, 5.3, T.3 and the Identifying row rest on checks done
 by hand during the review, with no automated test to keep them
 ([#125](https://github.com/brunoccalmeida/supabase-app-hardening/issues/125)).
 
