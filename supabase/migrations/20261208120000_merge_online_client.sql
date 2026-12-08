@@ -7,8 +7,8 @@
 -- SECURITY INVOKER, so it adds no privilege: it runs with the caller's rights and the RLS
 -- policies decide, as when the owner moves an appointment and deletes a client one call at a
 -- time. "Owners manage appointments" and "Owners manage clients" let the studio's owner do
--- both; a trainer's update of client_id is refused by check_appointment_write, and a trainer
--- has no delete policy on clients.
+-- both; a trainer has no update or delete policy on clients, and check_appointment_write
+-- refuses a trainer's update of client_id.
 create function public.merge_online_client(p_online_client_id uuid, p_into_client_id uuid)
 returns void
 language plpgsql
@@ -18,10 +18,15 @@ as $$
 declare
   v_studio_id uuid;
 begin
-  -- Under RLS: a record of another studio is not found.
+  -- Under RLS: a record of another studio is not found. FOR UPDATE also needs an UPDATE policy
+  -- on the row, which only the owner has. It locks the record until the end of the transaction:
+  -- an appointment booked for it meanwhile waits on the foreign key check (FOR KEY SHARE) and
+  -- then fails it, instead of being written between the move and the delete and then removed
+  -- by ON DELETE CASCADE (postgresql.org/docs/17/explicit-locking.html, row-level locks).
   select c.studio_id into v_studio_id
   from public.clients c
-  where c.id = p_online_client_id and c.source = 'online';
+  where c.id = p_online_client_id and c.source = 'online'
+  for update;
   if not found then
     raise exception 'No online client record % in your studio', p_online_client_id;
   end if;
