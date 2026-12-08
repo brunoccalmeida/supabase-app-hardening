@@ -38,24 +38,32 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | README | Completo desde a M7 ([#93](https://github.com/brunoccalmeida/supabase-app-hardening/issues/93)), só em inglês (decisão no plano): At a Glance, "How this maps to a client brief", Before/After, comparação com o scanner, "What this review does not cover" ampliado, "Run locally". Só a linha de Before / After repete as ressalvas ("Still open") da seção do relatório; o mapeamento do brief e a tabela do scanner apontam para ela, exceto a O-7 (sem linha ali) e o F-9 no scanner ([#108](https://github.com/brunoccalmeida/supabase-app-hardening/issues/108)). `tests/config/finding-caveats.test.ts` confere presença e status; a lista dos lugares em `.claude/rules/finding-status.md` |
 | Modelo de ameaças | `docs/THREAT_MODEL.md` ([#123](https://github.com/brunoccalmeida/supabase-app-hardening/issues/123)), em inglês, com link no At a Glance do README: DFD em Mermaid com 5 fronteiras e os caminhos da secret key, STRIDE por fronteira, isolamento entre estúdios e passada curta de LINDDUN; cada linha aponta para o achado e o teste, ou diz "Not reviewed". Segue a `finding-status.md`; o `finding-caveats.test.ts` confere que cita todo ID que o README cita e as ressalvas. Os controles só conferidos à mão ficaram para a [#125](https://github.com/brunoccalmeida/supabase-app-hardening/issues/125) (P1), dividida em 5 sub-issues ([#130](https://github.com/brunoccalmeida/supabase-app-hardening/issues/130) a [#134](https://github.com/brunoccalmeida/supabase-app-hardening/issues/134)); a linha 1.1 tem teste desde a #130, 1.7, Identifying e T.3 desde a [#131](https://github.com/brunoccalmeida/supabase-app-hardening/issues/131) (`public-booking-scope.test.ts`) e 2.3 desde a [#132](https://github.com/brunoccalmeida/supabase-app-hardening/issues/132) (`trainer-own-studio-limits.test.ts`) e 2.7 desde a [#133](https://github.com/brunoccalmeida/supabase-app-hardening/issues/133) (`no_auth_metadata_in_rules.test.sql`) e 5.3 desde a [#134](https://github.com/brunoccalmeida/supabase-app-hardening/issues/134) (`previewAuthStorage.test.ts`), o que fecha a #125. Só à mão seguem a busca de chave secreta no bundle (3.3, [#139](https://github.com/brunoccalmeida/supabase-app-hardening/issues/139)) e as configurações do hospedado (3.4) |
 | Junção de fichas online | [#75](https://github.com/brunoccalmeida/supabase-app-hardening/issues/75): o dono junta uma ficha `online` a uma ficha `staff` do mesmo estúdio na tela de clientes; função `public.merge_online_client`, `SECURITY INVOKER` (a RLS de dono decide), sem `EXECUTE` para `anon`. Só no stack local |
+| Revisão por agente (M8) | [#95](https://github.com/brunoccalmeida/supabase-app-hardening/issues/95): seção "Cross-check against an AI agent with the Supabase MCP server" do `docs/AUDIT_REPORT.md`; prompt, `mcp.json` e os 3 relatórios crus em `docs/agent-review/`. O agente pegou F-1, F-2 e O-1 nas 3 rodadas, o F-7 em 1, e perdeu o que vive no código do servidor e no hospedado |
 | Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. A [#75](https://github.com/brunoccalmeida/supabase-app-hardening/issues/75) (juntar a ficha online
-   a um cliente existente) está feita. Não sobra P1 livre (a #53 e a #87 seguem `blocked`); entre as
-   P2, a de menor número é a
-   [#95](https://github.com/brunoccalmeida/supabase-app-hardening/issues/95) (M8: revisão por agente
-   com o MCP do Supabase, comparada com a revisão manual). Quem mudar uma fronteira, um achado ou um
+1. A [#95](https://github.com/brunoccalmeida/supabase-app-hardening/issues/95) (M8, revisão por agente com o MCP do Supabase) está feita. Não sobra P1 livre (a #53 e
+   a #87 seguem `blocked`); entre as P2, a de menor número é a
+   [#99](https://github.com/brunoccalmeida/supabase-app-hardening/issues/99) (o `supabase start`
+   local falha depois do `link`: a tag do PostgREST em `supabase/.temp/rest-version` não existe). Quem mudar uma fronteira, um achado ou um
    status atualiza o `docs/THREAT_MODEL.md` (seção 4 dele).
 2. A migration da O-7 (`20261130190000_…`), a da junção de fichas (`20261208120000_…`, #75) e o
    CAPTCHA do Auth (widget Turnstile próprio da origem pública) vão para o hospedado junto com o que
-   a [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) aplicar.
+   a [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) aplicar; na mesma janela, a
+   [#145](https://github.com/brunoccalmeida/supabase-app-hardening/issues/145) lê os default
+   privileges de funções em `public` no hospedado.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
    evidência do banco vinda das migrations da tag no stack local.
 
 ## Armadilhas e lembretes
 
+- **Migrations da tag no stack local** (#95): numa cópia da tag (`git worktree add --detach`),
+  troque o `config.toml` pelo `supabase/config.jsonc` atual, copie de `supabase/.temp/` só
+  `start-secrets` e os `*-version` (sem `project-ref` nem `linked-project.json`) e apague o `.env`
+  do gerador, cujo `SUPABASE_PROJECT_ID` faz o CLI procurar o container do projeto hospedado. Então
+  `supabase db reset` na cópia e `bun run db:seed` no repositório; no fim, `bun run smoke` volta o
+  banco à `main`.
 - **Config do Auth local só muda com reinício** (#72): o CLI lê o `.env.local` da raiz ao subir o
   stack, uma variável do shell vence o arquivo, e um container do Auth que já existe não pega
   config nova. Depois de mudar `supabase/config.jsonc` ou a `TURNSTILE_SECRET_KEY`: `bun run

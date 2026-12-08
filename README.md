@@ -34,6 +34,7 @@ launch". Each question such a brief asks, and where this repository answers it:
 | What should be fixed first? | Severity by the OWASP Risk Rating Methodology and a recommended order of fixes ([executive summary](docs/AUDIT_REPORT.md#executive-summary)) |
 | Will it stay fixed? | Each fix is one pull request with its test, and CI runs every test and the Security Advisor on each change ([Before / After](#before--after)). Hosted-project settings are checked in CI only as the config file declares them; the probes on the hosted project are in the report, not in CI. The local advisor in CI lacks lint 0029, which the dashboard raised for F-2, so F-2 is gated by its own test |
 | What did the builder's own scanner miss? | [Compared with the builder's own scanner](#compared-with-the-builders-own-scanner) |
+| Would an AI agent with database access catch the same? | Three runs of an agent limited to Supabase's MCP server, on the app as generated: in every run it found three of this review's database issues, and it missed what lives in server code and hosted settings ([cross-check](docs/AUDIT_REPORT.md#cross-check-against-an-ai-agent-with-the-supabase-mcp-server)) |
 
 What the client receives: the [report](docs/AUDIT_REPORT.md) with evidence and sources for each
 finding, the tests and the CI gate in this repository, and the fixes as separate pull requests.
