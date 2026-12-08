@@ -7,10 +7,7 @@
 import { expect, test } from "@playwright/test";
 import { studioA, studioB } from "../../scripts/seed/data";
 import { seedPassword } from "./db";
-import { calendarWeek, signIn } from "./session";
-
-// Both studios have seeded appointments in this week.
-const SHARED_WEEK = "2026-12-07";
+import { calendarWeek, fixTodayInSeededWeek, SEEDED_WEEK, signIn } from "./session";
 
 test("a signed-out visitor who opens a staff page is sent to sign in", async ({ page }) => {
   for (const path of ["/calendar", "/clients", "/team"]) {
@@ -32,7 +29,8 @@ test("the owner's calendar and client list show only their own studio", async ({
   const ownClient = studioA.clients[0]!.name;
   const otherClients = studioB.clients.map((c) => c.name);
 
-  await page.goto(calendarWeek(SHARED_WEEK));
+  await fixTodayInSeededWeek(page);
+  await page.goto(calendarWeek(SEEDED_WEEK));
   // The calendar renders a mobile and a desktop layout; only one is visible.
   await expect(page.getByText(ownClient).visible().first()).toBeVisible();
   for (const name of otherClients) await expect(page.getByText(name)).toHaveCount(0);

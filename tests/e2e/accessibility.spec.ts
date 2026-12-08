@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { studioA } from "../../scripts/seed/data";
 import { seedPassword } from "./db";
-import { calendarWeek, signIn } from "./session";
+import { calendarWeek, fixTodayInSeededWeek, SEEDED_WEEK, signIn } from "./session";
 
 const WCAG_A_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -26,11 +26,12 @@ test("the sign-in and public booking pages", async ({ page }) => {
 
 test("the owner's pages", async ({ page }) => {
   await signIn(page, studioA.owner.email, seedPassword);
-  // Each page is scanned once its data has arrived: a fixed calendar week with seeded
-  // appointments (not the current one, which changes with the date), and the seeded rows of
-  // the client list and the team.
+  // Each page is scanned once its data has arrived: the seeded calendar week, with "today" fixed
+  // inside it so the page does not change with the date, and the seeded rows of the client list
+  // and the team.
+  await fixTodayInSeededWeek(page);
   for (const [path, ready] of [
-    [calendarWeek("2026-12-07"), studioA.clients[0]!.name],
+    [calendarWeek(SEEDED_WEEK), studioA.clients[0]!.name],
     ["/clients", studioA.clients[0]!.name],
     ["/team", studioA.trainer.displayName],
   ] as const) {

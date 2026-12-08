@@ -3,9 +3,11 @@
 import { expect, test } from "@playwright/test";
 import { studioA } from "../../scripts/seed/data";
 import { observer, seedPassword } from "./db";
-import { calendarWeek, signIn } from "./session";
+import { calendarWeek, fixTodayInSeededWeek, signIn } from "./session";
 
-// A week with no seeded appointments, so the new one is the only card in the calendar.
+// A week with no seeded appointments, so the new one is the only card in the calendar. The
+// browser's "today" is fixed in the seeded week, outside this one, so phones open it on Monday,
+// the day the tests book, on any date (#141).
 const EMPTY_WEEK = "2027-01-04";
 const client = studioA.clients[0]!;
 const service = studioA.services[0]!;
@@ -37,6 +39,7 @@ test.describe("create and cancel an appointment", () => {
 
   test("the owner books an appointment and cancels it", async ({ page }) => {
     await signIn(page, studioA.owner.email, seedPassword);
+    await fixTodayInSeededWeek(page);
     await page.goto(calendarWeek(EMPTY_WEEK));
 
     await page.getByRole("button", { name: "New appointment" }).click();
@@ -105,6 +108,7 @@ test.describe("save over a taken time", () => {
   // not PostgreSQL's text with the constraint name (#48).
   test("the owner reads why an overlapping appointment is refused", async ({ page }) => {
     await signIn(page, studioA.owner.email, seedPassword);
+    await fixTodayInSeededWeek(page);
     await page.goto(calendarWeek(EMPTY_WEEK));
 
     await page.getByRole("button", { name: "New appointment" }).click();
@@ -144,6 +148,7 @@ test.describe("save over a taken time", () => {
     if (error) throw new Error(`could not insert the cancelled appointment: ${error.message}`);
 
     await signIn(page, studioA.owner.email, seedPassword);
+    await fixTodayInSeededWeek(page);
     await page.goto(calendarWeek(EMPTY_WEEK));
 
     await page.getByRole("button", { name: new RegExp(other.name) }).click();

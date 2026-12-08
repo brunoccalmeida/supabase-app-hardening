@@ -5,7 +5,7 @@
 Estado entre chats. Guarda só o estado atual e a próxima missão; decisões duradouras ficam
 no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada missão, no PR.
 
-## Estado em 2026-12-05
+## Estado em 2026-12-08
 
 | Item | Estado |
 | --- | --- |
@@ -41,11 +41,15 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Próxima missão
 
-1. A [#134](https://github.com/brunoccalmeida/supabase-app-hardening/issues/134) (linha 5.3) está feita
-   e fecha a [#125](https://github.com/brunoccalmeida/supabase-app-hardening/issues/125). Não sobra P1
-   livre (a #53 e a #87 seguem `blocked`): a próxima é a P2 de menor número, hoje a
-   [#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72). Quem mudar uma fronteira, um achado ou um
-   status atualiza o `docs/THREAT_MODEL.md` (seção 4 dele).
+1. A [#141](https://github.com/brunoccalmeida/supabase-app-hardening/issues/141) (E2E dependente da
+   data) está feita. A próxima é a
+   [#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72) (CAPTCHA no cadastro e no
+   login), **já implementada em commits locais** na branch `feat/72-auth-captcha` (código, testes,
+   CI e documentação; RED e sondas vistos): falta rebasear na `main`, rodar os portões e o E2E,
+   o `/mission:close-mission` (revisor, PR) e comentar na
+   [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) que aplicar o CAPTCHA no
+   hospedado vai com ela. Não sobra P1 livre (a #53 e a #87 seguem `blocked`). Quem mudar uma
+   fronteira, um achado ou um status atualiza o `docs/THREAT_MODEL.md` (seção 4 dele).
 2. A migration da O-7 (`20261130190000_…`) vai para o hospedado no próximo `supabase db push`, junto
    com o que a [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) aplicar.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
@@ -58,6 +62,13 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   `--localstorage-file`, no Node 26 desta máquina, ele encobriu o do jsdom e `localStorage` veio
   `undefined`. A CI usa o Node 24 do runner e não vê o problema. Teste que usa storage injeta um em
   memória com `vi.stubGlobal` (ver `previewAuthStorage.test.ts`).
+- **E2E que depende da data** (#141): fixar a semana na URL não basta, porque o calendário ainda
+  segue a data do navegador (no celular, abre no dia de hoje se ele cai na semana; destaca hoje).
+  Todo teste que abre uma semana fixa do calendário chama `fixTodayInSeededWeek` de
+  `tests/e2e/session.ts` antes do `goto`.
+- **Desfazer sonda sem perder edição** (#141): `git checkout <arquivo>` volta o arquivo inteiro ao
+  último commit e apaga também a correção ainda não commitada. Desfaça só a linha da sonda, ou
+  commite a correção antes da sonda.
 - **Toast some em 4 s** (#48): o sonner fecha o toast sozinho, e um `toHaveCount(0)` sobre o
   texto dele passa só porque espera o toast sumir. Afirme o texto inteiro do toast com
   `toHaveText`, que mostra o texto recebido quando falha.
