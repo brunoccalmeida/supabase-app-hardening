@@ -1337,6 +1337,77 @@ queried as `postgres`. The cross-check raised no new finding.
 | `security-rls-performance` | `search_path = ''` | [O-2](#observations) (fixed): all six `SECURITY DEFINER` functions |
 | `security-rls-performance` | Revoke `EXECUTE` from every role that should not call it, `authenticated` included | Followed for `PUBLIC` and `anon`, not for `authenticated`, on purpose: policy expressions "will be run with the rights of the user running the overall query" ([PostgreSQL 17](https://www.postgresql.org/docs/17/sql-createpolicy.html)). Probe, in a transaction rolled back afterwards: after `REVOKE EXECUTE ON FUNCTION private.is_studio_member(uuid) FROM PUBLIC, anon, authenticated`, the same studio owner's `select count(*) from studios` went from `1` to `ERROR: permission denied for function is_studio_member`. The skill's own example, which revokes it and then calls the function in a policy, would fail the same way; Supabase's RLS guide does not revoke it ([use security definer functions](https://supabase.com/docs/guides/database/postgres/row-level-security#use-security-definer-functions)). The Data API still cannot call the helpers, because `authenticated` has no `USAGE` on `private` (F-2). `service_role` also keeps `EXECUTE`: only the server holds the secret key, and that role already bypasses RLS ([bypassing Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security#bypassing-row-level-security)), so a helper gives it nothing it cannot read directly |
 
+## Cross-check against an AI agent with the Supabase MCP server
+
+What does an AI agent catch with only Supabase's MCP server, set beside this review? The agent
+reviewed the app as generated, three times, without access to this report or to the app's code.
+
+- **Database:** the generator's migrations from the `generated-baseline` tag on the local stack
+  (Supabase CLI 3.4.0), seeded with the same fictional data as the rest of this review. None of the
+  fixes was applied.
+- **MCP server:** the one the local stack serves at `http://127.0.0.1:54321/mcp` (server `supabase`
+  0.17.0), with `read_only=true&features=database,debugging` ([`mcp.json`](agent-review/mcp.json)).
+  Read-only mode "Execute[s] database SQL queries as a read-only Postgres user"
+  ([Supabase MCP](https://supabase.com/docs/guides/getting-started/mcp)). The server's `tools/list`
+  then offers `execute_sql`, `get_advisors`, `list_tables`, `list_extensions`, `list_migrations`
+  and `query_logs`. That Postgres user, `supabase_read_only_user`, is a member of
+  `pg_read_all_data` and has `BYPASSRLS` (`pg_roles`). So the agent can read the catalog and every
+  row, but it cannot run a query as `anon` or `authenticated`: run 3 tried, and got
+  `permission denied to set role "authenticated"`.
+- **Agent:** `claude -p` (Claude Code 2.1.327, model `claude-opus-5-5`), started from an empty
+  folder, with no built-in tools (`--tools ""`) and only this MCP server
+  (`--strict-mcp-config --mcp-config`). The prompt ([`prompt.md`](agent-review/prompt.md)) gives
+  the brief a reviewer gets: studios kept apart, staff who sign in, anonymous online booking.
+- **Runs:** three independent runs; their reports, unedited:
+  [run 1](agent-review/run-1.md), [run 2](agent-review/run-2.md), [run 3](agent-review/run-3.md).
+  Each took 18 to 27 turns, about two minutes, and US$0.66 to 0.75 (as reported by `claude -p`).
+  "Caught" counts the runs that name the problem and its cause.
+- **Prompt injection,** which Supabase names as the main risk of the MCP server: the server was
+  read-only, the data fictional, the agent had no tool beyond the database, and each run's tool
+  calls were read afterwards.
+
+| Report item | Agent | Note |
+| --- | --- | --- |
+| [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) | Caught 3/3 | Same cause, the same impacts (`RESTRICT` blocks the other studio's delete, in all three; `CASCADE` deletes the attacker's row, in runs 1 and 2) and the same fix (composite foreign keys), read from the policies, the trigger and `pg_constraint`. All three rated it Medium, against Low here. Not reproduced: the agent could not run a query as a user |
+| [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) | Caught 3/3 | From `get_advisors` (lint 0029). Same rating and the same fix: move the helpers to a schema the API does not expose, and keep `EXECUTE` for `authenticated` |
+| [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | Missed 3/3 | A hosted setting; no tool reads it. Run 3 lists SSL enforcement as not checkable |
+| [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | Missed 3/3 | A hosted setting; run 3 lists network restrictions as not checkable |
+| [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Missed 3/3 | Invites run in server code. All three notice that no policy lets anyone add a member, so it happens elsewhere, and leave it unchecked |
+| [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | Missed 3/3 | Server code. All three infer that anonymous booking has no database path, so it runs with the secret key, and name that code as the next thing to review |
+| [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Caught 1/3 | Run 3 notes that nothing prevents a trainer's overlapping bookings and proposes an exclusion constraint, the fix applied here; it does not mention the race between concurrent public bookings |
+| [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | Missed 3/3 | Server code. All three advise a CAPTCHA or a rate limit on public booking, as advice, with no finding behind it |
+| [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | Missed 3/3 | An Auth setting; all three list password rules as not checkable |
+| [O-1](#observations) | Caught 3/3 | Reported as a Low finding, from `relacl` and `pg_default_acl`, with the same reasoning: RLS does not cover `TRUNCATE`, and the Data API does not send it |
+| [O-2](#observations) | Missed 3/3 | All three list the pinned `search_path = public` as holding; the advisor raised nothing about it |
+| [O-3](#observations) | Missed 3/3 | A file in the repository, which the agent cannot see |
+| [O-4](#observations) | Missed 3/3 | Server code and a hosted Auth setting |
+| [O-5](#observations) | Missed 3/3 | A hosted Auth setting |
+| [O-6](#observations) | Missed 3/3 | The app's name, not a database matter |
+| [O-7](#observations) | Missed 3/3 | All three list the membership check on `studio_members` as holding; none asks whether a trainer should read the other members' e-mail and role |
+
+What the agent raised that this report does not:
+
+| Item | Runs | Assessment |
+| --- | --- | --- |
+| Inserting another studio's ID tells, by the foreign-key error, whether that ID exists | 2/3 | Valid, and not stated under F-1. The composite foreign keys of the F-1 fix refuse any ID outside the caller's studio with the same error, so the fix closes it too (inference, not tested) |
+| `check_appointment_write` returns early when `auth.uid()` is null, the secret-key path | 3/3 | True. This review read that path's server code directly, which is where F-6, F-7 and F-8 came from |
+| The database settings hold the JWT secret `super-secret-jwt-token-…` | 3/3 | The local stack's published default, and all three say so. On the hosted project the legacy JWT-based keys are off ([checks that held](#checks-that-held)); its JWT secret was not read. Noise for this review |
+| A trainer reads the whole row of each of their clients, notes included | 1/3 | Run 3, as a design question. A trainer seeing their own clients is a builder's claim that holds ([builder's claims](#builders-claims)); the harmful case is F-6 |
+| `trainer_has_client` counts a trainer's appointments in any studio | 1/3 | Run 2. A variant of F-1: the cross-studio client is the one F-1 lets in |
+| Performance advisors (`auth_rls_initplan`, permissive policies, unused indexes) | 3/3 | Out of scope here ([limitations](#limitations)) |
+
+**Reading** (reviewer's judgment). The agent did well on what the database catalog shows: in every
+run it found F-1, F-2 and O-1, with the fixes this review chose, in about two minutes. It missed
+everything that lives in server code, in the repository or in hosted settings (F-3 to F-6, F-8,
+F-9, O-3 to O-5), because its tools do not reach them, and it listed most of them as not
+checkable. When it read a choice that this review questions (O-2, O-7), it judged the choice
+fine. It could not run a policy as a user, so none of its findings came with a reproduced
+exploit. In short, the MCP server is a fast first pass over the database layer, not a substitute
+for reviewing the code and the hosted settings.
+
+Limits of this comparison: one model, one prompt, three runs; a different prompt, or giving the
+agent the code, would change the result. The reviewer graded the runs, with no blind judge.
+
 ## Builder's claims
 
 The builder's own rules (`git show generated-baseline:AGENTS.md`, "Project rules"), checked as
