@@ -1372,18 +1372,18 @@ reviewed the app as generated, three times, without access to this report or to 
 | [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) | Caught 3/3 | From `get_advisors` (lint 0029). Same rating and the same fix: move the helpers to a schema the API does not expose, and keep `EXECUTE` for `authenticated` |
 | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | Missed 3/3 | A hosted setting; no tool reads it. Run 3 lists SSL enforcement as not checkable |
 | [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | Missed 3/3 | A hosted setting; run 3 lists network restrictions as not checkable |
-| [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Missed 3/3 | Invites run in server code. All three notice that no policy lets anyone add a member, so it happens elsewhere, and leave it unchecked |
+| [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Missed 3/3 | Invites run in server code. Runs 1 and 2 notice that no policy lets anyone add a member, so it happens elsewhere, and leave it unchecked; run 3 lists only that nobody can add themselves |
 | [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | Missed 3/3 | Server code. All three infer that anonymous booking has no database path, so it runs with the secret key, and name that code as the next thing to review |
 | [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Caught 1/3 | Run 3 notes that nothing prevents a trainer's overlapping bookings and proposes an exclusion constraint, the fix applied here; it does not mention the race between concurrent public bookings |
 | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | Missed 3/3 | Server code. All three advise a CAPTCHA or a rate limit on public booking, as advice, with no finding behind it |
-| [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | Missed 3/3 | An Auth setting; all three list password rules as not checkable |
+| [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | Missed 3/3 | An Auth setting; runs 1 and 2 list password rules, and run 3 leaked-password protection, as not checkable |
 | [O-1](#observations) | Caught 3/3 | Reported as a Low finding, from `relacl` and `pg_default_acl`, with the same reasoning: RLS does not cover `TRUNCATE`, and the Data API does not send it |
-| [O-2](#observations) | Missed 3/3 | All three list the pinned `search_path = public` as holding; the advisor raised nothing about it |
+| [O-2](#observations) | Missed 3/3 | All three list the pinned `search_path = public` as holding; `get_advisors` (security) returned only the three lint 0029 entries of F-2 |
 | [O-3](#observations) | Missed 3/3 | A file in the repository, which the agent cannot see |
 | [O-4](#observations) | Missed 3/3 | Server code and a hosted Auth setting |
 | [O-5](#observations) | Missed 3/3 | A hosted Auth setting |
 | [O-6](#observations) | Missed 3/3 | The app's name, not a database matter |
-| [O-7](#observations) | Missed 3/3 | All three list the membership check on `studio_members` as holding; none asks whether a trainer should read the other members' e-mail and role |
+| [O-7](#observations) | Missed 3/3 | All three find every read policy, `studio_members` included, scoped to the caller's studio and list that as holding; none asks whether a trainer should read the other members' e-mail and role |
 
 What the agent raised that this report does not:
 
@@ -1399,8 +1399,8 @@ What the agent raised that this report does not:
 **Reading** (reviewer's judgment). The agent did well on what the database catalog shows: in every
 run it found F-1, F-2 and O-1, with the fixes this review chose, in about two minutes. It missed
 everything that lives in server code, in the repository or in hosted settings (F-3 to F-6, F-8,
-F-9, O-3 to O-5), because its tools do not reach them, and it listed most of them as not
-checkable. When it read a choice that this review questions (O-2, O-7), it judged the choice
+F-9, O-3 to O-5), because its tools do not reach them; every run named those areas (server code, Auth
+settings, platform settings) as out of its reach. When it read a choice that this review questions (O-2, O-7), it judged the choice
 fine. It could not run a policy as a user, so none of its findings came with a reproduced
 exploit. In short, the MCP server is a fast first pass over the database layer, not a substitute
 for reviewing the code and the hosted settings.

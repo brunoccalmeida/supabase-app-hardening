@@ -251,7 +251,8 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 
 ### P2
 
-8. Camada de IA: revisão com agente (MCP do Supabase, `get_advisors`) comparada à manual.
+8. ~~Camada de IA: revisão com agente (MCP do Supabase, `get_advisors`) comparada à manual.~~
+   Feita na [#95] (ver o registro de decisões, 2026-12-08).
 
 ## Regras
 
@@ -475,7 +476,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     entra como fonte de conferência citada na M2a, não instalada: a descrição dela se
     sobrepõe à da `supabase-docs`, e o `npx skills` não mostrou como fixar versão.
   - Supabase MCP fica na missão 8 (P2): o stack local expõe só um subconjunto das
-    ferramentas (não verificado se inclui `get_advisors`), e o risco principal é injeção de
+    ferramentas (não verificado se inclui `get_advisors`; a [#95] viu que inclui), e o risco principal é injeção de
     prompt (<https://supabase.com/docs/guides/getting-started/mcp>).
   - `/security-review` e os plugins `claude-security`/`security-guidance` leem código e diff,
     não um serviço rodando (<https://code.claude.com/docs/en/security-guidance>); daí
@@ -1242,6 +1243,27 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     a taxa de devolução" (detalhe da configuração, na seção), e as linhas da O-7 dizem "every
     member" como o título da seção, que registra que só o owner e o próprio trainer foram
     observados (um trainer por estúdio no seed).
+- **2026-12-08 ([#95]):** a revisão por agente (M8) roda **só com o MCP do stack local, somente
+  leitura, contra as migrations da tag** `generated-baseline`, e vira uma seção do relatório
+  ("Cross-check against an AI agent with the Supabase MCP server"), com os relatórios crus em
+  `docs/agent-review/`.
+  - **Servidor:** `http://127.0.0.1:54321/mcp?read_only=true&features=database,debugging`. O
+    `tools/list` do servidor (`supabase` 0.17.0, CLI 3.4.0) mostrou `get_advisors`, o que fecha a
+    dúvida da M8 no registro de 2026-11-28; com `read_only=true` o `apply_migration` some. O usuário do modo somente
+    leitura, `supabase_read_only_user`, tem `BYPASSRLS` e `pg_read_all_data` (`pg_roles`), e não
+    consegue `SET ROLE authenticated`: o agente lê as policies, não as executa.
+  - **Agente isolado:** `claude -p` de uma pasta vazia, `--tools ""`, `--strict-mcp-config
+    --mcp-config docs/agent-review/mcp.json`, `--allowedTools mcp__supabase`, `--setting-sources
+    project`; sem acesso ao repositório nem ao código do app. Fora do `.mcp.json` versionado, para
+    nenhuma sessão de trabalho ganhar o servidor sem pedir.
+  - **Contra a tag, não a `main`:** a `main` já tem as correções, e o agente "perderia" achados que
+    não existem mais no banco. Mesmo seed fictício da revisão manual.
+  - **Três rodadas, conta por rodada:** a saída de um modelo varia; o relatório mostra "n/3" em vez
+    de um sim ou não. Sem juiz cego: quem corrigiu as rodadas foi o revisor (limitação escrita).
+  - **Injeção de prompt** (o risco que a doc do MCP aponta,
+    <https://supabase.com/docs/guides/getting-started/mcp>): somente leitura, dados fictícios,
+    nenhuma ferramenta além do banco, chamadas lidas depois de cada rodada.
+
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
 [#5]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/5
@@ -1289,3 +1311,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#50]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/50
 [#121]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/121
 [#74]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/74
+[#95]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/95
