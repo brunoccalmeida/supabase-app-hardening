@@ -64,7 +64,8 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   memória com `vi.stubGlobal` (ver `previewAuthStorage.test.ts`).
 - **E2E que depende da data** (#141): fixar a semana na URL não basta, porque o calendário ainda
   segue a data do navegador (no celular, abre no dia de hoje se ele cai na semana; destaca hoje).
-  Teste do calendário semeado chama `fixTodayInSeededWeek` de `tests/e2e/session.ts` antes de abri-lo.
+  Todo teste que abre uma semana fixa do calendário chama `fixTodayInSeededWeek` de
+  `tests/e2e/session.ts` antes do `goto`.
 - **Desfazer sonda sem perder edição** (#141): `git checkout <arquivo>` volta o arquivo inteiro ao
   último commit e apaga também a correção ainda não commitada. Desfaça só a linha da sonda, ou
   commite a correção antes da sonda.
