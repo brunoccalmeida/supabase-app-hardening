@@ -270,6 +270,10 @@ export type Database = {
         Returns: undefined;
       };
       claim_booking_attempt: { Args: { p_client_ip: unknown }; Returns: boolean };
+      merge_online_client: {
+        Args: { p_into_client_id: string; p_online_client_id: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;

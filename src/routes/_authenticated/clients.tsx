@@ -10,6 +10,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogFooter,
@@ -54,6 +61,22 @@ function Clients() {
   const del = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("clients").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["clients", studio.id] });
+      qc.invalidateQueries({ queryKey: ["appointments"] });
+      setEditing(null);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const merge = useMutation({
+    mutationFn: async (v: { onlineId: string; intoId: string }) => {
+      const { error } = await supabase.rpc("merge_online_client", {
+        p_online_client_id: v.onlineId,
+        p_into_client_id: v.intoId,
+      });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -161,8 +184,68 @@ function Clients() {
               onSubmit={(v) => save.mutate({ ...v, ...(editing.id ? { id: editing.id } : {}) })}
             />
           )}
+          {editing?.id && editing.source === "online" && (
+            <MergeOnlineClient
+              online={editing as Client}
+              candidates={data.filter((c) => c.source === "staff")}
+              pending={merge.isPending}
+              onMerge={(intoId) => merge.mutate({ onlineId: editing.id!, intoId })}
+            />
+          )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+// An online booking always creates its own record (F-6), so a person who already is a client
+// has two. Merging moves the online record's appointments to the existing client and deletes
+// the online record.
+function MergeOnlineClient({
+  online,
+  candidates,
+  pending,
+  onMerge,
+}: {
+  online: Client;
+  candidates: Client[];
+  pending: boolean;
+  onMerge: (intoId: string) => void;
+}) {
+  const [intoId, setIntoId] = useState("");
+  const into = candidates.find((c) => c.id === intoId);
+  return (
+    <div className="space-y-2 border-t pt-4">
+      <Label>Merge into an existing client</Label>
+      <p className="text-sm text-muted-foreground">
+        Moves this record&apos;s appointments to the client you choose, then deletes this record.
+        Nobody confirmed this e-mail address: check it is the same person first.
+      </p>
+      <div className="flex gap-2">
+        <Select value={intoId} onValueChange={setIntoId}>
+          <SelectTrigger aria-label="Existing client">
+            <SelectValue placeholder="Choose a client" />
+          </SelectTrigger>
+          <SelectContent>
+            {candidates.map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.name}
+                {c.email ? ` (${c.email})` : ""}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!into || pending}
+          onClick={() => {
+            if (into && confirm(`Merge ${online.name} into ${into.name}?`)) onMerge(into.id);
+          }}
+        >
+          Merge
+        </Button>
+      </div>
     </div>
   );
 }
