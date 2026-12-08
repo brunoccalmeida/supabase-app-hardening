@@ -127,8 +127,9 @@ changed nothing that stayed: it probed the routes the second window had left out
 prober's addresses allowed for a few minutes and removed (F-4). The network restrictions and SSL
 enforcement were still applied after the pause. Custom SMTP (O-5) and the hosted Site URL and Redirect URLs (O-4) were not applied:
 they wait for the client's sending domain and a public deployment
-([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)). O-7's migration came
-after these windows and is not on the hosted project yet.
+([#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87)). O-7's migration and
+the F-6 merge's ([#75](https://github.com/brunoccalmeida/supabase-app-hardening/issues/75)) came
+after these windows and are not on the hosted project yet.
 
 ## Inventory of the exposed schemas
 
@@ -754,9 +755,21 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     client) and the orphan check in
     [`f7-concurrent-double-booking.test.ts`](../tests/isolation/f7-concurrent-double-booking.test.ts),
     in the `rls-gates` CI job.
-  - **Still open:** the studio's client list can now hold two records for one person, which the
-    studio merges by hand; the app has no merge. A booking still takes the slot before anyone
-    confirms the e-mail (F-8).
+  - **Merge** ([#75](https://github.com/brunoccalmeida/supabase-app-hardening/issues/75)): an
+    own record per booking means one person can have two. The owner merges an online record into
+    an existing staff-created client of the same studio from the client list: the function
+    `public.merge_online_client` moves the appointments and deletes the online record in one
+    transaction
+    ([migration](../supabase/migrations/20261208120000_merge_online_client.sql)). It is
+    `SECURITY INVOKER`, so the RLS policies decide who can run it, as when the owner does both
+    steps one at a time; a trainer, another studio's owner and an anonymous visitor are refused.
+    Nothing confirms that the two records are the same person: the owner checks.
+    Proof: [`online-client-merge.test.ts`](../tests/isolation/online-client-merge.test.ts) in the
+    `rls-gates` CI job (the database state after each call) and the E2E journey
+    [`merge-online-client.spec.ts`](../tests/e2e/merge-online-client.spec.ts).
+  - **Still open:** the merge is not yet applied to the hosted project, which is paused; it goes
+    with the next `supabase db push`. A booking still takes the slot before anyone confirms the
+    e-mail (F-8).
 
 ### F-7: Concurrent public bookings can double-book a trainer
 

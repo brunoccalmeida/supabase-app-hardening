@@ -135,6 +135,7 @@ The secret-key paths, where tenant isolation depends on code rather than on RLS:
 | 2.7 | E | A policy trusts data the user can edit in their own Auth record | No finding | No policy or function reads `user_metadata` or `app_metadata` ([checks that held](AUDIT_REPORT.md#checks-that-held)). [`no_auth_metadata_in_rules.test.sql`](../supabase/tests/database/no_auth_metadata_in_rules.test.sql) reads the catalog: the policies' expressions and the function bodies in `public` and `private` |
 | 2.8 | E | A new table ships without RLS | No finding | The Security Advisor's security lints fail the `rls-gates` job in CI |
 | 2.9 | D | Policies slow down as tables grow | Not reviewed | Database performance is outside the review |
+| 2.10 | T | A trainer, another studio's owner or a visitor calls `merge_online_client` through `/rpc` to move a studio's appointments or delete a client record | No finding (the merge was added in the fix phase, [#75](https://github.com/brunoccalmeida/supabase-app-hardening/issues/75)) | `SECURITY INVOKER`, so the owner-only policies on `clients` and `appointments` decide; no `EXECUTE` for `anon`; [`online-client-merge.test.ts`](../tests/isolation/online-client-merge.test.ts). Not yet applied to the hosted project (open items with F-6 in [Before / After](../README.md#before--after)) |
 
 ### B3. Operator ↔ hosted project
 
