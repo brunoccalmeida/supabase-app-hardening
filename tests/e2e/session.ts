@@ -30,9 +30,9 @@ export const SEEDED_WEEK = "2026-12-07";
 // What the calendar shows still follows the browser's date: on phones it shows one day, today
 // if today is in the week, otherwise Monday, and it highlights today (#141). Fixing the browser's
 // "now" at the seeded week's Monday makes the page the same on any date. setFixedTime fixes
-// Date.now and new Date() for the whole browser context and keeps timers running
-// (https://playwright.dev/docs/clock); /_authenticated renders only in the browser (ssr: false),
-// so the server's real date does not disagree with it.
+// Date.now and new Date() and keeps timers running, for the whole browser context
+// (https://playwright.dev/docs/api/class-clock); /_authenticated renders only in the browser
+// (ssr: false), so the server's real date does not disagree with it.
 export async function fixTodayInSeededWeek(page: Page): Promise<void> {
   await page.clock.setFixedTime(new Date(`${SEEDED_WEEK}T12:00:00Z`));
 }
