@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { expect } from "vitest";
 import { studioA } from "../../scripts/seed/data";
+import { DUMMY_TURNSTILE_TOKEN } from "../../scripts/seed/turnstile";
 import { observer } from "./clients";
 import { callServerFn, resultOf } from "./server-fn";
 
@@ -41,10 +42,6 @@ export async function freeSlots(date: string): Promise<string[]> {
 }
 
 export type Visitor = { name: string; email: string; phone: string };
-
-// The token Cloudflare's Turnstile test sitekeys produce
-// (https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
-export const DUMMY_TURNSTILE_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 
 // A visitor's address, sent as CF-Connecting-IP, the header Cloudflare's edge sets to the
 // client IP (https://developers.cloudflare.com/fundamentals/reference/http-headers/). Random

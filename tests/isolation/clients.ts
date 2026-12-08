@@ -7,6 +7,7 @@ import { createClient, type PostgrestError, type SupabaseClient } from "@supabas
 import { expect } from "vitest";
 import type { SeedUser } from "../../scripts/seed/data";
 import { readSeedEnv } from "../../scripts/seed/env";
+import { DUMMY_TURNSTILE_TOKEN } from "../../scripts/seed/turnstile";
 
 // Refuses a URL that is not the local stack, so attacks never reach a hosted project.
 const env = readSeedEnv(process.env);
@@ -21,6 +22,7 @@ export async function signedIn(user: SeedUser): Promise<SupabaseClient> {
   const { data, error } = await db.auth.signInWithPassword({
     email: user.email,
     password: env.password,
+    options: { captchaToken: DUMMY_TURNSTILE_TOKEN },
   });
   if (error || data.user?.id !== user.id) {
     throw new Error(`${user.email} could not sign in: ${error?.message ?? "wrong user id"}`);

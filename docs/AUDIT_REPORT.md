@@ -965,9 +965,15 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
       with `weak_password` (`reasons: ["length"]`); supabase-js treats it as a success
       (`data.weakPassword`, no error), and the app does not ask the user to change the password.
       The hosted project had no accounts when the policy was applied.
-    - **No CAPTCHA:** CAPTCHA on sign-up and sign-in is not turned on here, because it changes
-      every password sign-in, including the seed and the tests. It is tracked in
-      [#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72), and until then guessing is slowed only by the per-IP rate limits.
+    - **CAPTCHA only in the local stack:** [`supabase/config.jsonc`](../supabase/config.jsonc)
+      turns on CAPTCHA with Cloudflare Turnstile ([#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72)), and the sign-in page sends
+      the token on sign-up and sign-in. [`f9-auth-captcha.test.ts`](../tests/isolation/f9-auth-captcha.test.ts)
+      proves it against the local Auth server: a sign-up or sign-in without a token is refused
+      with `captcha_failed`, with no user created and no session handed out. It is not applied
+      to the hosted project: it needs a Turnstile widget with keys of its own for the app's
+      public origin, which comes with the deployment in [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87), and no source found says
+      the Free plan includes CAPTCHA. Until then, guessing against the hosted project is
+      slowed only by the per-IP rate limits.
 
 ## Observations
 
@@ -1113,13 +1119,13 @@ Not findings: no risk was shown, but each goes beyond what is needed.
     and in [Auth v2.199.0](https://github.com/supabase/auth/tree/v2.199.0) both the admin invite the
     app sends with the secret key and the sign-up confirmation go through the one limiter in
     `sendEmail` (`mail.go`), with no exemption for the secret key (reviewer's reading of the source,
-    not run). Reviewer's judgment: sign-up has no CAPTCHA yet
-    ([#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72)) and any owner can
+    not run). Reviewer's judgment: sign-up on the hosted project has no CAPTCHA yet
+    ([#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72) turned it on only locally; F-9) and any owner can
     invite any address, so at 30 per hour an attacker could spend the day's quota in about three
     hours. 4 per hour (96 a day) keeps under the quota; raise it with the plan.
   - **What the limit does not cover:** it caps the volume, not the bounce rate. E-mail to made-up
-    addresses can still bounce above Resend's 4% and pause sending until sign-up has a CAPTCHA
-    ([#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72)). The limit is per
+    addresses can still bounce above Resend's 4% and pause sending until sign-up on the hosted
+    project has a CAPTCHA ([#72](https://github.com/brunoccalmeida/supabase-app-hardening/issues/72), local only; F-9). The limit is per
     project, so 4 fake sign-ups in an hour also hold back that hour's real confirmations and
     invites; the built-in service allows only 2.
   - **Still open:** the sender is `no-reply@auth.example.com`, a placeholder: IANA reserves

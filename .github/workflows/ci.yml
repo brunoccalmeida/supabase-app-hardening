@@ -141,6 +141,17 @@ jobs:
   rls-gates:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Cloudflare's Turnstile test keys, public by design
+    # (developers.cloudflare.com/turnstile/troubleshooting/testing/): the always-pass
+    # secret accepts the dummy token the seed and the tests send. Auth reads the secret
+    # through env() in supabase/config.jsonc (auth.captcha, #72), so `supabase start`
+    # needs it; createBooking (F-8) reads it too, and the isolation suite refuses any
+    # other. The site key is for the browser widget on /auth and the booking page (E2E).
+    # Both checks call the real Siteverify: a red run with captcha_failed or "We could
+    # not confirm you are not a robot" may be the network.
+    env:
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
 
     steps:
       # The stack's host ports (54320-54329, supabase/config.jsonc) lie inside
@@ -239,16 +250,9 @@ jobs:
         if: ${{ !cancelled() && steps.start.outcome == 'success' }}
         run: bun run smoke
 
-      # createBooking validates a Cloudflare Turnstile token (F-8); the suite
-      # sends the dummy token with Cloudflare's always-pass test secret key,
-      # public by design (developers.cloudflare.com/turnstile/troubleshooting/testing/),
-      # and the suite refuses any other secret. The check still calls the real
-      # Siteverify, and createBooking refuses when it cannot be reached: a red run
-      # with "We could not confirm you are not a robot" may be the network.
+      # The Turnstile keys come from the job's env (see the job's comment).
       - name: Run the isolation tests
         if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
-        env:
-          TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
         run: bun run test:isolation
 
       # Chromium only: both Playwright projects (desktop and Pixel 7) run on it. Playwright

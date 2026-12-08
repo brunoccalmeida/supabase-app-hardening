@@ -823,6 +823,28 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **CAPTCHA no cadastro e no login:** fica para a [#72] (P2). Ligado, exige token em todo
     login com senha (seed, `smoke`, `signedIn()` dos testes), e nenhuma fonte achada diz se o
     plano Free o inclui; com 15 caracteres, adivinhar fica bem mais caro.
+- **2026-12-08 ([#72]):** **CAPTCHA (Cloudflare Turnstile) no cadastro e no login, só no stack
+  local.** `auth.captcha` no `supabase/config.jsonc`, com o secret por
+  `env(TURNSTILE_SECRET_KEY)`, a mesma variável do F-8; a tela `/auth` usa o mesmo widget da
+  página de agendamento e passa `captchaToken` em `signUp` e `signInWithPassword`.
+  - **Fontes:** o CLI 3.4.0 passa `auth.captcha` ao Auth como `GOTRUE_SECURITY_CAPTCHA_*`
+    (`packages/stack/src/services/AuthSettings.ts`, tag `v3.4.0`) e resolve `env(NOME)` em
+    qualquer folha de texto (`packages/config/src/lib/env.ts`); o Auth v2.198.0, o do CLI 3.4.0,
+    exige o token em `/signup`, `/token` com senha, `/otp`, `/magiclink`, `/recover` e `/resend`,
+    não no refresh nem no admin, e recusa sem token com `captcha_failed`
+    (`internal/api/middleware.go`, tag `v2.198.0`).
+  - **Observado:** o CLI lê o `.env.local` da raiz (o valor não estava no shell); uma variável do
+    shell vence o arquivo; um container do Auth que já existe só pega a configuração nova depois
+    de `supabase stop` e `start`. Daí o README pedir o reinício depois de criar o `.env.local`, e
+    a CI pôr as chaves de teste no `env` do job `rls-gates`, antes do `supabase start`.
+  - **Testes e seed:** todo login com senha passa o token fictício da Cloudflare
+    (`scripts/seed/turnstile.ts`), que só o secret de teste "sempre aprova" aceita. Exigência
+    nova, não atalho: sem o token, o `signsIn(changer, fourteen)` do F-9 daria `false` pelo
+    CAPTCHA e não pela senha.
+  - **Hospedado fica para a [#87]:** precisa de um widget Turnstile com chaves próprias para a
+    origem pública do app, que vem com o deploy; e nenhuma fonte achada diz se o plano Free
+    inclui CAPTCHA (a página de preços não tem a linha). A ressalva do F-9 passa de "sem CAPTCHA"
+    para "CAPTCHA só local".
 - **2026-11-29 (M5b-4, [#59]):** correção do F-6: **todo agendamento online cria uma ficha
   própria**, marcada em `clients.source = 'online'` (as demais ficam `'staff'`), com o selo
   "Booked online, e-mail not confirmed" na lista de clientes e no seletor do calendário. A

@@ -14,6 +14,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { studioA, studioB, type SeedUser } from "../../scripts/seed/data";
 import { readSeedEnv } from "../../scripts/seed/env";
+import { DUMMY_TURNSTILE_TOKEN } from "../../scripts/seed/turnstile";
 import { anonClient, expectNoRows, observer, rowsIn, signedIn } from "./clients";
 import { TEST_DOMAIN } from "./public-booking";
 import { callServerFn, resultOf } from "./server-fn";
@@ -57,7 +58,11 @@ async function tokenOf(user: SeedUser): Promise<string> {
 
 async function sessionFor(email: string) {
   const db = anonClient();
-  const { data, error } = await db.auth.signInWithPassword({ email, password });
+  const { data, error } = await db.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: DUMMY_TURNSTILE_TOKEN },
+  });
   if (error || !data.session) throw new Error(`${email} could not sign in: ${error?.message}`);
   return { db, token: data.session.access_token, userId: data.session.user.id };
 }

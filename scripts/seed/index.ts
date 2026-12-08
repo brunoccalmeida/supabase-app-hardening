@@ -8,6 +8,7 @@ import { defaultHours } from "../../src/lib/studio-hours";
 import { studios, type SeedStudio, type SeedUser } from "./data";
 import { readSeedEnv, type SeedEnv } from "./env";
 import { assertLocalStackIsThisProject } from "./stack-owner";
+import { DUMMY_TURNSTILE_TOKEN } from "./turnstile";
 
 type Db = SupabaseClient<Database>;
 
@@ -37,7 +38,11 @@ async function createUser(admin: Db, user: SeedUser, password: string): Promise<
 
 async function signIn(env: SeedEnv, user: SeedUser): Promise<Db> {
   const db = createClient<Database>(env.url, env.publishableKey, { auth: noSession });
-  const { error } = await db.auth.signInWithPassword({ email: user.email, password: env.password });
+  const { error } = await db.auth.signInWithPassword({
+    email: user.email,
+    password: env.password,
+    options: { captchaToken: DUMMY_TURNSTILE_TOKEN },
+  });
   check(`sign in ${user.email}`, error);
   return db;
 }

@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../../src/integrations/supabase/types";
 import { studios } from "./data";
 import { readSeedEnv } from "./env";
+import { DUMMY_TURNSTILE_TOKEN } from "./turnstile";
 
 const env = readSeedEnv(process.env);
 
@@ -15,6 +16,7 @@ for (const studio of studios) {
     const { data, error } = await db.auth.signInWithPassword({
       email: user.email,
       password: env.password,
+      options: { captchaToken: DUMMY_TURNSTILE_TOKEN },
     });
     if (error || data.user?.id !== user.id) {
       throw new Error(`${user.email} could not sign in: ${error?.message ?? "wrong user id"}`);

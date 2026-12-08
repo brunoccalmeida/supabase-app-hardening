@@ -14,6 +14,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { studioA, studioB } from "../../scripts/seed/data";
 import { readSeedEnv } from "../../scripts/seed/env";
+import { DUMMY_TURNSTILE_TOKEN } from "../../scripts/seed/turnstile";
 import { anonClient, observer, rowsIn, signedIn } from "./clients";
 import { TEST_DOMAIN } from "./public-booking";
 import { callServerFn, resultOf, type ServerFnReply } from "./server-fn";
@@ -57,7 +58,11 @@ beforeEach(async () => {
 afterAll(removeFixtures);
 
 async function victimToken(): Promise<string> {
-  const { data, error } = await anonClient().auth.signInWithPassword({ email: victim, password });
+  const { data, error } = await anonClient().auth.signInWithPassword({
+    email: victim,
+    password,
+    options: { captchaToken: DUMMY_TURNSTILE_TOKEN },
+  });
   if (error || !data.session) throw new Error(`${victim} could not sign in: ${error?.message}`);
   return data.session.access_token;
 }
