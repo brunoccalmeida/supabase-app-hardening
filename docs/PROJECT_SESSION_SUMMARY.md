@@ -50,7 +50,9 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
    status atualiza o `docs/THREAT_MODEL.md` (seção 4 dele).
 2. A migration da O-7 (`20261130190000_…`), a da junção de fichas (`20261208120000_…`, #75) e o
    CAPTCHA do Auth (widget Turnstile próprio da origem pública) vão para o hospedado junto com o que
-   a [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) aplicar.
+   a [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) aplicar; na mesma janela, a
+   [#145](https://github.com/brunoccalmeida/supabase-app-hardening/issues/145) lê os default
+   privileges de funções em `public` no hospedado.
 3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
    evidência do banco vinda das migrations da tag no stack local.
 

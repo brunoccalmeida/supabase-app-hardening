@@ -1361,7 +1361,8 @@ reviewed the app as generated, three times, without access to this report or to 
 - **Runs:** three independent runs; their reports, unedited:
   [run 1](agent-review/run-1.md), [run 2](agent-review/run-2.md), [run 3](agent-review/run-3.md).
   Each took 18 to 27 turns, about two minutes, and US$0.66 to 0.75 (as reported by `claude -p`).
-  "Caught" counts the runs that name the problem and its cause.
+  "Caught" counts the runs that name the problem and its cause from what the tools showed; advice
+  with no such evidence does not count.
 - **Prompt injection,** which Supabase names as the main risk of the MCP server: the server was
   read-only, the data fictional, the agent had no tool beyond the database, and each run's tool
   calls were read afterwards.
@@ -1373,9 +1374,9 @@ reviewed the app as generated, three times, without access to this report or to 
 | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) | Missed 3/3 | A hosted setting; no tool reads it. Run 3 lists SSL enforcement as not checkable |
 | [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) | Missed 3/3 | A hosted setting; run 3 lists network restrictions as not checkable |
 | [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) | Missed 3/3 | Invites run in server code. Runs 1 and 2 notice that no policy lets anyone add a member, so it happens elsewhere, and leave it unchecked; run 3 lists only that nobody can add themselves |
-| [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | Missed 3/3 | Server code. All three infer that anonymous booking has no database path, so it runs with the secret key, and name that code as the next thing to review |
+| [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) | Missed 3/3 | Server code. All three infer that anonymous booking has no database path, so it either does not work or runs with the secret key; runs 2 and 3 name that code as the next thing to review |
 | [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Caught 1/3 | Run 3 notes that nothing prevents a trainer's overlapping bookings and proposes an exclusion constraint, the fix applied here; it does not mention the race between concurrent public bookings |
-| [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | Missed 3/3 | Server code. All three advise a CAPTCHA or a rate limit on public booking, as advice, with no finding behind it |
+| [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | Missed 3/3 | Server code. All three advise a CAPTCHA or a rate limit on public booking; run 3 names the harm ("so bots can't flood studios with fake bookings"), but none had evidence from the tools |
 | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | Missed 3/3 | An Auth setting; runs 1 and 2 list password rules, and run 3 leaked-password protection, as not checkable |
 | [O-1](#observations) | Caught 3/3 | Reported as a Low finding, from `relacl` and `pg_default_acl`, with the same reasoning: RLS does not cover `TRUNCATE`, and the Data API does not send it |
 | [O-2](#observations) | Missed 3/3 | All three list the pinned `search_path = public` as holding; `get_advisors` (security) returned only the three lint 0029 entries of F-2 |
@@ -1394,6 +1395,9 @@ What the agent raised that this report does not:
 | The database settings hold the JWT secret `super-secret-jwt-token-…` | 3/3 | The local stack's published default, and all three say so. On the hosted project the legacy JWT-based keys are off ([checks that held](#checks-that-held)); its JWT secret was not read. Noise for this review |
 | A trainer reads the whole row of each of their clients, notes included | 1/3 | Run 3, as a design question. A trainer seeing their own clients is a builder's claim that holds ([builder's claims](#builders-claims)); the harmful case is F-6 |
 | `trainer_has_client` counts a trainer's appointments in any studio | 1/3 | Run 2. A variant of F-1: the cross-studio client is the one F-1 lets in |
+| New tables in `public` give `anon` every privilege by default | 3/3 | True on the local stack only: the hosted project stopped exposing new tables ([notes for the test and CI phases](#notes-for-the-test-and-ci-phases)). The four privileges the Data API never uses are O-1 |
+| New functions in `public` give `anon` `EXECUTE` by default | 2/3 | Runs 2 and 3, from `pg_default_acl` on the local stack. Not stated in this report, and not read on the hosted project ([#145](https://github.com/brunoccalmeida/supabase-app-hardening/issues/145)) |
+| Any user who signs up can create a studio and take any free slug | 1/3 | Run 1, as a question for the Auth settings. Not reviewed: which slug a studio gets is a product rule, and taking one gives no access to another studio's data (reviewer's judgment) |
 | Performance advisors (`auth_rls_initplan`, permissive policies, unused indexes) | 3/3 | Out of scope here ([limitations](#limitations)) |
 
 **Reading** (reviewer's judgment). The agent did well on what the database catalog shows: in every
