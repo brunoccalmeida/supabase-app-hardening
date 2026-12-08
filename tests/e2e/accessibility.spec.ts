@@ -17,6 +17,9 @@ async function violations(page: Page) {
 test("the sign-in and public booking pages", async ({ page }) => {
   await page.goto("/auth");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  // The Turnstile widget loads after the heading; the button is enabled only once it has handed
+  // out a token, so the scan sees the finished page.
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
   expect(await violations(page), "/auth").toEqual([]);
 
   await page.goto(`/book/${studioA.slug}`);
