@@ -8,6 +8,7 @@
 // refused change leaves the old password working.
 import type { AuthError } from "@supabase/supabase-js";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
+import { DUMMY_TURNSTILE_TOKEN } from "../../scripts/seed/turnstile";
 import { anonClient, observer } from "./clients";
 import { TEST_DOMAIN } from "./public-booking";
 
@@ -37,7 +38,11 @@ function expectWeakPassword(error: AuthError | null) {
 }
 
 async function signsIn(email: string, password: string): Promise<boolean> {
-  const { error } = await anonClient().auth.signInWithPassword({ email, password });
+  const { error } = await anonClient().auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: DUMMY_TURNSTILE_TOKEN },
+  });
   return error === null;
 }
 
@@ -47,7 +52,11 @@ afterAll(removeFixtures);
 describe("password policy (F-9)", () => {
   test("sign-up refuses a 14-character password and creates no user", async () => {
     expect(fourteen).toHaveLength(14);
-    const { error } = await anonClient().auth.signUp({ email: signer, password: fourteen });
+    const { error } = await anonClient().auth.signUp({
+      email: signer,
+      password: fourteen,
+      options: { captchaToken: DUMMY_TURNSTILE_TOKEN },
+    });
     expectWeakPassword(error);
     expect(await usersWith(signer)).toEqual([]);
   });
@@ -55,7 +64,11 @@ describe("password policy (F-9)", () => {
   test("sign-up accepts a 15-character password with no symbol, digit or capital rule", async () => {
     const lowercase = "fifteen letters";
     expect(lowercase).toHaveLength(15);
-    const { error } = await anonClient().auth.signUp({ email: signer, password: lowercase });
+    const { error } = await anonClient().auth.signUp({
+      email: signer,
+      password: lowercase,
+      options: { captchaToken: DUMMY_TURNSTILE_TOKEN },
+    });
     expect(error).toBeNull();
     expect(await usersWith(signer)).toHaveLength(1);
   });
@@ -68,7 +81,11 @@ describe("password policy (F-9)", () => {
     });
     expect(created.error).toBeNull();
     const db = anonClient();
-    const signedIn = await db.auth.signInWithPassword({ email: changer, password: strong });
+    const signedIn = await db.auth.signInWithPassword({
+      email: changer,
+      password: strong,
+      options: { captchaToken: DUMMY_TURNSTILE_TOKEN },
+    });
     expect(signedIn.error).toBeNull();
 
     const { error } = await db.auth.updateUser({ password: fourteen });
@@ -86,7 +103,11 @@ describe("password policy (F-9)", () => {
     });
     expect(created.error).toBeNull();
     const db = anonClient();
-    const signedIn = await db.auth.signInWithPassword({ email: changer, password: strong });
+    const signedIn = await db.auth.signInWithPassword({
+      email: changer,
+      password: strong,
+      options: { captchaToken: DUMMY_TURNSTILE_TOKEN },
+    });
     expect(signedIn.error).toBeNull();
 
     const { error } = await db.auth.updateUser({ password: fifteen });

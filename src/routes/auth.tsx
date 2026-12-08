@@ -1,11 +1,16 @@
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from "@/lib/password-policy";
+
+// Auth requires a Cloudflare Turnstile token on sign-up and sign-in (F-9 follow-up, #72;
+// auth.captcha in supabase/config.jsonc), the same widget as online booking (F-8).
+const TURNSTILE_SITE_KEY: string | undefined = import.meta.env["VITE_TURNSTILE_SITE_KEY"];
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -31,6 +36,8 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const turnstile = useRef<TurnstileInstance>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,13 +47,17 @@ function AuthPage() {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: window.location.origin, captchaToken },
         });
         if (error) throw error;
         if (data.session) navigate({ to: "/calendar" });
         else setSent(true);
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+          options: { captchaToken },
+        });
         if (error) throw error;
         navigate({ to: "/calendar" });
       }
@@ -54,6 +65,9 @@ function AuthPage() {
       toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setPending(false);
+      // A token is single-use: every attempt needs a new challenge.
+      setCaptchaToken("");
+      turnstile.current?.reset();
     }
   }
 
@@ -108,7 +122,20 @@ function AuthPage() {
                   </p>
                 )}
               </div>
-              <Button type="submit" className="w-full" disabled={pending}>
+              {TURNSTILE_SITE_KEY ? (
+                <Turnstile
+                  ref={turnstile}
+                  siteKey={TURNSTILE_SITE_KEY}
+                  onSuccess={setCaptchaToken}
+                  onExpire={() => setCaptchaToken("")}
+                  onError={() => setCaptchaToken("")}
+                />
+              ) : (
+                <p role="alert" className="text-sm text-destructive">
+                  Sign-in is not configured yet. Please contact support.
+                </p>
+              )}
+              <Button type="submit" className="w-full" disabled={pending || !captchaToken}>
                 {mode === "signin" ? "Sign in" : "Sign up"}
               </Button>
               <button
