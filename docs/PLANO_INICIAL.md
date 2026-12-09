@@ -1314,6 +1314,13 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     instalação falta ou difere do repositório, e o job `test-lock` da CI, que lista no resumo os
     arquivos travados mudados e não reprova (o agente tem o `gh` do dono). Sandbox (WSL2) fora: no
     Windows nativo o shell roda sem sandbox, e a lacuna está no README.
+  - **Desvio da decisão na issue:** ela previa uma cópia versionada dos managed settings conferida
+    pela CI. Não há cópia: o `install.ts` gera o arquivo da lista na hora, e quem confere a cópia
+    instalada contra o repositório é o aviso do `SessionStart`, porque a CI não lê
+    `C:\Program Files`. O hook roda o Bun com `--config` apontando para um `bunfig.toml` vazio ao
+    lado dele, porque o `preload` do `bunfig.toml` da pasta do projeto roda antes do script e pode
+    encerrá-lo (sonda no PR); o resumo da CI lista também toda mudança em `scripts/test-lock/`,
+    porque a lista é lida do próprio commit do PR.
   - **Custo aceito:** o hook procura o nome do arquivo no texto do comando, em qualquer repositório
     da máquina e também para leitura (`cat`, `git diff -- arquivo`); ler pelo Read e pelo Grep.
   - **Sondas (PR):** Edit, Write e caminho com outra caixa recusados pelo deny; redirecionamento no

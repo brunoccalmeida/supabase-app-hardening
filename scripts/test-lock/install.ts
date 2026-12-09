@@ -5,7 +5,13 @@
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HOOK_DIR, SETTINGS_FILE, expectedLockedList, expectedSettings } from "./paths";
+import {
+  HOOK_BUNFIG,
+  HOOK_DIR,
+  SETTINGS_FILE,
+  expectedLockedList,
+  expectedSettings,
+} from "./paths";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -16,6 +22,7 @@ mkdirSync(HOOK_DIR, { recursive: true });
 copyFileSync(join(here, "lock.ts"), join(HOOK_DIR, "lock.ts"));
 copyFileSync(join(here, "hook.ts"), join(HOOK_DIR, "hook.ts"));
 writeFileSync(join(HOOK_DIR, "locked-paths.json"), expectedLockedList());
+writeFileSync(HOOK_BUNFIG, "");
 mkdirSync(dirname(SETTINGS_FILE), { recursive: true });
 writeFileSync(SETTINGS_FILE, expectedSettings(process.cwd()));
 console.log(

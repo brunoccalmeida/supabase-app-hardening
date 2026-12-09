@@ -13,8 +13,13 @@ export const SETTINGS_FILE = join(
 );
 export const HOOK_DIR = join(MANAGED_DIR, "test-lock", "supabase-app-hardening");
 
+// Bun reads the bunfig.toml of the folder it runs in, whose `preload` runs before the script and
+// can exit it; the hook runs in the project, so it is pointed at an empty one beside it.
+export const HOOK_BUNFIG = join(HOOK_DIR, "bunfig.toml");
+
 export function expectedSettings(repoRoot: string): string {
-  const hookCommand = `bun "${join(HOOK_DIR, "hook.ts").replaceAll("\\", "/")}"`;
+  const posix = (path: string) => path.replaceAll("\\", "/");
+  const hookCommand = `bun --config="${posix(HOOK_BUNFIG)}" "${posix(join(HOOK_DIR, "hook.ts"))}"`;
   return JSON.stringify(buildManagedSettings(repoRoot, LOCKED_PATHS, hookCommand), null, 2) + "\n";
 }
 

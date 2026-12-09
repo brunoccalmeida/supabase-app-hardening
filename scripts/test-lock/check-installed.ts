@@ -4,7 +4,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HOOK_DIR, SETTINGS_FILE, expectedLockedList, expectedSettings } from "./paths";
+import {
+  HOOK_BUNFIG,
+  HOOK_DIR,
+  SETTINGS_FILE,
+  expectedLockedList,
+  expectedSettings,
+} from "./paths";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -12,6 +18,7 @@ const read = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : 
 const expected: [string, string][] = [
   [SETTINGS_FILE, expectedSettings(process.cwd())],
   [join(HOOK_DIR, "locked-paths.json"), expectedLockedList()],
+  [HOOK_BUNFIG, ""],
   [join(HOOK_DIR, "lock.ts"), readFileSync(join(here, "lock.ts"), "utf8")],
   [join(HOOK_DIR, "hook.ts"), readFileSync(join(here, "hook.ts"), "utf8")],
 ];

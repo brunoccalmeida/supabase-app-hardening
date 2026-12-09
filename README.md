@@ -102,6 +102,10 @@ What the lock does not stop:
   Git command over a whole folder. Claude Code runs shell commands without a sandbox on native
   Windows ([sandboxing](https://code.claude.com/docs/en/sandboxing.md)), so only the CI summary and the owner's review see those changes.
 - **Tests not yet on the list:** a new finding's test is open until its fix merges.
+- **Another copy of the repository:** the deny rule holds the absolute path of the folder the lock
+  was installed from, so in a second clone or a Git worktree only the hook applies.
+- **Changes to the hook's environment:** the hook runs the user's Bun, which a shell command can
+  replace, like any other shell gap above.
 
 ## What this review does not cover
 

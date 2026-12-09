@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildManagedSettings, changedLockedPaths, lockedPathsNamedIn, toRulePath } from "./lock";
 import { LOCKED_PATHS } from "./locked-paths";
+import { expectedSettings } from "./paths";
 
 const locked = [
   "tests/isolation/f1-cross-studio-references.test.ts",
@@ -76,6 +77,22 @@ describe("buildManagedSettings", () => {
 describe("changedLockedPaths", () => {
   it("lists only the changed files that are locked", () => {
     expect(changedLockedPaths(["README.md", ...locked], locked)).toEqual(locked);
+  });
+
+  it("lists a change to the lock itself, so a pull request cannot drop an entry unseen", () => {
+    expect(changedLockedPaths(["README.md", "scripts/test-lock/locked-paths.ts"], locked)).toEqual([
+      "scripts/test-lock/locked-paths.ts",
+    ]);
+  });
+});
+
+describe("expectedSettings", () => {
+  it("runs the hook with the bunfig.toml beside it, never the one of the folder it runs in", () => {
+    const command = JSON.parse(expectedSettings("C:\repo")).hooks.PreToolUse[0].hooks[0].command;
+    expect(command).toBe(
+      'bun --config="C:/Program Files/ClaudeCode/test-lock/supabase-app-hardening/bunfig.toml" ' +
+        '"C:/Program Files/ClaudeCode/test-lock/supabase-app-hardening/hook.ts"',
+    );
   });
 });
 

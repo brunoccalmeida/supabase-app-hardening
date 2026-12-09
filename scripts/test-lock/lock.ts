@@ -40,9 +40,11 @@ export function buildManagedSettings(
   };
 }
 
+// A change to the lock's own scripts is listed too: a pull request that drops a file from the list
+// would otherwise hide its change to that file, since the list is read from the same commit.
 export function changedLockedPaths(
   changed: readonly string[],
   locked: readonly string[],
 ): string[] {
-  return changed.filter((path) => locked.includes(path));
+  return changed.filter((path) => locked.includes(path) || path.startsWith("scripts/test-lock/"));
 }

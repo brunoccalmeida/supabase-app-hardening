@@ -11,18 +11,20 @@ if (!base) throw new Error("Usage: bun scripts/test-lock/summarize-changes.ts <b
 const summary = process.env["GITHUB_STEP_SUMMARY"];
 if (!summary) throw new Error("GITHUB_STEP_SUMMARY is not set; run this in GitHub Actions.");
 
-const changed = execFileSync("git", ["diff", "--name-only", base, "HEAD"], { encoding: "utf8" })
+const changed = execFileSync("git", ["diff", "--name-only", "--no-renames", base, "HEAD"], {
+  encoding: "utf8",
+})
   .split("\n")
   .filter(Boolean);
 const touched = changedLockedPaths(changed, LOCKED_PATHS);
 
 const report =
   touched.length === 0
-    ? "### Acceptance-test lock (#120)\n\nNo locked test changed.\n"
-    : "### Acceptance-test lock (#120)\n\n**Locked tests changed; review them before merging:**\n\n" +
+    ? "### Acceptance-test lock (#120)\n\nNo locked test and no lock script changed.\n"
+    : "### Acceptance-test lock (#120)\n\n**Locked tests or lock scripts changed; review them before merging:**\n\n" +
       touched.map((path) => `- \`${path}\``).join("\n") +
       "\n";
 appendFileSync(summary, report);
 for (const path of touched)
-  console.log(`::warning file=${path}::Locked acceptance test changed (#120)`);
+  console.log(`::warning file=${path}::Locked acceptance test or lock script changed (#120)`);
 console.log(report);
