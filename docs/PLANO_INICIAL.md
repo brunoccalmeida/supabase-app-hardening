@@ -1298,6 +1298,36 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     `supabase services` com o projeto pausado mostrou só o Postgres na coluna `remote`). Custo aceito: o local deixa
     de rodar o Auth do hospedado; a leitura do fonte do Auth v2.199.0 do registro do F-6 continua
     sendo sobre o hospedado.
+- **2026-12-08 ([#120]):** **os testes de achados já corrigidos ficam travados para o agente por
+  managed settings (opção B da issue).** Lista explícita em `scripts/test-lock/locked-paths.ts`;
+  o teste de um achado novo entra nela no PR da correção, e o dono reinstala com
+  `bun scripts/test-lock/install.ts` num terminal de administrador.
+  - **Por que managed settings:** no modo `auto`, escrita em `.claude/` vai ao classificador
+    (<https://code.claude.com/docs/en/permission-modes.md>, "Protected paths"), então uma trava só no
+    projeto o agente poderia remover; o `disableAllHooks` do projeto não desliga hook gerenciado e um
+    `allow` do projeto não vence um `deny` gerenciado (<https://code.claude.com/docs/en/hooks.md>,
+    <https://code.claude.com/docs/en/permissions.md>). Arquivo próprio em `managed-settings.d/`
+    (<https://code.claude.com/docs/en/managed-settings.md>), para não sobrescrever outro.
+  - **Camadas:** deny de `Edit` por caminho absoluto (`//c/...`; o que `/path` ancora nos managed
+    settings não está documentado), hook `PreToolUse` em `Bash|PowerShell` com `onFailure: block`
+    (cobertura do PowerShell pelo deny de `Edit` não documentada), aviso no `SessionStart` quando a
+    instalação falta ou difere do repositório, e o job `test-lock` da CI, que lista no resumo os
+    arquivos travados mudados e não reprova (o agente tem o `gh` do dono). Sandbox (WSL2) fora: no
+    Windows nativo o shell roda sem sandbox, e a lacuna está no README.
+  - **Desvio da decisão na issue:** ela previa uma cópia versionada dos managed settings conferida
+    pela CI. Não há cópia: o `install.ts` gera o arquivo da lista na hora, e quem confere a cópia
+    instalada contra o repositório é o aviso do `SessionStart`, porque a CI não lê
+    `C:\Program Files`. O hook roda o Bun com `--config` apontando para um `bunfig.toml` vazio ao
+    lado dele, porque o `preload` do `bunfig.toml` da pasta do projeto roda antes do script e pode
+    encerrá-lo (sonda no PR); o resumo da CI lista também toda mudança em `scripts/test-lock/`,
+    porque a lista é lida do próprio commit do PR.
+  - **Custo aceito:** o hook procura o nome do arquivo no texto do comando, em qualquer repositório
+    da máquina e também para leitura (`cat`, `git diff -- arquivo`); ler pelo Read e pelo Grep.
+  - **Sondas (PR):** Edit, Write e caminho com outra caixa recusados pelo deny; redirecionamento no
+    Bash e `Add-Content` no PowerShell recusados pelo hook; arquivo fora da lista editável; `bun -e`
+    com o caminho montado em tempo de execução e apagar o arquivo gerenciado barrados só pelo
+    classificador do modo `auto`; o arquivo gerenciado dá só `RX` ao grupo Usuários, e o agente roda
+    sem elevação (o próprio `install.ts` sem elevação falhou com `EPERM`).
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
@@ -1348,3 +1378,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#74]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/74
 [#95]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/95
 [#99]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/99
+[#120]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/120

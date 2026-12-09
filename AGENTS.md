@@ -21,6 +21,7 @@ Invariantes (valem em todo PR):
 
 - Portões deste projeto (Security Advisor, CI, secret-scan) também são provados com uma sonda que reprovam o que devem.
 - Atalho proibido também vale para o banco: nunca desligar a RLS ou dar `GRANT` a mais para um teste passar.
+- **Trava dos testes de aceitação** ([#120](https://github.com/brunoccalmeida/supabase-app-hardening/issues/120), opção B): os arquivos de `scripts/test-lock/locked-paths.ts` ficam travados para o agente por managed settings (deny de `Edit` e hook em `Bash`/`PowerShell`). Teste de achado novo entra na lista no PR da correção. Só o dono destrava, num terminal de administrador, de um destes dois modos: (a) para um arquivo, tira-o da lista e roda, na raiz do repositório, `bun scripts/test-lock/install.ts`; (b) para tudo, apaga `C:\Program Files\ClaudeCode\managed-settings.d\supabase-app-hardening-test-lock.json` e não roda o instalador. O `install.ts` também reinstala depois que a lista muda. Bloqueado pela trava: pare e peça ao dono, nunca contorne.
 
 ## Documentação e dependências
 
