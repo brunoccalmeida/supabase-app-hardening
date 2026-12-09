@@ -135,6 +135,30 @@ jobs:
           git log -1 --format='Checking %H against its first parent %P' HEAD
           bun scripts/migrations/check-order.ts HEAD^1
 
+  # Acceptance-test lock (#120): lists in the job summary the locked tests
+  # (scripts/test-lock/locked-paths.ts) this change touches, against HEAD^1 as
+  # in migration-order. Visibility for the owner at merge, never a failure: the
+  # agent holds the owner's gh credentials, so a check it could satisfy itself
+  # would enforce nothing. It runs in the gate so a broken script is not missed.
+  test-lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: List the locked tests this change touches
+        run: bun scripts/test-lock/summarize-changes.ts HEAD^1
+
   # RLS gates against the local Supabase stack (M4): the Security Advisor, the
   # pgTAP tests (supabase/tests/) and the isolation tests (tests/isolation/). Nothing here reaches the hosted
   # project: readSeedEnv refuses a SUPABASE_URL that is not localhost.
@@ -287,7 +311,7 @@ jobs:
   ci-passed:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [core-checks, check, test, audit, migration-order, rls-gates]
+    needs: [core-checks, check, test, audit, migration-order, test-lock, rls-gates]
     if: ${{ always() }}
 
     steps:
