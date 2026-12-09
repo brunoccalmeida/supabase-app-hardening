@@ -106,8 +106,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   preenche e clica antes de o React ligar o formulário, e o envio nativo recarrega a página
   (URL `/auth?`, campos vazios). Use `waitForHydratedForm` de `tests/e2e/session.ts`.
 - **Chromium herda a localidade da máquina** (pt-BR aqui): o `playwright.config.ts` fixa
-  `en-US` e `UTC`. A `/book` ainda dá erro de hidratação no log do E2E, porque o servidor
-  formata datas em pt-BR ([#103](https://github.com/brunoccalmeida/supabase-app-hardening/issues/103)); o teste passa.
+  `en-US` e `UTC`.
 - **Playwright no Node, não no Bun** (M6): `bun run test:e2e` roda o `playwright test` pelo
   shebang, no Node (26 aqui; no CI, o 24 da imagem `ubuntu-latest`, hoje Ubuntu 26.04).
 
