@@ -15,6 +15,10 @@ import { cn } from "@/lib/utils";
 // Cloudflare Turnstile widget (F-8, docs/AUDIT_REPORT.md); createBooking validates its token.
 const TURNSTILE_SITE_KEY: string | undefined = import.meta.env["VITE_TURNSTILE_SITE_KEY"];
 
+// The page is server-rendered: an explicit locale makes the server and the browser format dates
+// alike (#103). English, like the rest of the page's text (<html lang="en">).
+const DATE_LOCALE = "en-US";
+
 const pageQuery = (slug: string) =>
   queryOptions({
     queryKey: ["booking-page", slug],
@@ -85,13 +89,13 @@ function BookingPage() {
     enabled: ready,
   });
 
-  const timeFmt = new Intl.DateTimeFormat(undefined, {
+  const timeFmt = new Intl.DateTimeFormat(DATE_LOCALE, {
     timeZone: tz,
     hour: "2-digit",
     minute: "2-digit",
   });
   const dateFmt = (d: string, o: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(undefined, { timeZone: "UTC", ...o }).format(
+    new Intl.DateTimeFormat(DATE_LOCALE, { timeZone: "UTC", ...o }).format(
       new Date(`${d}T12:00:00Z`),
     );
   const service = services.find((s) => s.id === serviceId);
