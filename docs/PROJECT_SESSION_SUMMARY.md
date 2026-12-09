@@ -24,7 +24,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Dependabot | Alertas e security updates ligados à mão; o template não liga ([automation-template#98](https://github.com/brunoccalmeida/automation-template/issues/98)) |
 | Dependabot version updates | `github-actions` e `bun`, semanais, cooldown de 7 dias |
 | Contratos | `check` = `bun run check`, `test` = `bun run test` (só o projeto `unit` do Vitest), `smoke` = `bun run smoke` (dono do stack + reset + seed + login dos 4 usuários; exige a stack de pé e o `.env.local`) |
-| Supabase local | CLI 3.4.0 fixado no `package.json`; `supabase/config.jsonc`; as 5 migrations do gerador aplicam sem alteração (M1a, [#15](https://github.com/brunoccalmeida/supabase-app-hardening/issues/15)) |
+| Supabase local | CLI 3.4.0 fixado no `package.json`; `supabase/config.jsonc`; as 5 migrations do gerador aplicam sem alteração (M1a, [#15](https://github.com/brunoccalmeida/supabase-app-hardening/issues/15)). Versões de serviço padrão do CLI, as mesmas da CI, sem os `supabase/.temp/*-version` que o `link` grava ([#99](https://github.com/brunoccalmeida/supabase-app-hardening/issues/99); passo em "Armadilhas") |
 | Seed | `bun run db:seed` (`scripts/seed/`): 2 estúdios × (dono + trainer) com login, IDs fixos em `scripts/seed/data.ts`; só roda depois de `supabase db reset` (M1b, [#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)). O seed, o `smoke` (primeiro passo, `bun run db:check-owner`) e o `globalSetup` do isolamento recusam um stack local de outro projeto: o container que publica a porta do `SUPABASE_URL` precisa do label `com.supabase.cli.project` igual ao `project_id` do `config.jsonc` (`scripts/seed/stack-owner.ts`, [#85](https://github.com/brunoccalmeida/supabase-app-hardening/issues/85)) |
 | App local | `bun run dev` em <http://localhost:8080>, contra a stack local pelo `.env.local`; passos no README, "Run locally" |
 | Milestone "MVP" | Prazo 2026-12-09; issues [#21](https://github.com/brunoccalmeida/supabase-app-hardening/issues/21) (M2, mãe de #22–#24) a [#27](https://github.com/brunoccalmeida/supabase-app-hardening/issues/27) (M5a), divididas na missão de plano ([#20](https://github.com/brunoccalmeida/supabase-app-hardening/issues/20)) |
@@ -43,11 +43,12 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 ## Próxima missão
 
-1. A [#95](https://github.com/brunoccalmeida/supabase-app-hardening/issues/95) (M8, revisão por agente com o MCP do Supabase) está feita. Não sobra P1 livre (a #53 e
-   a #87 seguem `blocked`); entre as P2, a de menor número é a
-   [#99](https://github.com/brunoccalmeida/supabase-app-hardening/issues/99) (o `supabase start`
-   local falha depois do `link`: a tag do PostgREST em `supabase/.temp/rest-version` não existe). Quem mudar uma fronteira, um achado ou um
-   status atualiza o `docs/THREAT_MODEL.md` (seção 4 dele).
+1. A [#99](https://github.com/brunoccalmeida/supabase-app-hardening/issues/99) (`supabase start`
+   depois do `link`) está feita. Não sobra P1 livre (a #53 e a #87 seguem `blocked`); entre as P2,
+   a de menor número é a [#103](https://github.com/brunoccalmeida/supabase-app-hardening/issues/103)
+   (datas da página de agendamento diferem entre o locale do servidor e o do navegador: erro de
+   hidratação). Quem mudar uma fronteira, um achado ou um status atualiza o
+   `docs/THREAT_MODEL.md` (seção 4 dele).
 2. A migration da O-7 (`20261130190000_…`), a da junção de fichas (`20261208120000_…`, #75) e o
    CAPTCHA do Auth (widget Turnstile próprio da origem pública) vão para o hospedado junto com o que
    a [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) aplicar; na mesma janela, a
@@ -60,10 +61,16 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 
 - **Migrations da tag no stack local** (#95): numa cópia da tag (`git worktree add --detach`),
   troque o `config.toml` pelo `supabase/config.jsonc` atual, copie de `supabase/.temp/` só
-  `start-secrets` e os `*-version` (sem `project-ref` nem `linked-project.json`) e apague o `.env`
+  `start-secrets` (sem `project-ref`, `linked-project.json` nem `*-version`, ver #99) e apague o `.env`
   do gerador, cujo `SUPABASE_PROJECT_ID` faz o CLI procurar o container do projeto hospedado. Então
   `supabase db reset` na cópia e `bun run db:seed` no repositório; no fim, `bun run smoke` volta o
   banco à `main`.
+- **Depois de todo `supabase link`** (#99): o `link` grava em `supabase/.temp/` as versões de
+  serviço do hospedado, e o `supabase start` as usa como tag de imagem. A do PostgREST
+  (`v17.1`) não existe nos registries, e as outras tiram o stack das versões da CI. Com o stack
+  parado: `rm -f supabase/.temp/*-version` (o `project-ref` fica, o vínculo também), depois
+  `bun run db:start`. Visto funcionando em 2026-12-08: Auth v2.198.0, Storage v1.98.8, PostgREST
+  v16.6 e Postgres 17.12.0.002, as mesmas imagens do `rls-gates`. Decisão no plano.
 - **Config do Auth local só muda com reinício** (#72): o CLI lê o `.env.local` da raiz ao subir o
   stack, uma variável do shell vence o arquivo, e um container do Auth que já existe não pega
   config nova. Depois de mudar `supabase/config.jsonc` ou a `TURNSTILE_SECRET_KEY`: `bun run
@@ -204,10 +211,6 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   CLI 3.4.0); depois `bun run db:start` e `bun run smoke`. Um `.env` que sobrar na raiz,
   ignorado agora, ainda manda no CLI e no Vite. Num clone limpo os nomes vêm do `project_id` do
   `config.jsonc` (`supabase_db_supabase-app-hardening`, visto na M5b-10). Nunca rode `db reset --remote`.
-- **`supabase start` falha depois de `supabase link`** ([#99](https://github.com/brunoccalmeida/supabase-app-hardening/issues/99), P2): o `link` grava as versões do
-  hospedado em `supabase/.temp/`, e a tag `postgrest:v17.1` do `rest-version` não existe nos
-  registros (`ImagePrepullError`, visto na #85). Com o `rest-version` fora de `supabase/.temp/`,
-  o `start` volta a subir com `postgrest:v16.6`.
 - **Sonda de segredo nunca na branch do PR:** o secret-scan varre todos os commits do PR, e
   sem force push o segredo falso não sai mais. Sondar num clone local com o mesmo comando.
 - **bun local via winget** (1.4.5): o `bun` não entra no PATH do Git Bash sem reiniciar o

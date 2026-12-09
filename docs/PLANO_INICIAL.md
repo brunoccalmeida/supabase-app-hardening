@@ -1263,6 +1263,29 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **Injeção de prompt** (o risco que a doc do MCP aponta,
     <https://supabase.com/docs/guides/getting-started/mcp>): somente leitura, dados fictícios,
     nenhuma ferramenta além do banco, chamadas lidas depois de cada rodada.
+- **2026-12-08 ([#99]):** **o stack local roda as versões de serviço padrão do CLI, as mesmas da
+  CI, e não as do projeto vinculado.** Depois de todo `supabase link`, apagar
+  `supabase/.temp/*-version` (o vínculo, `project-ref`, fica).
+  - **Como o CLI 3.4.0 faz** (fonte na tag `v3.4.0`: `apps/cli/src/command-internal/link-services-core.ts`,
+    `tenant-versions.ts`, `service-version-overrides.ts` e `src/shared/services/services.shared.ts`,
+    em <https://github.com/supabase/cli/tree/v3.4.0>; a mesma lógica conferida no binário de
+    `node_modules/@supabase/cli-windows-x64`): o `link` pergunta a versão de cada serviço ao
+    projeto hospedado (PostgREST em `GET /rest/v1/`, `info.version`; Auth em `/auth/v1/health`;
+    Storage em `/storage/v1/version`), põe o prefixo `v` e grava `rest-`, `gotrue-` e
+    `storage-version`, sem conferir se a tag existe; regrava a cada `link`. O `start` usa cada
+    arquivo não vazio como tag da imagem do serviço. Não há flag, variável nem chave de config
+    para ignorá-los; o `unlink` apaga a pasta `.temp` inteira, vínculo junto.
+  - **Por que falhou:** o hospedado reporta o PostgREST `17.1`, e a série 17 só é publicada como
+    `v17.1-middleware` e `v17.2-middleware` (Docker Hub e ghcr.io em 2026-12-08; `v17.1` dá 404).
+    O `start` falhou com `ImagePrepullError` para `postgrest:v17.1` (reproduzido ao recriar o
+    arquivo).
+  - **Por que as versões padrão e não as do hospedado:** o portão é o `ci-passed`, e a CI não tem
+    `supabase/.temp/`, então roda os padrões do CLI 3.4.0 (Auth v2.198.0, Storage v1.98.8,
+    PostgREST v16.6, Postgres 17.12.0.002, lidos no log do `rls-gates`). Com os arquivos do `link`,
+    o local rodava Auth v2.199.0 e Storage v1.100.0: um teste verde aqui não era o mesmo teste da
+    CI. As versões do hospedado seguem visíveis no `supabase services`. Custo aceito: o local deixa
+    de rodar o Auth do hospedado; a leitura do fonte do Auth v2.199.0 do registro do F-6 continua
+    sendo sobre o hospedado.
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
@@ -1312,3 +1335,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#121]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/121
 [#74]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/74
 [#95]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/95
+[#99]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/99
