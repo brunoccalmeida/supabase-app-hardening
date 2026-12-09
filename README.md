@@ -100,7 +100,7 @@ What the lock does not stop:
   Review catches it, not the lock.
 - **Shell commands that do not name the file:** a script that builds the path at run time, or a
   Git command over a whole folder. Claude Code runs shell commands without a sandbox on native
-  Windows, so only the CI summary and the owner's review see those changes.
+  Windows ([sandboxing](https://code.claude.com/docs/en/sandboxing.md)), so only the CI summary and the owner's review see those changes.
 - **Tests not yet on the list:** a new finding's test is open until its fix merges.
 
 ## What this review does not cover

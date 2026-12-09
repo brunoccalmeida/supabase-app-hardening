@@ -3,11 +3,11 @@
 
 const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
-// A command names a locked file when it holds the file's name, in any case and with either
-// separator: Windows paths are case-insensitive, and a `cd` first makes the bare name enough.
+// A command names a locked file when it holds the file's name, in any case: Windows paths are
+// case-insensitive, and a `cd` first makes the bare name enough, whatever the separators before it.
 // It matches text only, so a path built at run time passes (README, "Acceptance-test lock").
 export function lockedPathsNamedIn(command: string, locked: readonly string[]): string[] {
-  const text = command.replaceAll("\\", "/").toLowerCase();
+  const text = command.toLowerCase();
   return locked.filter((path) => text.includes(fileName(path).toLowerCase()));
 }
 
