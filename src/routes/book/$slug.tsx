@@ -207,8 +207,12 @@ function BookingPage() {
                       setDate(d);
                       setSlot("");
                     }}
+                    // relative: the sr-only month is absolutely positioned; without a
+                    // positioned ancestor inside the scrolling strip, its containing block is the
+                    // page's, the strip does not clip it, and on phones the page grew wider than
+                    // the screen (CSS 2.1, 10.1 and 11.1.1).
                     className={cn(
-                      "flex w-14 shrink-0 flex-col items-center rounded-lg border py-2 text-xs disabled:opacity-40",
+                      "relative flex w-14 shrink-0 flex-col items-center rounded-lg border py-2 text-xs disabled:opacity-40",
                       d === date ? "border-primary bg-primary text-primary-foreground" : "bg-card",
                     )}
                   >
