@@ -1263,6 +1263,41 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **Injeção de prompt** (o risco que a doc do MCP aponta,
     <https://supabase.com/docs/guides/getting-started/mcp>): somente leitura, dados fictícios,
     nenhuma ferramenta além do banco, chamadas lidas depois de cada rodada.
+- **2026-12-08 ([#99]):** **o stack local roda as versões de serviço padrão do CLI, as mesmas da
+  CI, e não as do projeto vinculado.** Depois de todo `supabase link`, apagar
+  `supabase/.temp/*-version` (o vínculo, `project-ref`, fica).
+  - **Como o CLI 3.4.0 faz** (fonte lido na tag `v3.4.0`, <https://github.com/supabase/cli/tree/v3.4.0>):
+    o `link` pergunta a versão de cada serviço ao projeto hospedado e grava `rest-`, `gotrue-` e
+    `storage-version` ([`command-internal/link-services-core.ts`](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/command-internal/link-services-core.ts#L78-L100),
+    só com a service key); o PostgREST vem do `info.version` de `GET /rest/v1/`, com o prefixo
+    `v` e sem conferir se a tag existe ([`command-internal/tenant-versions.ts`](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/command-internal/tenant-versions.ts#L27-L40)).
+    O `start` usa cada arquivo não vazio de `gotrue`, `rest`, `storage`, `realtime`, `studio`,
+    `pgmeta`, `logflare` e `pooler` como tag da imagem ([`command-internal/service-version-overrides.ts`](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/command-internal/service-version-overrides.ts#L28-L86)),
+    e o `postgres-version` como tag do Postgres, que sem o arquivo volta ao padrão embutido
+    ([`command-internal/db-image.ts`](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/command-internal/db-image.ts#L91-L137),
+    chamado em [`db-bootstrap/bootstrap-config.ts`](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/command-internal/db-bootstrap/bootstrap-config.ts#L98-L113)).
+    A mesma lógica aparece no binário instalado (`node_modules/@supabase/cli-windows-x64`).
+  - **Saídas que o CLI oferece, descartadas:** não há flag nem chave de config para ignorar os
+    arquivos. O modo `stack` (`SUPABASE_EXPERIMENTAL_STACK=1`) pula a leitura porque guarda o
+    estado em `$SUPABASE_HOME` em vez de `supabase/.temp` ([`command-internal/stack-backend.ts`](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/command-internal/stack-backend.ts#L26-L81)),
+    mas troca o backend de `start`, `db`, `test` e outros comandos, e o guia de migração para a
+    v3 o chama de experimental
+    (<https://supabase.com/docs/guides/local-development/cli/migrating-to-v3>): trocar o backend
+    do stack inteiro para não apagar arquivos é desproporcional. O `unlink` apaga a pasta
+    `supabase/.temp` inteira, vínculo junto ([`commands/unlink/unlink.handler.ts`](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/commands/unlink/unlink.handler.ts#L98),
+    [`shared/config/legacy-project-state.layer.ts`](https://github.com/supabase/cli/blob/v3.4.0/apps/cli/src/shared/config/legacy-project-state.layer.ts#L70-L72)).
+  - **Por que falhou:** o hospedado reporta o PostgREST `17.1`, e a série 17 só é publicada como
+    `v17.1-middleware` e `v17.2-middleware` (Docker Hub e ghcr.io em 2026-12-08; `v17.1` dá 404).
+    O `start` falhou com `ImagePrepullError` para `postgrest:v17.1` (reproduzido ao recriar o
+    arquivo).
+  - **Por que as versões padrão e não as do hospedado:** o portão é o `ci-passed`, e a CI não tem
+    `supabase/.temp/`, então roda os padrões do CLI 3.4.0 (Auth v2.198.0, Storage v1.98.8,
+    PostgREST v16.6, Postgres 17.12.0.002, lidos no log do `rls-gates`). Com os arquivos do `link`,
+    o local rodava Auth v2.199.0 e Storage v1.100.0: um teste verde aqui não era o mesmo teste da
+    CI. Para ver as do hospedado, leia os arquivos logo depois do `link`, antes de apagá-los (o
+    `supabase services` com o projeto pausado mostrou só o Postgres na coluna `remote`). Custo aceito: o local deixa
+    de rodar o Auth do hospedado; a leitura do fonte do Auth v2.199.0 do registro do F-6 continua
+    sendo sobre o hospedado.
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
@@ -1312,3 +1347,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#121]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/121
 [#74]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/74
 [#95]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/95
+[#99]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/99
