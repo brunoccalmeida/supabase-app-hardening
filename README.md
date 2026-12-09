@@ -233,7 +233,9 @@ You need [Git](https://git-scm.com/), [Docker](https://docs.docker.com/get-start
    End-to-end tests in Playwright ([tests/e2e/](tests/e2e/)) drive the app in Chromium, on a
    desktop and an emulated phone: sign-up and sign-in, booking and cancelling an appointment,
    the message when an appointment overlaps a trainer's other one,
-   inviting a trainer who then accepts, opening staff pages by URL, and an axe scan for WCAG
+   inviting a trainer who then accepts, opening staff pages by URL, a visitor booking on the public
+   page through the Turnstile widget with the owner then seeing the online client badge, and an
+   axe scan for WCAG
    A and AA. Journeys that write are checked against what the database holds afterwards. They also
    start the dev server, so port 8080 must be free. Install the browser once, then run them:
 
