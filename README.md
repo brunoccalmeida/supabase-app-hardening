@@ -83,6 +83,26 @@ this review:
 | "Any trainer in your studio can read the full team roster" | Observation O-7, fixed: a trainer reads only their own row of the team; true as generated within the trainer's own studio, not across studios. Its open item is in [Before / After](#before--after) |
 | Not listed | F-1 and F-2 (database), F-3 and F-4 (platform settings), F-7 (concurrency), F-8 (calendar flood, which the builder admitted in its chat reply but its scanner did not list); each one's status and open items are in [Before / After](#before--after) |
 
+## Acceptance-test lock
+
+Fixes here are written by an AI coding agent, and agents of this kind tend to edit the tests that
+judge their work ([ImpossibleBench](https://arxiv.org/abs/2510.20270)). So the tests of findings
+already fixed ([`scripts/test-lock/locked-paths.ts`](scripts/test-lock/locked-paths.ts)) are
+locked for the agent by Claude Code managed settings, which only a machine administrator can
+change: a deny rule on its file-editing tools, and a hook that refuses any shell command naming a
+locked file. CI lists in the job summary any locked test a pull request changes, for the owner to
+see before merging. Design and probes:
+[#120](https://github.com/brunoccalmeida/supabase-app-hardening/issues/120).
+
+What the lock does not stop:
+
+- **Special-casing:** code that detects the test's inputs and passes without fixing the defect.
+  Review catches it, not the lock.
+- **Shell commands that do not name the file:** a script that builds the path at run time, or a
+  Git command over a whole folder. Claude Code runs shell commands without a sandbox on native
+  Windows, so only the CI summary and the owner's review see those changes.
+- **Tests not yet on the list:** a new finding's test is open until its fix merges.
+
 ## What this review does not cover
 
 This is a security review of the Supabase configuration (RLS, auth, keys), the server code that
