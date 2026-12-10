@@ -1341,15 +1341,17 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     installation if package is not already installed", sem garantir erro.
   - **Por que settings do projeto, e não managed como a [#120]:** o risco aqui é o agente esquecer
     uma regra escrita (o incidente da #122), não contorná-la de propósito; tirar o hook do
-    `.claude/settings.json` passa pelo classificador do modo `auto` ("Protected paths") e aparece
+    `.claude/settings.json` passa pelo classificador do modo `auto`
+    (<https://code.claude.com/docs/en/permission-modes.md>, "Protected paths") e aparece
     no diff do PR, e uma mudança no parser não exige reinstalação do dono como administrador.
   - **Custo aceito:** o hook lê texto, não executa o shell: o `echo` ou a mensagem de commit que cita
     uma chamada barrada também é barrada, um `cd` dentro do comando não muda a pasta onde ele procura
     o `node_modules`, e um script (`bun run`, arquivo `.sh`) que chama o launcher por dentro não é
     lido.
   - **Sondas (PR):** `echo` com `bun x wrangler@4.173.1` no Bash e com `npx wrangler` no PowerShell
-    barrados pela sessão real; `bun x --no-install supabase --version` passou. Mutações: sem a
-    checagem de versão e sem a de instalado, os testes de `rules.test.ts` reprovam.
+    barrados pela sessão real; `bun x --no-install supabase --version` passou. Cada caso barrado
+    afirma o motivo, e 14 mutações (uma por regra do `rules.ts`) reprovam cada uma ao menos uma
+    asserção (lista no PR).
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4

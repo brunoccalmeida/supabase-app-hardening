@@ -5,7 +5,7 @@
 Estado entre chats. Guarda só o estado atual e a próxima missão; decisões duradouras ficam
 no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada missão, no PR.
 
-## Estado em 2026-12-08
+## Estado em 2026-12-10
 
 | Item | Estado |
 | --- | --- |
@@ -40,15 +40,17 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Junção de fichas online | [#75](https://github.com/brunoccalmeida/supabase-app-hardening/issues/75): o dono junta uma ficha `online` a uma ficha `staff` do mesmo estúdio na tela de clientes; função `public.merge_online_client`, `SECURITY INVOKER` (a RLS de dono decide), sem `EXECUTE` para `anon`. Só no stack local |
 | Revisão por agente (M8) | [#95](https://github.com/brunoccalmeida/supabase-app-hardening/issues/95): seção "Cross-check against an AI agent with the Supabase MCP server" do `docs/AUDIT_REPORT.md`; prompt, `mcp.json` e os 3 relatórios crus em `docs/agent-review/`. O agente pegou F-1, F-2 e O-1 nas 3 rodadas, o F-7 em 1, e perdeu o que vive no código do servidor e no hospedado |
 | Trava dos testes de aceitação | [#120](https://github.com/brunoccalmeida/supabase-app-hardening/issues/120), opção B: os 22 arquivos de `scripts/test-lock/locked-paths.ts` (pgTAP, testes de isolamento e o marcador de falha conhecida) travados por managed settings em `C:\Program Files\ClaudeCode\` (deny de `Edit` e hook em `Bash`/`PowerShell`), instalados pelo dono em 2026-12-08; o `SessionStart` avisa quando a instalação difere do repositório; o job `test-lock` da CI, no `needs` do `ci-passed`, lista no resumo do job os arquivos travados mudados, sem reprovar. O hook barra todo comando de shell cujo texto cite o nome de um arquivo travado, até numa mensagem de commit. Como destravar, no AGENTS.md; lacunas, no README ("Acceptance-test lock"); decisão no plano |
+| Hook de download de pacotes | [#151](https://github.com/brunoccalmeida/supabase-app-hardening/issues/151): hook `PreToolUse` em `Bash`/`PowerShell` no `.claude/settings.json` (`scripts/package-download/`) barra `bunx`, `bun x`, `npx`, `npm exec` e `npm x` de pacote com versão ou tag, fora do `node_modules` do `cwd` do comando, spec que não é nome ou flag desconhecida; o caminho seguro (`bun add -d`, depois `bun x --no-install`) no AGENTS.md; decisão e custos aceitos no plano |
 | Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. A [#120](https://github.com/brunoccalmeida/supabase-app-hardening/issues/120) (trava dos testes
-   de aceitação) está feita. Não sobra P1 livre (a #53 e a #87 seguem `blocked`, e a #145, que
-   depende da mesma janela no hospedado, ganhou `blocked`); entre as P2, a de menor número é a
+1. A [#151](https://github.com/brunoccalmeida/supabase-app-hardening/issues/151) (hook de download
+   de pacotes) está feita. Não sobra P1 livre (a #53 e a #87 seguem `blocked`; a #145, P2, também,
+   porque depende da mesma janela no hospedado); entre as P2, a de menor número é a
    [#122](https://github.com/brunoccalmeida/supabase-app-hardening/issues/122) (DAST passivo com o
-   OWASP ZAP na CI). Quem mudar uma fronteira, um achado ou um status atualiza o
+   OWASP ZAP na CI). A branch local `ci/zap-baseline-122` existe, sem commit além da `main`. Se a
+   missão precisar servir o build com o `wrangler`, ele entra por `bun add -d` (o hook barra o resto). Quem mudar uma fronteira, um achado ou um status atualiza o
    `docs/THREAT_MODEL.md` (seção 4 dele). Quem corrigir um achado põe o teste dele em
    `scripts/test-lock/locked-paths.ts` e pede ao dono para reinstalar a trava.
 2. A migration da O-7 (`20261130190000_…`), a da junção de fichas (`20261208120000_…`, #75) e o
@@ -222,8 +224,11 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 - **`supabase gen types`** sai fora do formato do Prettier (rode `node_modules/.bin/prettier --write`
   no arquivo). Na M1a, o schema `public` bateu com o `types.ts` do app; o diff restante era só
   da versão do gerador, e o `types.ts` não foi regravado.
-- **O bun do winget não traz `bunx`**, só o `bun.exe`; use `bun x <ferramenta>` ou
+- **O bun do winget não traz `bunx`**, só o `bun.exe`; use `bun x --no-install <ferramenta>` ou
   `node_modules/.bin/<ferramenta>`.
+- **O hook de download (#151) lê o texto do comando:** um `echo`, um `grep` ou uma mensagem de
+  commit que cite uma chamada barrada (`npx <pacote>`, `bun x <pacote>@<versão>`) também é barrado;
+  mande a mensagem por arquivo (`git commit -F`, `gh pr create --body-file`) e busque com o Grep.
 - **O agente não lê nem grava `.env*`** (regra de permissão), nem o `.env.local`: o dono cria
   esse arquivo pelo modelo do README. Para rodar algo com outras variáveis, passe-as pelo
   shell, que vence o `.env.local` no bun e no Vite.

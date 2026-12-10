@@ -8,31 +8,55 @@ const risks = (command: string) => downloadRisks(command, isInstalled);
 
 describe("downloadRisks blocks a call that could download a package", () => {
   it.each([
-    ["bun x with a version", "bun x wrangler@4.173.1 dev"],
-    ["bunx with a version", "bunx wrangler@4.173.1 dev"],
-    ["bun x with a tag, even for an installed package", "bun x supabase@latest status"],
-    ["bun x with a scoped package and a version", "bun x @playwright/test@1.50.0 --version"],
-    ["bun x of a package not installed", "bun x wrangler dev"],
-    ["bun x --no-install of a package not installed", "bun x --no-install wrangler dev"],
-    ["bun x -p of a package not installed", "bun x -p wrangler wrangler dev"],
-    ["bun x --package= with a version", "bun x --package=supabase@2 supabase status"],
-    ["npx of a package not installed", "npx wrangler dev"],
-    ["npx --yes with a version", "npx --yes wrangler@4 dev"],
-    ["npm exec of a package not installed", "npm exec -- wrangler dev"],
-    ["npm x, the alias of npm exec", "npm x wrangler"],
-    ["npm exec --package of a package not installed", "npm exec --package=wrangler -- wrangler"],
-    ["npx of a git spec", "npx github:someone/tool"],
-    ["npx of a tarball URL", "npx https://example.com/tool.tgz"],
-    ["bun x of a variable", "bun x $TOOL"],
-    ["a call after cd and &&", "cd web && bun x wrangler@4 dev"],
-    ["a call inside sh -c", "sh -c 'npx wrangler dev'"],
-    ["a call after a pipe", "echo y | npx wrangler"],
-    ["a call in PowerShell after ;", "Set-Location web; bunx wrangler dev"],
-    ["bun.exe x", "C:/tools/bun.exe x wrangler dev"],
-    ["a launcher with no package", "bun x"],
-    ["a flag the hook does not know", "bun x --registry https://example.com supabase"],
-  ])("%s", (_, command) => {
-    expect(risks(command)).not.toEqual([]);
+    ["bun x with a version", "bun x wrangler@4.173.1 dev", "version or tag"],
+    ["bunx with a version", "bunx wrangler@4.173.1 dev", "version or tag"],
+    [
+      "bun x with a tag, even for an installed package",
+      "bun x supabase@latest status",
+      "version or tag",
+    ],
+    [
+      "bun x with a scoped package and a version",
+      "bun x @playwright/test@1.50.0 --version",
+      "version or tag",
+    ],
+    ["bun x of a package not installed", "bun x wrangler dev", "not installed"],
+    [
+      "bun x --no-install of a package not installed",
+      "bun x --no-install wrangler dev",
+      "not installed",
+    ],
+    ["bun x -p of a package not installed", "bun x -p wrangler wrangler dev", "not installed"],
+    [
+      "bun x --package= with a version",
+      "bun x --package=supabase@2 supabase status",
+      "version or tag",
+    ],
+    ["npx of a package not installed", "npx wrangler dev", "not installed"],
+    ["npx --yes with a version", "npx --yes wrangler@4 dev", "version or tag"],
+    ["npm exec of a package not installed", "npm exec -- wrangler dev", "not installed"],
+    ["npm x, the alias of npm exec", "npm x wrangler", "not installed"],
+    [
+      "npm exec --package of a package not installed",
+      "npm exec --package=wrangler -- wrangler",
+      "not installed",
+    ],
+    ["npx of a git spec", "npx github:someone/tool", "not a plain package name"],
+    ["npx of a tarball URL", "npx https://example.com/tool.tgz", "not a plain package name"],
+    ["bun x of a variable", "bun x $TOOL", "not a plain package name"],
+    ["a call after cd and &&", "cd web && bun x wrangler@4 dev", "version or tag"],
+    ["a call inside sh -c", "sh -c 'npx wrangler dev'", "not installed"],
+    ["a call after a pipe", "echo y | npx wrangler", "not installed"],
+    ["a call in PowerShell after ;", "Set-Location web; bunx wrangler dev", "not installed"],
+    ["bun.exe x", "C:/tools/bun.exe x wrangler dev", "not installed"],
+    ["a launcher with no package", "bun x", "no package named"],
+    [
+      "a flag the hook does not know",
+      "bun x --registry https://example.com supabase",
+      "unknown flag --registry",
+    ],
+  ])("%s", (_, command, reason) => {
+    expect(risks(command)).toEqual([expect.stringContaining(reason)]);
   });
 
   it("names the package and the version as the reason", () => {
