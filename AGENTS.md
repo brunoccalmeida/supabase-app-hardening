@@ -27,6 +27,7 @@ Invariantes (valem em todo PR):
 
 - Dúvida sobre Supabase ou GitHub: skills `supabase-docs` e `github-docs`, na versão usada no projeto.
 - Cada dependência entra na missão que a usa (YAGNI).
+- Ferramenta de linha de comando entra por `bun add -d <pacote>` (passa pelo `bun.lock`, pela espera de 24 h do `bunfig.toml` e pelo diff do PR) e roda com `bun x --no-install <bin>`. Nunca `bun x <pacote>@<versão>`, nem `bunx`/`npx`/`npm exec` de pacote fora do `node_modules`: o hook de [#151](https://github.com/brunoccalmeida/supabase-app-hardening/issues/151) (`scripts/package-download/`) barra.
 - Texto público que resume um achado repete a ressalva que o relatório registra ("Still open", sem teste local) e cita a prova que o relatório cita (classe `missing-caveat`); a fonte, a única cópia das ressalvas no README e a lista dos lugares onde um status vive estão em [`.claude/rules/finding-status.md`](.claude/rules/finding-status.md).
 - Markdown em português começa com `<!-- LTeX: language=pt-BR -->` (depois do frontmatter, se houver).
 

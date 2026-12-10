@@ -1328,6 +1328,32 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     com o caminho montado em tempo de execução e apagar o arquivo gerenciado barrados só pelo
     classificador do modo `auto`; o arquivo gerenciado dá só `RX` ao grupo Usuários, e o agente roda
     sem elevação (o próprio `install.ts` sem elevação falhou com `EPERM`).
+- **2026-12-10 ([#151]):** **`bunx`, `bun x`, `npx`, `npm exec` e `npm x` só rodam pacote já
+  instalado no `node_modules`; um hook `PreToolUse` em `Bash|PowerShell` barra o resto.** Sem
+  versão no spec, eles rodam o pacote local e, se não há, baixam do registro; com versão, o `bunx`
+  ignora o local (<https://bun.com/docs/pm/bunx>), e o `npm exec` sem TTY assume `--yes`
+  (<https://docs.npmjs.com/cli/v11/commands/npm-exec>). As duas guardas da cadeia de suprimento
+  (`bun.lock` e `minimumReleaseAge`) ficam de fora nos dois casos.
+  - **Regra:** a chamada passa só quando todo pacote que ela nomeia (posicional ou `-p`/`--package`)
+    é um nome simples, sem versão nem tag, e existe em `node_modules/<nome>` ou `node_modules/.bin`
+    do `cwd` do comando; flag desconhecida, spec que não é nome (git, URL, variável) ou launcher sem
+    pacote barram (fail closed). O `--no-install` não basta: a documentação do Bun diz só "Skip
+    installation if package is not already installed", sem garantir erro.
+  - **Por que settings do projeto, e não managed como a [#120]:** o risco aqui é o agente esquecer
+    uma regra escrita (o incidente da #122), não contorná-la de propósito; tirar o hook do
+    `.claude/settings.json` passa pelo classificador do modo `auto`
+    (<https://code.claude.com/docs/en/permission-modes.md>, "Protected paths") e aparece
+    no diff do PR, e uma mudança no parser não exige reinstalação do dono como administrador.
+  - **Custo aceito:** o hook lê texto, não executa o shell: o `echo` ou a mensagem de commit que cita
+    uma chamada barrada também é barrada, um `cd` dentro do comando não muda a pasta onde ele procura
+    o `node_modules`, e um script (`bun run`, arquivo `.sh`) que chama o launcher por dentro não é
+    lido.
+  - **Sondas (PR):** `echo` com `bun x wrangler@4.173.1` no Bash e com `npx wrangler` no PowerShell
+    barrados pela sessão real; `bun x --no-install supabase --version` passou. Cada caso barrado
+    afirma o motivo, e 14 mutações (uma por regra do `rules.ts`) reprovam cada uma ao menos uma
+    asserção (lista no PR). Programa ou subcomando entre aspas (`& "C:/.../bun.exe" x`) e
+    `npx.ps1` passavam (revisor); os testes novos reprovaram antes da correção. O ramo do
+    `node_modules/.bin` do `hook.ts` foi visto falhando com um bin sem pacote de mesmo nome (`tsc`).
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
@@ -1379,3 +1405,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#95]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/95
 [#99]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/99
 [#120]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/120
+[#151]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/151
