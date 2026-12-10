@@ -1,0 +1,44 @@
+# ZAP Automation Framework plan for the passive scan of the production build
+# served locally by `wrangler dev` (#122). Read by zaproxy/action-af, which
+# mounts the workspace at /zap/wrk.
+# Jobs: zaproxy.org/docs/desktop/addons/client-side-integration/automation/
+# (spiderClient), .../passive-scanner/job-pscanwait/ (passiveScan-wait),
+# .../report-generation/automation/ (report).
+env:
+  contexts:
+    - name: app
+      urls:
+        - http://localhost:8787
+      includePaths:
+        - http://localhost:8787.*
+      # wrangler dev's own local tooling, absent from a deployed Worker
+      excludePaths:
+        - http://localhost:8787/cdn-cgi/.*
+  parameters:
+    failOnError: true
+    progressToStdout: true
+
+jobs:
+  - type: spiderClient
+    parameters:
+      context: app
+      url: http://localhost:8787/auth
+      maxDuration: 2
+  - type: spiderClient
+    parameters:
+      context: app
+      url: http://localhost:8787/book/studio-a
+      maxDuration: 2
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk/zap-report
+      reportFile: zap-report.html
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk/zap-report
+      reportFile: zap-report.json
