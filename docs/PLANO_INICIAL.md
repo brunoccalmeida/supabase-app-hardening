@@ -1351,7 +1351,9 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **Sondas (PR):** `echo` com `bun x wrangler@4.173.1` no Bash e com `npx wrangler` no PowerShell
     barrados pela sessão real; `bun x --no-install supabase --version` passou. Cada caso barrado
     afirma o motivo, e 14 mutações (uma por regra do `rules.ts`) reprovam cada uma ao menos uma
-    asserção (lista no PR).
+    asserção (lista no PR). Programa ou subcomando entre aspas (`& "C:/.../bun.exe" x`) e
+    `npx.ps1` passavam (revisor); os testes novos reprovaram antes da correção. O ramo do
+    `node_modules/.bin` do `hook.ts` foi visto falhando com um bin sem pacote de mesmo nome (`tsc`).
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4

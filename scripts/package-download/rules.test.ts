@@ -36,6 +36,15 @@ describe("downloadRisks blocks a call that could download a package", () => {
     ["npx --yes with a version", "npx --yes wrangler@4 dev", "version or tag"],
     ["npm exec of a package not installed", "npm exec -- wrangler dev", "not installed"],
     ["npm x, the alias of npm exec", "npm x wrangler", "not installed"],
+    ["a quoted program", '"bun" x wrangler@4 dev', "version or tag"],
+    ["a quoted subcommand", "npm 'exec' wrangler", "not installed"],
+    [
+      "a quoted path called with & in PowerShell",
+      '& "C:/Program Files/bun/bun.exe" x wrangler@4 dev',
+      "version or tag",
+    ],
+    ["npx.ps1", "npx.ps1 wrangler", "not installed"],
+    ["npm.ps1 exec", "npm.ps1 exec wrangler", "not installed"],
     [
       "npm exec --package of a package not installed",
       "npm exec --package=wrangler -- wrangler",

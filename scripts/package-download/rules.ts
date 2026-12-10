@@ -4,9 +4,11 @@
 // (https://bun.com/docs/pm/bunx, https://docs.npmjs.com/cli/v11/commands/npm-exec). The hook allows
 // a call only when every package it names is installed, and blocks anything it cannot read.
 
-// Quotes and shell operators start a new segment, so a call inside `sh -c '...'`, after `&&` or in
-// `$(...)` is read like one at the start of the command.
-const SEGMENT_BREAK = /[;&|()\r\n`{}'"]/;
+// Shell operators start a new segment, so a call after `&&` or in `$(...)` is read like one at the
+// start of the command. Quotes are dropped, not breaks: `"bun" x` and `& "C:/.../bun.exe" x` are
+// still a launcher and its subcommand, and a call inside `sh -c '...'` is found by the token scan.
+const SEGMENT_BREAK = /[;&|()\r\n`{}]/;
+const QUOTE = /['"]/g;
 
 type Launcher = "bun" | "npm";
 
@@ -49,10 +51,10 @@ function findLauncher(tokens: string[]): { launcher: Launcher; start: number } |
   for (const [i, token] of tokens.entries()) {
     const name = program(token);
     const next = tokens[i + 1];
-    if (/^bunx(\.exe|\.cmd)?$/.test(name)) return { launcher: "bun", start: i + 1 };
+    if (/^bunx(\.exe|\.cmd|\.ps1)?$/.test(name)) return { launcher: "bun", start: i + 1 };
     if (/^bun(\.exe)?$/.test(name) && next === "x") return { launcher: "bun", start: i + 2 };
-    if (/^npx(\.cmd|\.exe)?$/.test(name)) return { launcher: "npm", start: i + 1 };
-    if (/^npm(\.cmd|\.exe)?$/.test(name) && (next === "exec" || next === "x"))
+    if (/^npx(\.cmd|\.exe|\.ps1)?$/.test(name)) return { launcher: "npm", start: i + 1 };
+    if (/^npm(\.cmd|\.exe|\.ps1)?$/.test(name) && (next === "exec" || next === "x"))
       return { launcher: "npm", start: i + 2 };
   }
   return undefined;
@@ -102,7 +104,7 @@ function specRisk(spec: string, isInstalled: (name: string) => boolean): string 
 export function downloadRisks(command: string, isInstalled: (name: string) => boolean): string[] {
   const risks: string[] = [];
   for (const segment of command.split(SEGMENT_BREAK)) {
-    const tokens = segment.split(/\s+/).filter(Boolean);
+    const tokens = segment.replace(QUOTE, " ").split(/\s+/).filter(Boolean);
     const found = findLauncher(tokens);
     if (!found) continue;
     const specs = packageSpecs(found.launcher, tokens.slice(found.start));
