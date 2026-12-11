@@ -57,7 +57,7 @@ jobs:
   - type: spiderClient
     parameters:
       context: app
-      url: http://localhost:8787/book/studio-a
+      url: http://localhost:8787/book/no-such-studio
       maxDuration: 2
   - type: passiveScan-wait
     parameters:
