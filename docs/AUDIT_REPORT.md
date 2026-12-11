@@ -1020,8 +1020,9 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   Not Set" (10038) and "Missing Anti-clickjacking Header" (10020) on `/auth` and
   `/book/studio-a`, and "X-Content-Type-Options Header Missing" (10021) on the JS and CSS assets.
   ZAP's [alert list](https://www.zaproxy.org/docs/alerts/) has no core passive rule for a missing
-  `Referrer-Policy`. `curl -D -` against the build served locally by `wrangler dev --local` showed only `Content-Type` on `/auth` and on the 404 page, and only cache headers on an
-  asset. The CI job `dast` keeps these three alerts at Info while the finding is open and fails on
+  `Referrer-Policy`. The job's "Serve the build" step prints the response headers before the scan (run
+  48681067980): `/auth` and `/book/studio-a` sent only `Content-Type`, and an asset only
+  `Content-Type`, `Content-Length`, `ETag` and cache headers. The CI job `dast` keeps these three alerts at Info while the finding is open and fails on
   any other alert of Low risk or above ([`.github/zap/af-plan.yaml`](../.github/zap/af-plan.yaml)).
 - **Severity: Low.** Likelihood 5.63, medium (5, 2, 4, 9, 9, 2, 6, 8); impact 2.00, low (1, 3, 1, 3).
   Impact drives the level: a missing header exposes no data by itself (confidentiality 1), and
