@@ -1525,7 +1525,9 @@ claims:
 ## Limitations
 
 - Outside the [scope](#scope): a manual review of client-side flaws in the front-end code, such as
-  cross-site scripting (the production bundle was searched for secrets only). Since
+  cross-site scripting (the production bundle was searched for secrets only; since
+  [#139](https://github.com/brunoccalmeida/supabase-app-hardening/issues/139), a CI check repeats
+  the search for secret and `service_role` keys). Since
   [#121](https://github.com/brunoccalmeida/supabase-app-hardening/issues/121), CodeQL's
   `security-extended` queries analyze the TypeScript (front end, server functions, scripts and
   tests) on every pull request; the first analysis found no alert (CodeQL run 47557272907, commit

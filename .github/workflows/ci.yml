@@ -365,6 +365,11 @@ jobs:
       - name: Build the app
         run: bun run build
 
+      # Threat model row 3.3 (#139): the client assets must hold no secret or service_role key.
+      # It sees only the variables set in this job; one set only for the deploy is not here (#164)
+      - name: Check the client assets for secret keys
+        run: bun scripts/bundle-secrets/check.ts .output/public
+
       # Run from the repository root, where the build's .wrangler/deploy/config.json
       # redirects wrangler to .output/server/wrangler.json. CLOUDFLARE_INCLUDE_PROCESS_ENV
       # passes the job's env to the Worker, where nodejs_compat fills process.env
