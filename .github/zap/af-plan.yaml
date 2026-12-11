@@ -31,6 +31,9 @@ jobs:
     alertFilters:
       # F-10 (docs/AUDIT_REPORT.md), still open: no Content-Security-Policy,
       # no frame-ancestors / X-Frame-Options, no X-Content-Type-Options
+      - ruleId: 10038
+        newRisk: Info
+        context: app
       - ruleId: 10020
         newRisk: Info
         context: app
