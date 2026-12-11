@@ -144,7 +144,7 @@ The secret-key paths, where tenant isolation depends on code rather than on RLS:
 | --- | --- | --- | --- | --- |
 | 3.1 | S | Someone guesses or reuses the database password from any network | [F-4](AUDIT_REPORT.md#f-4-the-database-accepts-connections-from-any-ip-address), High, fixed and applied to the hosted project; open items in [Before / After](../README.md#before--after) | Network restrictions with no address allowed; [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts) checks the config file, the hosted probes are in the report |
 | 3.2 | I | A direct connection without SSL exposes queries and data in transit | [F-3](AUDIT_REPORT.md#f-3-ssl-is-not-enforced-on-database-connections), Medium, fixed and applied to the hosted project; open item in [Before / After](../README.md#before--after) | SSL enforcement; [`hosted-settings.test.ts`](../tests/config/hosted-settings.test.ts) checks the config file, the hosted probes are in the report |
-| 3.3 | I | A secret key committed to the repository or shipped in the front-end bundle | [O-3](AUDIT_REPORT.md#observations), fixed (the committed `.env` held only public values); open item in [Before / After](../README.md#before--after) | [`env-file.test.ts`](../tests/config/env-file.test.ts); gitleaks on every pull request; the bundle was searched by hand ([checks that held](AUDIT_REPORT.md#checks-that-held)) |
+| 3.3 | I | A secret key committed to the repository or shipped in the front-end bundle | [O-3](AUDIT_REPORT.md#observations), fixed (the committed `.env` held only public values); open item in [Before / After](../README.md#before--after) | [`env-file.test.ts`](../tests/config/env-file.test.ts); gitleaks on every pull request; [`check.ts`](../scripts/bundle-secrets/check.ts) fails the `dast` CI job when the client assets of a production build hold a secret key (`sb_secret_…`) or a `service_role` JWT. That build has the local stack's secret key in its environment; a key set only in the deploy environment is not in CI, so run the same check on the deploy build |
 | 3.4 | T | The hosted settings drift from the versioned config | No finding | CI checks only the files; the hosted state is read and probed by hand when settings are applied ([hosted project state](AUDIT_REPORT.md#hosted-project-state)) |
 | 3.5 | R | Changes on the hosted project leave no record the studio can review | Not reviewed | Logging, monitoring and incident response are outside the review |
 
@@ -207,11 +207,11 @@ What this model does not cover:
 - Supabase Storage and Edge Functions: the app uses neither
   ([inventory](AUDIT_REPORT.md#inventory-of-the-exposed-schemas)).
 
-Gaps the model shows: the controls the review checked only by hand now have tests
-([#125](https://github.com/brunoccalmeida/supabase-app-hardening/issues/125)), except two that
-rest on the hosted project or the build: the search of the front-end bundle for a secret key
-(row 3.3, [#139](https://github.com/brunoccalmeida/supabase-app-hardening/issues/139)) and
-the hosted settings (row 3.4).
+Gaps the model shows: every control the review checked only by hand now has a test
+([#125](https://github.com/brunoccalmeida/supabase-app-hardening/issues/125)) or a CI check (the
+search of the front-end bundle for a secret key, row 3.3,
+[#139](https://github.com/brunoccalmeida/supabase-app-hardening/issues/139)), except the hosted
+settings (row 3.4), which CI cannot reach.
 
 When to update it: the cheat sheet asks that a threat model be maintained alongside the system,
 not done once. Here that means each new finding, each change to a finding's status or open
