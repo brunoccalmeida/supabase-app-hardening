@@ -42,8 +42,16 @@ updates:
       # One TanStack Router monorepo release: react-start pins the exact
       # react-router it was built with, so a lone bump leaves two copies of
       # the router in bun.lock (#128). react-query is a separate repository
-      # and stays out of the group.
+      # and stays out of the group. A group without applies-to covers only
+      # version updates (Dependabot options reference, groups), so security
+      # updates get their own group with the same packages.
       tanstack-start:
+        patterns:
+          - "@tanstack/react-start"
+          - "@tanstack/react-router"
+          - "@tanstack/router-plugin"
+      tanstack-start-security:
+        applies-to: security-updates
         patterns:
           - "@tanstack/react-start"
           - "@tanstack/react-router"
