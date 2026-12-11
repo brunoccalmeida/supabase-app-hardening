@@ -81,7 +81,7 @@ this review:
 | "Invite links accept an untrusted redirect origin" | Observation O-4, fixed: the link is built from the app's own origin; its open items are in [Before / After](#before--after) |
 | "People can choose a password that is already leaked" | Part of F-9. Still open: the leaked-password check needs the Pro plan; the F-9 fix covers length only |
 | "Any trainer in your studio can read the full team roster" | Observation O-7, fixed: a trainer reads only their own row of the team; true as generated within the trainer's own studio, not across studios. Its open item is in [Before / After](#before--after) |
-| Not listed | F-1 and F-2 (database), F-3 and F-4 (platform settings), F-7 (concurrency), F-8 (calendar flood, which the builder admitted in its chat reply but its scanner did not list); each one's status and open items are in [Before / After](#before--after). Also F-10 (no security response headers, found by the passive ZAP scan in CI): still open, not yet fixed; whether the builder's hosting adds headers was not tested |
+| Not listed | F-1 and F-2 (database), F-3 and F-4 (platform settings), F-7 (concurrency), F-8 (calendar flood, which the builder admitted in its chat reply but its scanner did not list); each one's status and open items are in [Before / After](#before--after). Also F-10 (no security response headers, found by the passive ZAP scan in CI): still open, not yet fixed; whether the builder's hosting adds headers was not tested, and the scan covers only the public pages, so the signed-in pages are expected, not observed, to lack them too |
 
 ## Acceptance-test lock
 

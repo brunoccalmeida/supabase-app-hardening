@@ -369,17 +369,25 @@ jobs:
       # redirects wrangler to .output/server/wrangler.json. CLOUDFLARE_INCLUDE_PROCESS_ENV
       # passes the job's env to the Worker, where nodejs_compat fills process.env
       # (developers.cloudflare.com/workers/configuration/environment-variables/).
-      # Listens on localhost only; the ZAP container shares the host network.
+      # Listens on localhost only; the ZAP container shares the host network. The
+      # scan's two start pages must answer 2xx (curl --fail) before it runs; their
+      # headers and one asset's go to the log, the evidence for F-10.
       - name: Serve the build
         env:
           CLOUDFLARE_INCLUDE_PROCESS_ENV: "true"
         run: |
           nohup bun x --no-install wrangler dev --local --ip localhost --port 8787 > wrangler.log 2>&1 &
-          until curl -s -o /dev/null http://localhost:8787/auth; do
-            if ! pgrep -f "wrangler dev" > /dev/null; then cat wrangler.log; exit 1; fi
+          for attempt in $(seq 60); do
+            curl -fsS -o /dev/null http://localhost:8787/auth && break
+            if ! pgrep -f "wrangler dev" > /dev/null || [ "$attempt" = 60 ]; then cat wrangler.log; exit 1; fi
             sleep 1
           done
-          curl -s -D - -o /dev/null http://localhost:8787/auth
+          asset=$(find .output/public/assets -name "*.js" -printf "%f\n" | head -n 1)
+          for path in /auth /book/studio-a "/assets/$asset"; do
+            echo "== $path"
+            curl -fsS -D - -o /dev/null "http://localhost:8787$path"
+          done
+          echo "SCAN_LOG_START=$(wc -l < wrangler.log)" >> "$GITHUB_ENV"
 
       # action-af runs ZAP's Docker image with --network=host and the workspace
       # mounted at /zap/wrk; it opens no issue and takes no token. The image
@@ -398,8 +406,22 @@ jobs:
       # confidence is False Positive (0). Read from the report, where the plan's
       # alertFilter has already applied, because the exitStatus job counts the
       # alerts a filter lowered (open bug zaproxy/zaproxy#9021).
+      # The scan must also have reached both start pages with 200 and seen no
+      # server error: wrangler's request log, from the line where the scan began,
+      # since a page that fails to render can still raise only filtered alerts.
       - name: Fail on alerts above Info
         run: |
+          tail -n "+$((SCAN_LOG_START + 1))" wrangler.log > scan-requests.log
+          for page in /auth /book/studio-a; do
+            if ! grep -qE "\] GET $page 200 " scan-requests.log; then
+              echo "::error::The scan did not load $page with 200"
+              exit 1
+            fi
+          done
+          if grep -E "\] [A-Z]+ [^ ]+ 5[0-9]{2} " scan-requests.log; then
+            echo "::error::The app answered a server error during the scan"
+            exit 1
+          fi
           jq -r '.site[] | ."@name" as $site | .alerts[] | "\(.riskdesc) \(.pluginid) \(.alert) (\($site))"' zap-report.json
           failing=$(jq '[.site[].alerts[] | select((.riskcode | tonumber) > 0 and (.confidence | tonumber) > 0)] | length' zap-report.json)
           if [ "$failing" -gt 0 ]; then
