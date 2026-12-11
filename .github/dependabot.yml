@@ -38,3 +38,13 @@ updates:
     commit-message:
       prefix: "build"
       include: "scope"
+    groups:
+      # One TanStack Router monorepo release: react-start pins the exact
+      # react-router it was built with, so a lone bump leaves two copies of
+      # the router in bun.lock (#128). react-query is a separate repository
+      # and stays out of the group.
+      tanstack-start:
+        patterns:
+          - "@tanstack/react-start"
+          - "@tanstack/react-router"
+          - "@tanstack/router-plugin"
