@@ -5,7 +5,7 @@
 Estado entre chats. Guarda só o estado atual e a próxima missão; decisões duradouras ficam
 no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada missão, no PR.
 
-## Estado em 2026-12-10
+## Estado em 2026-12-11
 
 | Item | Estado |
 | --- | --- |
@@ -23,7 +23,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Ruleset na `main` | "Protect main" ativo desde 2026-11-27 (`/new-project`, da branch da M0c-a): só PR com squash, `ci-passed` obrigatório e branch atualizada, sem bypass; labels e merge (só squash, auto-merge) aplicados e lidos de volta. Desde 2026-12-05 ([#121](https://github.com/brunoccalmeida/supabase-app-hardening/issues/121)) também a regra `code_scanning`: alerta do CodeQL de segurança High+ ou de nível `error` barra o merge; reaplicado com `/new-project` e lido de volta |
 | SAST (CodeQL) | `.github/workflows/codeql.yml` (advanced setup, [#121](https://github.com/brunoccalmeida/supabase-app-hardening/issues/121)): `javascript-typescript`, `build-mode: none`, suite `security-extended`, em todo PR e push na `main`, sem filtro de path; fora do `ci-passed`, porque quem barra é o ruleset. 0 alertas no código atual; sonda (`eval` de parâmetro da URL) deixou o PR `BLOCKED` com o `ci-passed` verde. Decisões no plano |
 | Dependabot | Alertas e security updates ligados à mão; o template não liga ([automation-template#98](https://github.com/brunoccalmeida/automation-template/issues/98)) |
-| Dependabot version updates | `github-actions` e `bun`, semanais, cooldown de 7 dias |
+| Dependabot version updates | `github-actions` e `bun`, semanais, cooldown de 7 dias; `@tanstack/react-start`, `@tanstack/react-router` e `@tanstack/router-plugin` num grupo só ([#128](https://github.com/brunoccalmeida/supabase-app-hardening/issues/128)) |
 | Contratos | `check` = `bun run check`, `test` = `bun run test` (só o projeto `unit` do Vitest), `smoke` = `bun run smoke` (dono do stack + reset + seed + login dos 4 usuários; exige a stack de pé e o `.env.local`) |
 | Supabase local | CLI 3.4.0 fixado no `package.json`; `supabase/config.jsonc`; as 5 migrations do gerador aplicam sem alteração (M1a, [#15](https://github.com/brunoccalmeida/supabase-app-hardening/issues/15)). Versões de serviço padrão do CLI, as mesmas da CI, sem os `supabase/.temp/*-version` que o `link` grava ([#99](https://github.com/brunoccalmeida/supabase-app-hardening/issues/99); passo em "Armadilhas") |
 | Seed | `bun run db:seed` (`scripts/seed/`): 2 estúdios × (dono + trainer) com login, IDs fixos em `scripts/seed/data.ts`; só roda depois de `supabase db reset` (M1b, [#16](https://github.com/brunoccalmeida/supabase-app-hardening/issues/16)). O seed, o `smoke` (primeiro passo, `bun run db:check-owner`) e o `globalSetup` do isolamento recusam um stack local de outro projeto: o container que publica a porta do `SUPABASE_URL` precisa do label `com.supabase.cli.project` igual ao `project_id` do `config.jsonc` (`scripts/seed/stack-owner.ts`, [#85](https://github.com/brunoccalmeida/supabase-app-hardening/issues/85)) |
@@ -42,19 +42,22 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Revisão por agente (M8) | [#95](https://github.com/brunoccalmeida/supabase-app-hardening/issues/95): seção "Cross-check against an AI agent with the Supabase MCP server" do `docs/AUDIT_REPORT.md`; prompt, `mcp.json` e os 3 relatórios crus em `docs/agent-review/`. O agente pegou F-1, F-2 e O-1 nas 3 rodadas, o F-7 em 1, e perdeu o que vive no código do servidor e no hospedado |
 | Trava dos testes de aceitação | [#120](https://github.com/brunoccalmeida/supabase-app-hardening/issues/120), opção B: os 22 arquivos de `scripts/test-lock/locked-paths.ts` (pgTAP, testes de isolamento e o marcador de falha conhecida) travados por managed settings em `C:\Program Files\ClaudeCode\` (deny de `Edit` e hook em `Bash`/`PowerShell`), instalados pelo dono em 2026-12-08; o `SessionStart` avisa quando a instalação difere do repositório; o job `test-lock` da CI, no `needs` do `ci-passed`, lista no resumo do job os arquivos travados mudados, sem reprovar. O hook barra todo comando de shell cujo texto cite o nome de um arquivo travado, até numa mensagem de commit. Como destravar, no AGENTS.md; lacunas, no README ("Acceptance-test lock"); decisão no plano |
 | Hook de download de pacotes | [#151](https://github.com/brunoccalmeida/supabase-app-hardening/issues/151): hook `PreToolUse` em `Bash`/`PowerShell` no `.claude/settings.json` (`scripts/package-download/`) barra `bunx`, `bun x`, `npx`, `npm exec` e `npm x` de pacote com versão ou tag, fora do `node_modules` do `cwd` do comando, spec que não é nome ou flag desconhecida; o caminho seguro (`bun add -d`, depois `bun x --no-install`) no AGENTS.md; decisão e custos aceitos no plano |
+| TanStack Start/Router | `react-start` 1.170.1, `react-router` 1.171.0, `router-plugin` 1.170.1 ([#128](https://github.com/brunoccalmeida/supabase-app-hardening/issues/128)); server functions usam `.validator()`, porque o `.inputValidator()` foi removido. Avisos do build ninguém lê ainda: [#156](https://github.com/brunoccalmeida/supabase-app-hardening/issues/156) |
 | Fila de PRs após o merge | Vazia |
 
 ## Próxima missão
 
-1. A [#122](https://github.com/brunoccalmeida/supabase-app-hardening/issues/122) (DAST passivo
-   com o ZAP) está feita. Não sobra P1 livre (a #53 e a #87 seguem `blocked`; a #145, P2, também,
-   porque depende da mesma janela no hospedado); entre as P2 livres, a de menor número é a
-   [#128](https://github.com/brunoccalmeida/supabase-app-hardening/issues/128) (TanStack
-   Start/Router juntos), depois a [#139](https://github.com/brunoccalmeida/supabase-app-hardening/issues/139)
-   e a [#154](https://github.com/brunoccalmeida/supabase-app-hardening/issues/154) (correção do
-   F-10, que remove os três filtros do `af-plan.yaml`). Quem mudar uma fronteira, um achado ou um
-   status atualiza o `docs/THREAT_MODEL.md` (seção 4 dele). Quem corrigir um achado põe o teste
-   dele em `scripts/test-lock/locked-paths.ts` e pede ao dono para reinstalar a trava.
+1. A [#128](https://github.com/brunoccalmeida/supabase-app-hardening/issues/128) (TanStack
+   Start/Router juntos) está feita. Não sobra P1 livre (a #53 e a #87 seguem `blocked`; a #145,
+   P2, também, porque depende da mesma janela no hospedado); entre as P2 livres, a de menor
+   número é a [#139](https://github.com/brunoccalmeida/supabase-app-hardening/issues/139)
+   (chave secreta no bundle), depois a [#154](https://github.com/brunoccalmeida/supabase-app-hardening/issues/154)
+   (correção do F-10, que remove os três filtros do `af-plan.yaml`), a
+   [#155](https://github.com/brunoccalmeida/supabase-app-hardening/issues/155) (Docker local) e a
+   [#156](https://github.com/brunoccalmeida/supabase-app-hardening/issues/156) (avisos do build na
+   CI). Quem mudar uma fronteira, um achado ou um status atualiza o `docs/THREAT_MODEL.md` (seção
+   4 dele). Quem corrigir um achado põe o teste dele em `scripts/test-lock/locked-paths.ts` e pede
+   ao dono para reinstalar a trava.
 2. A migration da O-7 (`20261130190000_…`), a da junção de fichas (`20261208120000_…`, #75) e o
    CAPTCHA do Auth (widget Turnstile próprio da origem pública) vão para o hospedado junto com o que
    a [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) aplicar; na mesma janela, a
@@ -265,6 +268,10 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   índice cujas primeiras colunas sejam as da FK, na ordem; `(studio_id, client_id)` não cobre a
   FK `(client_id, studio_id)` (sonda local). O CI só roda `--type security`, então o lint de
   performance não reprova; confira com `db advisors --local --type all --level info`.
+
+- **Pacotes TanStack Start/Router andam juntos** (#128): o `@tanstack/react-start` fixa a versão
+  exata do `@tanstack/react-router`; o par certo está em `npm view @tanstack/react-start@<v>
+  dependencies`. Com versões desencontradas, o `bun.lock` guarda duas cópias do router.
 
 ## Pistas para as próximas missões
 
