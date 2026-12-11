@@ -45,6 +45,7 @@ widens a finding before its fix):
 | Database layer: grants, RLS per table and operation, `SECURITY DEFINER` functions, triggers, views, Security Advisor, SSL enforcement, network restrictions | Done (this version) |
 | Keys and server-side access: server functions that use the secret key, the auth middleware, trainer invites, committed `.env`, legacy keys, front-end bundle, session token hand-off | Done (this version) |
 | Auth settings and abuse paths: hosted Auth settings against the production checklist, fake bookings in volume, Storage and Edge Functions | Done (this version) |
+| Production build at run time: passive ZAP scan of the public pages, in CI ([#122](https://github.com/brunoccalmeida/supabase-app-hardening/issues/122)) | Done (this version); no active or authenticated scan |
 
 ## Method
 
@@ -1018,8 +1019,8 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   run 48676474478, report artifact `zap-report`). It raised "Content Security Policy (CSP) Header
   Not Set" (10038) and "Missing Anti-clickjacking Header" (10020) on `/auth` and
   `/book/studio-a`, and "X-Content-Type-Options Header Missing" (10021) on the JS and CSS assets.
-  ZAP has no core passive rule for a missing `Referrer-Policy`. `curl -D -` against the same local
-  server showed only `Content-Type` on `/auth` and on the 404 page, and only cache headers on an
+  ZAP's [alert list](https://www.zaproxy.org/docs/alerts/) has no core passive rule for a missing
+  `Referrer-Policy`. `curl -D -` against the build served locally by `wrangler dev --local` showed only `Content-Type` on `/auth` and on the 404 page, and only cache headers on an
   asset. The CI job `dast` keeps these three alerts at Info while the finding is open and fails on
   any other alert of Low risk or above ([`.github/zap/af-plan.yaml`](../.github/zap/af-plan.yaml)).
 - **Severity: Low.** Likelihood 5.63, medium (5, 2, 4, 9, 9, 2, 6, 8); impact 2.00, low (1, 3, 1, 3).
@@ -1040,7 +1041,7 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   booking page is not meant to be embedded in another site (Judgment: nothing in the app or the
   builder's brief says it is), so `frame-ancestors 'none'` breaks no feature. Remove the three
   alert filters in the fixing PR, so the scan then requires the headers.
-- **Status: open.** Still open: all of the above.
+- **Status: open** ([#154](https://github.com/brunoccalmeida/supabase-app-hardening/issues/154)). Still open: all of the above.
   - **Not verified, the hosting edge:** whether the builder's hosting adds any of these headers in
     front of the Worker was not tested. It is a third party's platform, outside this review.
   - **Not covered:** the pages behind sign-in. The scan is unauthenticated and crawls `/auth` and

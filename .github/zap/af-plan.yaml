@@ -29,7 +29,7 @@ jobs:
     parameters:
       deleteGlobalAlerts: true
     alertFilters:
-      # F-10 (docs/AUDIT_REPORT.md), still open: no Content-Security-Policy,
+      # F-10 (docs/AUDIT_REPORT.md), still open until #154: no Content-Security-Policy,
       # no frame-ancestors / X-Frame-Options, no X-Content-Type-Options
       - ruleId: 10038
         newRisk: Info
