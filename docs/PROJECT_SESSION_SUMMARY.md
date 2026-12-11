@@ -43,7 +43,8 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Trava dos testes de aceitação | [#120](https://github.com/brunoccalmeida/supabase-app-hardening/issues/120), opção B: os 22 arquivos de `scripts/test-lock/locked-paths.ts` (pgTAP, testes de isolamento e o marcador de falha conhecida) travados por managed settings em `C:\Program Files\ClaudeCode\` (deny de `Edit` e hook em `Bash`/`PowerShell`), instalados pelo dono em 2026-12-08; o `SessionStart` avisa quando a instalação difere do repositório; o job `test-lock` da CI, no `needs` do `ci-passed`, lista no resumo do job os arquivos travados mudados, sem reprovar. O hook barra todo comando de shell cujo texto cite o nome de um arquivo travado, até numa mensagem de commit. Como destravar, no AGENTS.md; lacunas, no README ("Acceptance-test lock"); decisão no plano |
 | Hook de download de pacotes | [#151](https://github.com/brunoccalmeida/supabase-app-hardening/issues/151): hook `PreToolUse` em `Bash`/`PowerShell` no `.claude/settings.json` (`scripts/package-download/`) barra `bunx`, `bun x`, `npx`, `npm exec` e `npm x` de pacote com versão ou tag, fora do `node_modules` do `cwd` do comando, spec que não é nome ou flag desconhecida; o caminho seguro (`bun add -d`, depois `bun x --no-install`) no AGENTS.md; decisão e custos aceitos no plano |
 | TanStack Start/Router | `react-start` 1.170.1, `react-router` 1.171.0, `router-plugin` 1.170.1 ([#128](https://github.com/brunoccalmeida/supabase-app-hardening/issues/128)); server functions usam `.validator()`, porque o `.inputValidator()` foi removido. Avisos do build ninguém lê ainda: [#156](https://github.com/brunoccalmeida/supabase-app-hardening/issues/156) |
-| Fila de PRs após o merge | Vazia |
+| Fila de PRs após o merge | Dependabot [#158](https://github.com/brunoccalmeida/supabase-app-hardening/pull/158) (`tailwind-merge`), [#160](https://github.com/brunoccalmeida/supabase-app-hardening/pull/160) (`@radix-ui/react-radio-group`) e [#162](https://github.com/brunoccalmeida/supabase-app-hardening/pull/162) (`@radix-ui/react-tabs`), verdes; um de cada vez, porque todos mexem no `bun.lock`. Os dois do Radix atualizam componentes que o app não importa ([#166](https://github.com/brunoccalmeida/supabase-app-hardening/issues/166)) |
+| `eslint-plugin-react-hooks` | 7.1.1 ([#165](https://github.com/brunoccalmeida/supabase-app-hardening/issues/165)): o `recommended` liga as regras do React Compiler (`set-state-in-effect`, `purity`...); os três arquivos do gerador que elas reprovavam (`carousel`, `sidebar`, `use-mobile`) não eram usados e saíram, junto com o `embla-carousel-react` |
 
 ## Próxima missão
 
@@ -54,8 +55,9 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
    (correção do F-10, que remove os três filtros do `af-plan.yaml`), depois a
    [#155](https://github.com/brunoccalmeida/supabase-app-hardening/issues/155) (Docker local), a
    [#156](https://github.com/brunoccalmeida/supabase-app-hardening/issues/156) (avisos do build na
-   CI) e a [#164](https://github.com/brunoccalmeida/supabase-app-hardening/issues/164) (todo `VITE_`
-   do build vai para o bundle). Quem mudar uma fronteira, um achado ou um status atualiza o
+   CI), a [#164](https://github.com/brunoccalmeida/supabase-app-hardening/issues/164) (todo `VITE_`
+   do build vai para o bundle) e a [#166](https://github.com/brunoccalmeida/supabase-app-hardening/issues/166)
+   (34 componentes de `src/components/ui/` sem uso e suas dependências). Quem mudar uma fronteira, um achado ou um status atualiza o
    `docs/THREAT_MODEL.md` (seção 4 dele). Quem corrigir um achado põe o teste dele em
    `scripts/test-lock/locked-paths.ts` e pede ao dono para reinstalar a trava.
 2. A migration da O-7 (`20261130190000_…`), a da junção de fichas (`20261208120000_…`, #75) e o
