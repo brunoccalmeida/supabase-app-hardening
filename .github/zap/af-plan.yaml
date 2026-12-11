@@ -3,7 +3,8 @@
 # mounts the workspace at /zap/wrk.
 # Jobs: zaproxy.org/docs/desktop/addons/client-side-integration/automation/
 # (spiderClient), .../passive-scanner/job-pscanwait/ (passiveScan-wait),
-# .../report-generation/automation/ (report).
+# .../report-generation/automation/ (report), .../alert-filters/automation/
+# (alertFilter), .../automation-framework/job-exitstatus/ (exitStatus).
 env:
   contexts:
     - name: app
@@ -19,6 +20,34 @@ env:
     progressToStdout: true
 
 jobs:
+  # Alert filters apply to alerts raised after they exist
+  # (zaproxy.org/docs/desktop/addons/alert-filters/), so this job comes first.
+  # Each one lowers a triaged alert to Info, which keeps it in the report but
+  # below exitStatus's errorLevel. Remove a filter in the PR that fixes it.
+  - type: alertFilter
+    parameters:
+      deleteGlobalAlerts: true
+    alertFilters:
+      # F-10 (docs/AUDIT_REPORT.md), still open: no Content-Security-Policy,
+      # no frame-ancestors / X-Frame-Options, no X-Content-Type-Options
+      - ruleId: 10038
+        newRisk: Info
+        context: app
+      - ruleId: 10020
+        newRisk: Info
+        context: app
+      - ruleId: 10021
+        newRisk: Info
+        context: app
+      # Accepted: the Google Fonts API serves a stylesheet generated for each
+      # user agent (developers.google.com/fonts/docs/technical_considerations),
+      # so no fixed integrity hash fits; ASVS 5.0 3.6.1 (L3) allows a documented
+      # decision. Any other resource without SRI still fails.
+      - ruleId: 90003
+        newRisk: Info
+        context: app
+        evidence: .*https://fonts\.googleapis\.com/.*
+        evidenceRegex: true
   - type: spiderClient
     parameters:
       context: app
@@ -42,3 +71,8 @@ jobs:
       template: traditional-json
       reportDir: /zap/wrk
       reportFile: zap-report.json
+  # Last, after the reports: any alert of Low risk or above makes ZAP exit 1,
+  # which fails the step. Alerts marked False Positive are not counted.
+  - type: exitStatus
+    parameters:
+      errorLevel: Low
