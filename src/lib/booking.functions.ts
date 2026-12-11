@@ -14,11 +14,11 @@ const slotTaken = {
 };
 
 export const getBookingPage = createServerFn({ method: "GET" })
-  .inputValidator((d) => z.object({ slug }).parse(d))
+  .validator((d) => z.object({ slug }).parse(d))
   .handler(({ data }) => loadPublicPage(data.slug));
 
 export const getFreeSlots = createServerFn({ method: "GET" })
-  .inputValidator((d) =>
+  .validator((d) =>
     z.object({ slug, serviceId: z.string().uuid(), trainerId: z.string().uuid(), date }).parse(d),
   )
   .handler(
@@ -27,7 +27,7 @@ export const getFreeSlots = createServerFn({ method: "GET" })
   );
 
 export const createBooking = createServerFn({ method: "POST" })
-  .inputValidator((d) =>
+  .validator((d) =>
     z
       .object({
         slug,

@@ -9,7 +9,7 @@ import { confirmedEmailOf, inviteRedirectUrl } from "./invitation.server";
 // signed up; a failed send still answers with an error (docs/AUDIT_REPORT.md, F-5 "Still open").
 export const inviteTrainer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) =>
+  .validator((d) =>
     z
       .object({
         email: z.string().trim().toLowerCase().email(),
@@ -80,7 +80,7 @@ const invitationInput = (d: unknown) => z.object({ invitationId: z.string().uuid
 
 export const acceptInvitation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(invitationInput)
+  .validator(invitationInput)
   .handler(async ({ data, context }) => {
     const email = await confirmedEmailOf(context.userId);
     if (!email) return { ok: false as const, error: "Confirm your e-mail address first." };
@@ -106,7 +106,7 @@ export const acceptInvitation = createServerFn({ method: "POST" })
 
 export const declineInvitation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(invitationInput)
+  .validator(invitationInput)
   .handler(async ({ data, context }) => {
     const email = await confirmedEmailOf(context.userId);
     if (!email) return { ok: false as const, error: "Confirm your e-mail address first." };
