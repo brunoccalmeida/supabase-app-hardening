@@ -365,8 +365,8 @@ jobs:
       - name: Build the app
         run: bun run build
 
-      # Threat model row 3.3 (#139): the build above ran with the local stack's secret key in
-      # SUPABASE_SERVICE_ROLE_KEY; the client assets must hold no secret or service_role key
+      # Threat model row 3.3 (#139): the client assets must hold no secret or service_role key.
+      # It sees only the variables set in this job; one set only for the deploy is not here (#164)
       - name: Check the client assets for secret keys
         run: bun scripts/bundle-secrets/check.ts .output/public
 
