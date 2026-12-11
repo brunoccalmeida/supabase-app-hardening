@@ -356,7 +356,6 @@ jobs:
             echo "SUPABASE_SERVICE_ROLE_KEY=$secret"
             echo "SEED_USER_PASSWORD=$password"
             echo "APP_URL=http://localhost:8787"
-            echo "VITE_SUPABASE_SERVICE_ROLE_KEY=$secret"
           } >> "$GITHUB_ENV"
 
       # The seeded studio-a gives the client spider a public booking page
