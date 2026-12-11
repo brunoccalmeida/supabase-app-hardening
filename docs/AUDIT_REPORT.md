@@ -24,7 +24,7 @@ yet applied, and needs the client's own sending domain).
 | --- | --- |
 | High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed, applied to the hosted project) |
 | Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed, applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client (fixed); [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords (fixed, applied to the hosted project; no leaked-password check on the Free plan) |
-| Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references (fixed); [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API (fixed); [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency (fixed) |
+| Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references (fixed); [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API (fixed); [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency (fixed); [F-10](#f-10-the-app-sends-no-security-response-headers) no security response headers (open) |
 
 **Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
 widens a finding before its fix):
@@ -35,8 +35,8 @@ widens a finding before its fix):
    constraint against overlaps (F-7).
 3. **Invites:** a pending invitation the invitee accepts (F-5), **before** configuring custom SMTP
    (O-5), which makes F-5 reachable on the hosted project.
-4. **Hardening:** studio-scoped references (F-1), helpers out of the exposed schema (F-2), and the
-   observations (O-1 to O-4, O-6, O-7).
+4. **Hardening:** studio-scoped references (F-1), helpers out of the exposed schema (F-2), security
+   response headers (F-10), and the observations (O-1 to O-4, O-6, O-7).
 
 ## Scope
 
@@ -191,6 +191,7 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 | [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Concurrent public bookings can double-book a trainer | Low (fixed) |
 | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | One anonymous visitor can fill a studio's whole online calendar | High (mitigated) |
 | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | The password policy accepts six-character passwords | Medium (fixed) |
+| [F-10](#f-10-the-app-sends-no-security-response-headers) | The app sends no security response headers | Low (open) |
 
 ### F-1: An appointment can point at another studio's service or client
 
@@ -988,6 +989,64 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
       the Free plan includes CAPTCHA. Until then, guessing against the hosted project is
       slowed only by the per-IP rate limits.
 
+### F-10: The app sends no security response headers
+
+- **Where:** every response of the production build: server-rendered pages (`/auth`,
+  `/book/<slug>`, the 404 page) and static assets under `/assets/`. The app as generated sets no
+  response header in code and ships no `_headers` file
+  ([`generated-baseline`](https://github.com/brunoccalmeida/supabase-app-hardening/tree/generated-baseline):
+  `git grep` for `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`,
+  `Referrer-Policy` and `http-equiv` in `src/` finds nothing). The `_headers` file the build writes
+  sets only `cache-control` on `/assets/*`.
+- **Recommendation it misses:** [OWASP ASVS 5.0, V3](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x12-V3-Web-Frontend-Security.md),
+  level 2: a Content-Security-Policy (3.4.3), `X-Content-Type-Options: nosniff` on every response
+  (3.4.4), a referrer policy (3.4.5), and the CSP `frame-ancestors` directive on every response
+  (3.4.6).
+- **Who can do it:** anyone who can get a signed-in owner or trainer to open a page they control.
+  Without `frame-ancestors` or `X-Frame-Options`, that page can load the app in a hidden frame and
+  steer the user's clicks (clickjacking). Judgment: every change in the calendar takes several
+  clicks in a dialog, and no one-click destructive action was found, which makes this hard to pull
+  off.
+- **Impact:** no defence in depth. Judgment: a CSP would not fix a cross-site scripting flaw, but it
+  would limit what one could do; none was found, and the front end had no manual review
+  ([Limitations](#limitations)). A referrer policy changes little today, since browsers default to
+  `strict-origin-when-cross-origin`
+  ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy)),
+  which sends only the origin to other sites.
+- **Proof:** the passive ZAP scan of the production build, served on the CI runner by
+  `wrangler dev --local` ([#122](https://github.com/brunoccalmeida/supabase-app-hardening/issues/122);
+  run 48676474478, report artifact `zap-report`). It raised "Content Security Policy (CSP) Header
+  Not Set" (10038) and "Missing Anti-clickjacking Header" (10020) on `/auth` and
+  `/book/studio-a`, and "X-Content-Type-Options Header Missing" (10021) on the JS and CSS assets.
+  ZAP has no core passive rule for a missing `Referrer-Policy`. `curl -D -` against the same local
+  server showed only `Content-Type` on `/auth` and on the 404 page, and only cache headers on an
+  asset. The CI job `dast` keeps these three alerts at Info while the finding is open and fails on
+  any other alert of Low risk or above ([`.github/zap/af-plan.yaml`](../.github/zap/af-plan.yaml)).
+- **Severity: Low.** Likelihood 5.63, medium (5, 2, 4, 9, 9, 2, 6, 8); impact 2.00, low (1, 3, 1, 3).
+  Impact drives the level: a missing header exposes no data by itself (confidentiality 1), and
+  the attack it allows needs a signed-in victim and several steered clicks (ease of exploit 2),
+  although any scanner reports it (ease of discovery 9), anyone can try (size 9) and the app logs
+  nothing about being framed (intrusion detection 8). The factor scores are the reviewer's judgment.
+- **Fix (direction):** set the headers on every response of the Worker: a CSP with
+  `frame-ancestors 'none'`, `object-src 'none'` and `base-uri 'none'`, and sources allowed for what
+  the app loads (its own origin, the Supabase API, Cloudflare Turnstile's
+  `challenges.cloudflare.com` and Google Fonts); plus `X-Content-Type-Options: nosniff` and a
+  `Referrer-Policy`. `_headers` rules "don't apply to responses your Worker code generates"
+  ([Workers static assets, headers](https://developers.cloudflare.com/workers/static-assets/headers/)),
+  so the fix needs both: `_headers` for `/assets/*` and the server entry
+  ([`src/server.ts`](../src/server.ts)) for the rendered pages. What depends on it: the inline
+  scripts TanStack Start writes into each page (router state, scroll restoration) need a nonce or
+  hash. The Turnstile widget and the Google Fonts stylesheet need their origins allowed. The
+  booking page is not meant to be embedded in another site (Judgment: nothing in the app or the
+  builder's brief says it is), so `frame-ancestors 'none'` breaks no feature. Remove the three
+  alert filters in the fixing PR, so the scan then requires the headers.
+- **Status: open.** Still open: all of the above.
+  - **Not verified, the hosting edge:** whether the builder's hosting adds any of these headers in
+    front of the Worker was not tested. It is a third party's platform, outside this review.
+  - **Not covered:** the pages behind sign-in. The scan is unauthenticated and crawls `/auth` and
+    the public booking page only; signed-in pages are rendered by the same server entry, so they
+    are expected (not observed) to lack the same headers.
+
 ## Observations
 
 Not findings: no risk was shown, but each goes beyond what is needed.
@@ -1221,6 +1280,19 @@ Not findings: no risk was shown, but each goes beyond what is needed.
     neither the owner's nor the colleague's (before the fix: 3 rows), and that owner A still reads
     all three. Still open: not yet applied to the hosted project, which is paused; it goes with the
     next `supabase db push`.
+- **O-8: the Google Fonts stylesheet loads without Subresource Integrity.** Every page links
+  `https://fonts.googleapis.com/css2?...` with no `integrity` attribute; the CI's passive ZAP scan
+  reports it as "Sub Resource Integrity Attribute Missing" (90003) on `/auth` and `/book/studio-a`
+  ([#122](https://github.com/brunoccalmeida/supabase-app-hardening/issues/122), run 48676474478).
+  [ASVS 5.0](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x12-V3-Web-Frontend-Security.md)
+  3.6.1 (level 3) asks for SRI on externally hosted assets or a documented security decision. A
+  fixed hash cannot fit here: the Fonts API "serves a stylesheet generated for the specific user
+  agent making the request" ([Google Fonts, technical considerations](https://developers.google.com/fonts/docs/technical_considerations)).
+  **Status: accepted.** The scan lowers this alert to Info for the Google Fonts stylesheet only, so
+  any other resource without SRI still fails the job. Judgment: an observation, not a finding,
+  because 3.6.1 sits at level 3, above the level-2 requirements F-10 is measured against, and no
+  risk was shown; serving the fonts from the app's own
+  origin would remove the third party, and would suit F-10's CSP too.
 
 ## Checks that held
 
@@ -1476,8 +1548,11 @@ claims:
 - PostgREST 17 documentation could not be read (rate-limited). The one statement that leans on
   PostgREST docs, that the Data API has no operation running `TRUNCATE` (O-1), rests on Supabase's
   own page and on the v12.2.3 docs. Everything else about the Data API comes from the tests above.
-- Server functions were exercised on the development server (`bun run dev`); the production build was
-  read, not run. The handlers are the same code in both.
+- Server functions were exercised on the development server (`bun run dev`). The production build
+  runs only in CI's passive ZAP scan ([F-10](#f-10-the-app-sends-no-security-response-headers)),
+  served by `wrangler dev --local` on the runner, not on the builder's hosting. The scan is
+  unauthenticated, crawls `/auth` and the public booking page, and sends no attack: it is not a
+  penetration test, and no active scan was run.
 - Whether another user of the builder's hosting can obtain a host name that matches the wildcard
   entries of the Redirect URLs (O-4), or serve a page on the origins that receive the preview
   session, was not tested: that is the builder's platform, not this project.

@@ -82,8 +82,8 @@ function section(id: string): Section {
 
 describe("report sections (the source of each status)", () => {
   it("has every finding and observation", () => {
-    expect([...sections.keys()].filter((id) => id.startsWith("F-"))).toHaveLength(9);
-    expect([...sections.keys()].filter((id) => id.startsWith("O-"))).toHaveLength(7);
+    expect([...sections.keys()].filter((id) => id.startsWith("F-"))).toHaveLength(10);
+    expect([...sections.keys()].filter((id) => id.startsWith("O-"))).toHaveLength(8);
   });
 });
 

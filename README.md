@@ -11,10 +11,10 @@ reproduce, lock it with CI, and fix it.
 | --- | --- |
 | **What was reviewed** | The Supabase configuration (RLS, auth, keys), the server code that holds the secret key, and the abuse paths open to anonymous visitors. A configuration review, not a penetration test |
 | **The app as generated** | Tag `generated-baseline`: every commit up to it is untouched builder output, with prompts, settings and screenshots in [docs/GENERATION.md](docs/GENERATION.md). No flaw was planted |
-| **What was found** | 9 findings (3 High, 3 Medium, 3 Low) and 7 observations, in [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md). Studios cannot read each other's data, and the secret key stays on the server; the risks are in what the app lets people do to each other |
+| **What was found** | 10 findings (3 High, 3 Medium, 4 Low) and 8 observations, in [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md). Studios cannot read each other's data, and the secret key stays on the server; the risks are in what the app lets people do to each other |
 | **How it is proved** | Isolation tests through the Data API and the app's server functions, which check the database state after each write; open defects that a local stack can reproduce are tests marked as expected failures ([docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)) |
 | **Threat model** | The app's trust boundaries in a data-flow diagram, with STRIDE threats per boundary plus tenant isolation and privacy; each threat points at its finding and test, or says it was not reviewed: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
-| **How it is locked** | Every pull request runs the tests and the Security Advisor's security lints on a fresh local Supabase stack (`rls-gates` in [CI](.github/workflows/ci.yml)) |
+| **How it is locked** | Every pull request runs the tests and the Security Advisor's security lints on a fresh local Supabase stack (`rls-gates` in [CI](.github/workflows/ci.yml)), and a passive ZAP scan of the production build served on the runner (`dast`), which fails on any untriaged alert of Low risk or above |
 
 ## How this maps to a client brief
 
@@ -81,7 +81,7 @@ this review:
 | "Invite links accept an untrusted redirect origin" | Observation O-4, fixed: the link is built from the app's own origin; its open items are in [Before / After](#before--after) |
 | "People can choose a password that is already leaked" | Part of F-9. Still open: the leaked-password check needs the Pro plan; the F-9 fix covers length only |
 | "Any trainer in your studio can read the full team roster" | Observation O-7, fixed: a trainer reads only their own row of the team; true as generated within the trainer's own studio, not across studios. Its open item is in [Before / After](#before--after) |
-| Not listed | F-1 and F-2 (database), F-3 and F-4 (platform settings), F-7 (concurrency), F-8 (calendar flood, which the builder admitted in its chat reply but its scanner did not list); each one's status and open items are in [Before / After](#before--after) |
+| Not listed | F-1 and F-2 (database), F-3 and F-4 (platform settings), F-7 (concurrency), F-8 (calendar flood, which the builder admitted in its chat reply but its scanner did not list); each one's status and open items are in [Before / After](#before--after). Also F-10 (no security response headers, found by the passive ZAP scan in CI): still open, not yet fixed; whether the builder's hosting adds headers was not tested |
 
 ## Acceptance-test lock
 
@@ -141,8 +141,11 @@ holds the secret key, and the abuse paths open to anonymous visitors. It does no
 - **The hosted project's settings as the builder left them:** they were read after a restore from
   pause, which Supabase says keeps configurations, but none was read before it; the database
   evidence comes from the generated migrations on a local stack.
-- **The production build at run time:** server functions were exercised on the development
-  server; the production build was read, not run. The handlers are the same code in both.
+- **The production build on its real hosting, and active scanning:** server functions were
+  exercised on the development server. The production build runs only in CI, served on the runner
+  by `wrangler dev --local`, under a passive ZAP scan of the public pages (`/auth` and the booking
+  page). A passive scan reads responses and sends no attacks: it is not a penetration test. No
+  active scan, no authenticated scan, and nothing against the builder's hosting.
 
 The full list is in the report's [Limitations](docs/AUDIT_REPORT.md#limitations).
 
