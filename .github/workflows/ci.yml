@@ -302,6 +302,144 @@ jobs:
           path: playwright-report/
           retention-days: 30
 
+  # Passive ZAP scan of the production build (#122). The build is a Cloudflare
+  # Worker (nitro preset cloudflare-module); `wrangler dev --local` runs it in
+  # workerd on the runner, the preview nitro documents for that preset. The plan
+  # (.github/zap/af-plan.yaml) lowers the triaged alerts to Info; any other alert
+  # of Low risk or above fails the job.
+  dast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Cloudflare's always-pass Turnstile test keys, as in rls-gates
+    env:
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      # developers.cloudflare.com/workers/wrangler/system-environment-variables/
+      WRANGLER_SEND_METRICS: "false"
+
+    steps:
+      # Same reason as in rls-gates (#74)
+      - name: Reserve the local stack's host ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Start the local Supabase stack
+        run: bun x supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      # As in rls-gates; APP_URL is the origin wrangler dev serves
+      - name: Export the local stack's URL and keys
+        run: |
+          status=$(bun x supabase status -o json)
+          url=$(jq -er .API_URL <<< "$status")
+          publishable=$(jq -er .PUBLISHABLE_KEY <<< "$status")
+          secret=$(jq -er .SECRET_KEY <<< "$status")
+          password=$(openssl rand -hex 16)
+          echo "::add-mask::$secret"
+          echo "::add-mask::$password"
+          {
+            echo "VITE_SUPABASE_URL=$url"
+            echo "VITE_SUPABASE_PUBLISHABLE_KEY=$publishable"
+            echo "SUPABASE_URL=$url"
+            echo "SUPABASE_PUBLISHABLE_KEY=$publishable"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$secret"
+            echo "SEED_USER_PASSWORD=$password"
+            echo "APP_URL=http://localhost:8787"
+          } >> "$GITHUB_ENV"
+
+      # The seeded studio-a gives the client spider a public booking page
+      - name: Seed the database
+        run: bun run smoke
+
+      - name: Build the app
+        run: bun run build
+
+      # Run from the repository root, where the build's .wrangler/deploy/config.json
+      # redirects wrangler to .output/server/wrangler.json. CLOUDFLARE_INCLUDE_PROCESS_ENV
+      # passes the job's env to the Worker, where nodejs_compat fills process.env
+      # (developers.cloudflare.com/workers/configuration/environment-variables/).
+      # Listens on localhost only; the ZAP container shares the host network. The
+      # scan's two start pages must answer 2xx (curl --fail) before it runs; their
+      # headers and one asset's go to the log, the evidence for F-10.
+      - name: Serve the build
+        env:
+          CLOUDFLARE_INCLUDE_PROCESS_ENV: "true"
+        run: |
+          nohup bun x --no-install wrangler dev --local --ip localhost --port 8787 > wrangler.log 2>&1 &
+          for attempt in $(seq 60); do
+            curl -fsS -o /dev/null http://localhost:8787/auth && break
+            if ! pgrep -f "wrangler dev" > /dev/null || [ "$attempt" = 60 ]; then cat wrangler.log; exit 1; fi
+            sleep 1
+          done
+          asset=$(find .output/public/assets -name "*.js" -printf "%f\n" | head -n 1)
+          for path in /auth /book/studio-a "/assets/$asset"; do
+            echo "== $path"
+            curl -fsS -D - -o /dev/null "http://localhost:8787$path"
+          done
+          echo "SCAN_LOG_START=$(wc -l < wrangler.log)" >> "$GITHUB_ENV"
+
+      # action-af runs ZAP's Docker image with --network=host and the workspace
+      # mounted at /zap/wrk; it opens no issue and takes no token. The image
+      # exposes ZAP's unauthenticated API on the host: acceptable on a
+      # throwaway runner. The image is pinned to 2.17.1 by digest: the default
+      # `stable` tag is rebuilt monthly with new add-ons
+      # (zaproxy.org/docs/docker/about/), which could change the alerts of a PR
+      # that changed nothing. Dependabot does not read this input: bump it by hand.
+      - name: Run the ZAP scan
+        uses: zaproxy/action-af@d186d5d9536d0f1380e5eaa58168432fefc8ed6d # v0.3.0
+        with:
+          plan: .github/zap/af-plan.yaml
+          docker_name: ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+
+      # The gate: any alert above Info in the report fails the job, unless its
+      # confidence is False Positive (0). Read from the report, where the plan's
+      # alertFilter has already applied, because the exitStatus job counts the
+      # alerts a filter lowered (open bug zaproxy/zaproxy#9021).
+      # The scan must also have reached both start pages with 200 and seen no
+      # server error: wrangler's request log, from the line where the scan began,
+      # since a page that fails to render can still raise only filtered alerts.
+      - name: Fail on alerts above Info
+        run: |
+          tail -n "+$((SCAN_LOG_START + 1))" wrangler.log > scan-requests.log
+          for page in /auth /book/studio-a; do
+            if ! grep -qE "\] GET $page 200 " scan-requests.log; then
+              echo "::error::The scan did not load $page with 200"
+              exit 1
+            fi
+          done
+          if grep -E "\] [A-Z]+ [^ ]+ 5[0-9]{2} " scan-requests.log; then
+            echo "::error::The app answered a server error during the scan"
+            exit 1
+          fi
+          jq -r '.site[] | ."@name" as $site | .alerts[] | "\(.riskdesc) \(.pluginid) \(.alert) (\($site))"' zap-report.json
+          failing=$(jq '[.site[].alerts[] | select((.riskcode | tonumber) > 0 and (.confidence | tonumber) > 0)] | length' zap-report.json)
+          if [ "$failing" -gt 0 ]; then
+            echo "::error::$failing ZAP alert(s) above Info; triage each one (fix, or filter in .github/zap/af-plan.yaml with a reason)"
+            exit 1
+          fi
+
+      - name: Upload the ZAP report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report
+          path: |
+            zap-report.html
+            zap-report.json
+            wrangler.log
+          retention-days: 30
+
   # The single required check of the ruleset (contract `gate`,
   # .github/rulesets/protect-main.json). Requiring each job by name would
   # mean editing the ruleset whenever a job is added or renamed; this job's
@@ -311,7 +449,7 @@ jobs:
   ci-passed:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [core-checks, check, test, audit, migration-order, test-lock, rls-gates]
+    needs: [core-checks, check, test, audit, migration-order, test-lock, rls-gates, dast]
     if: ${{ always() }}
 
     steps:

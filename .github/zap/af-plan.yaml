@@ -1,0 +1,74 @@
+# ZAP Automation Framework plan for the passive scan of the production build
+# served locally by `wrangler dev` (#122). Read by zaproxy/action-af, which
+# mounts the workspace at /zap/wrk.
+# Jobs: zaproxy.org/docs/desktop/addons/client-side-integration/automation/
+# (spiderClient), .../passive-scanner/job-pscanwait/ (passiveScan-wait),
+# .../report-generation/automation/ (report), .../alert-filters/automation/
+# (alertFilter). The gate reads the JSON report in ci.yml (job dast), not the
+# exitStatus job, which counts alerts a filter lowered (zaproxy/zaproxy#9021).
+env:
+  contexts:
+    - name: app
+      urls:
+        - http://localhost:8787
+      includePaths:
+        - http://localhost:8787.*
+      # wrangler dev's own local tooling, absent from a deployed Worker
+      excludePaths:
+        - http://localhost:8787/cdn-cgi/.*
+  parameters:
+    failOnError: true
+    progressToStdout: true
+
+jobs:
+  # Alert filters apply to alerts raised after they exist
+  # (zaproxy.org/docs/desktop/addons/alert-filters/), so this job comes first.
+  # Each one lowers a triaged alert to Info, which keeps it in the report but
+  # below the gate in ci.yml. Remove a filter in the PR that fixes it.
+  - type: alertFilter
+    parameters:
+      deleteGlobalAlerts: true
+    alertFilters:
+      # F-10 (docs/AUDIT_REPORT.md), still open until #154: no Content-Security-Policy,
+      # no frame-ancestors / X-Frame-Options, no X-Content-Type-Options
+      - ruleId: 10038
+        newRisk: Info
+        context: app
+      - ruleId: 10020
+        newRisk: Info
+        context: app
+      - ruleId: 10021
+        newRisk: Info
+        context: app
+      # Accepted: the Google Fonts API serves a stylesheet generated for each
+      # user agent (developers.google.com/fonts/docs/technical_considerations),
+      # so no fixed integrity hash fits; ASVS 5.0 3.6.1 (L3) allows a documented
+      # decision. Any other resource without SRI still fails.
+      - ruleId: 90003
+        newRisk: Info
+        context: app
+        evidence: .*https://fonts\.googleapis\.com/.*
+        evidenceRegex: true
+  - type: spiderClient
+    parameters:
+      context: app
+      url: http://localhost:8787/auth
+      maxDuration: 2
+  - type: spiderClient
+    parameters:
+      context: app
+      url: http://localhost:8787/book/studio-a
+      maxDuration: 2
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: zap-report.html
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-report.json

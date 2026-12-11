@@ -1354,6 +1354,25 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     asserção (lista no PR). Programa ou subcomando entre aspas (`& "C:/.../bun.exe" x`) e
     `npx.ps1` passavam (revisor); os testes novos reprovaram antes da correção. O ramo do
     `node_modules/.bin` do `hook.ts` foi visto falhando com um bin sem pacote de mesmo nome (`tsc`).
+- **2026-12-10 ([#122]):** **o scan passivo do ZAP roda no `ci-passed` contra o build de produção
+  servido por `wrangler dev --local` no runner, e reprova qualquer alerta acima de Info que não
+  tenha sido triado.**
+  - **Alvo:** o build é um Worker do Cloudflare (preset `cloudflare-module` do nitro); o servidor de
+    dev serve módulos de fonte e não mostra os cabeçalhos de produção. O `wrangler` entra por
+    `bun add -d` (4.172.1; a espera de 24 h pulou a 4.173.x) e roda com `--no-install`, só em
+    `localhost`, sem telemetria. A borda da hospedagem do gerador fica de fora (terceiro).
+  - **Ferramenta:** `zaproxy/action-af` com plano (`.github/zap/af-plan.yaml`), não a
+    `action-baseline`: não pede token nem abre issue, e o plano comporta o scan autenticado depois.
+    As duas rodam o container com `--network="host"` (código-fonte das actions), então `localhost`
+    alcança o app. Imagem fixada em 2.17.1 por digest, porque a `stable` é refeita todo mês.
+  - **Portão:** os alertas triados descem para Info por `alertFilter` e continuam no relatório; um
+    passo lê o JSON e reprova o que sobrar acima de Info. O job `exitStatus` do ZAP conta alertas que
+    um filtro rebaixou (bug aberto zaproxy/zaproxy#9021), por isso não é usado. Custo aceito: o filtro
+    não é estrito como o `knownIssue` (a correção do F-10 não reprova sozinha a CI); o PR que
+    corrige o F-10 remove os três filtros, e aí o portão passa a exigir os cabeçalhos.
+  - **Triagem da 1ª rodada:** CSP, anti-clickjacking e `nosniff` viram o F-10 (Low, aberto); SRI no
+    CSS do Google Fonts vira a O-8 (aceita: a folha muda por navegador, e o ASVS 5.0 3.6.1, nível 3,
+    aceita decisão documentada); sessionStorage e "Modern Web Application" são só informativos.
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
@@ -1406,3 +1425,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#99]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/99
 [#120]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/120
 [#151]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/151
+[#122]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/122
