@@ -288,4 +288,43 @@ The seeded appointments have fixed dates in the weeks of 30 November and 7 Decem
 move the calendar to those weeks to see them. The public booking pages are `/book/studio-a` and `/book/studio-b`. All
 names, emails and IDs are fictional and fixed in [`scripts/seed/data.ts`](scripts/seed/data.ts).
 
-Stop the stack with `bun run db:stop`.
+### Docker hygiene
+
+The local stack starts only what the app and the tests use: the database, Auth, the REST API,
+the API gateway and Mailpit, the same services CI starts. Studio, Realtime, Storage, Edge
+Runtime and Analytics are turned off in [`supabase/config.jsonc`](supabase/config.jsonc).
+
+- **Stop the stack when you are done:** `bun run db:stop`. It removes the containers and keeps
+  the database, which lives in Docker volumes, so the next `bun run db:start` finds the same
+  data. The containers use Docker's `unless-stopped` restart policy
+  ([restart policies](https://docs.docker.com/engine/containers/start-containers-automatically/)),
+  so Docker starts a stack left running again whenever Docker Desktop starts.
+- **Delete the local data:** `bun x supabase stop --no-backup` also deletes the data volumes
+  ([CLI reference](https://supabase.com/docs/reference/cli/supabase-stop)). `bun run smoke`
+  resets and reseeds the database anyway, so this only frees disk space.
+- **Studio, for one session:** set `"enabled": true` under `studio` in
+  `supabase/config.jsonc`, restart the stack and open <http://127.0.0.1:54323>; undo the change
+  before committing. Without Studio, query the database with
+  `docker exec -it supabase_db_supabase-app-hardening psql -U postgres`.
+- **Keep Analytics off on Windows:** it needs the Docker daemon exposed on
+  `tcp://localhost:2375`
+  ([Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started)), and
+  Docker warns that exposing the daemon without TLS can result in remote code execution
+  ([Docker Desktop settings](https://docs.docker.com/desktop/settings-and-maintenance/settings/)).
+  Leave "Expose daemon on tcp://localhost:2375 without TLS" unchecked.
+- **Cap the resources (optional):** WSL 2 gives its VM half of the host memory and every
+  logical processor. `memory` and `processors` under `[wsl2]` in `%UserProfile%\.wslconfig`
+  cap them after a `wsl --shutdown`
+  ([WSL config](https://learn.microsoft.com/en-us/windows/wsl/wsl-config)). Docker Desktop's
+  [Resource Saver](https://docs.docker.com/desktop/use-desktop/resource-saver/) cuts its CPU and memory use
+  after 5 minutes with no running container, but not while a WSL integration is on; "Start
+  Docker Desktop when you sign in" can also be turned off.
+- **Free disk space:** `docker system df` shows what Docker uses. `docker image prune` removes
+  dangling images; with `-a` it also removes every image no container uses, including the
+  stack's after `db:stop`, which the next start downloads again
+  ([image prune](https://docs.docker.com/reference/cli/docker/image/prune/)). `docker volume prune` removes
+  only anonymous volumes, but **`docker volume prune --all` deletes the local database**: the
+  stack's volumes are named
+  ([volume prune](https://docs.docker.com/reference/cli/docker/volume/prune/)). Volumes left
+  by services that are now off, on a machine that ran the stack before they were, can go by name:
+  `docker volume rm supabase_storage_supabase-app-hardening supabase_edge_runtime_supabase-app-hardening`.
