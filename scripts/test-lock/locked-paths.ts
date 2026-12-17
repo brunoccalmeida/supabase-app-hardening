@@ -7,6 +7,7 @@ export const LOCKED_PATHS: readonly string[] = [
   "supabase/tests/database/no_auth_metadata_in_rules.test.sql",
   "supabase/tests/database/o1_table_privileges.test.sql",
   "supabase/tests/database/o2_definer_search_path.test.sql",
+  "tests/e2e/f10-security-headers.spec.ts",
   "tests/isolation/anon.test.ts",
   "tests/isolation/cross-studio.test.ts",
   "tests/isolation/f1-cross-studio-references.test.ts",

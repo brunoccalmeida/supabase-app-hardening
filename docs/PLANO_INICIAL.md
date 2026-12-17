@@ -1373,6 +1373,20 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **Triagem da 1ª rodada:** CSP, anti-clickjacking e `nosniff` viram o F-10 (Low, aberto); SRI no
     CSS do Google Fonts vira a O-8 (aceita: a folha muda por navegador, e o ASVS 5.0 3.6.1, nível 3,
     aceita decisão documentada); sessionStorage e "Modern Web Application" são só informativos.
+- **2026-12-17 ([#154]):** **a CSP usa nonce por resposta, inclusive em estilos, e nasce no
+  `src/server.ts`** (F-10).
+  - **Onde:** o `server.ts` gera o nonce, entrega ao TanStack Start pelo `context` do segundo
+    argumento de `handler.fetch` (<https://tanstack.com/start/latest/docs/framework/react/guide/server-entry-point>)
+    e põe os cabeçalhos em toda resposta, inclusive a página de erro. Um middleware do Start não
+    cobriria as respostas que o `server.ts` cria sozinho.
+  - **Nonce, não lista de origens:** o ASVS 5.0 3.4.3 aceita a lista no nível 2, mas os scripts
+    inline do TanStack Start exigiriam `'unsafe-inline'` sem nonce ou hash.
+  - **Estilos sem `'unsafe-inline'`:** o ZAP (10055-6) dá risco médio a ele, e o portão reprovaria.
+    Diálogos e selects recebem o nonce pelo `get-nonce` (já no `bun.lock`, agora dependência
+    direta); a sonner não aceita nonce e entra por hash, que muda quando o CSS dela mudar.
+  - **`frame-ancestors 'none'`, sem exceção para o editor do gerador:** a prévia dele mostra o app
+    num frame e deve parar de funcionar (não testado). Liberar a origem dele deixaria um terceiro
+    emoldurar o app em produção.
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
@@ -1426,3 +1440,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#120]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/120
 [#151]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/151
 [#122]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/122
+[#154]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/154
