@@ -5,7 +5,7 @@
 Estado entre chats. Guarda só o estado atual e a próxima missão; decisões duradouras ficam
 no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada missão, no PR.
 
-## Estado em 2026-12-11
+## Estado em 2026-12-17
 
 | Item | Estado |
 | --- | --- |
@@ -43,13 +43,19 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Trava dos testes de aceitação | [#120](https://github.com/brunoccalmeida/supabase-app-hardening/issues/120), opção B: os 22 arquivos de `scripts/test-lock/locked-paths.ts` (pgTAP, testes de isolamento e o marcador de falha conhecida) travados por managed settings em `C:\Program Files\ClaudeCode\` (deny de `Edit` e hook em `Bash`/`PowerShell`), instalados pelo dono em 2026-12-08; o `SessionStart` avisa quando a instalação difere do repositório; o job `test-lock` da CI, no `needs` do `ci-passed`, lista no resumo do job os arquivos travados mudados, sem reprovar. O hook barra todo comando de shell cujo texto cite o nome de um arquivo travado, até numa mensagem de commit. Como destravar, no AGENTS.md; lacunas, no README ("Acceptance-test lock"); decisão no plano |
 | Hook de download de pacotes | [#151](https://github.com/brunoccalmeida/supabase-app-hardening/issues/151): hook `PreToolUse` em `Bash`/`PowerShell` no `.claude/settings.json` (`scripts/package-download/`) barra `bunx`, `bun x`, `npx`, `npm exec` e `npm x` de pacote com versão ou tag, fora do `node_modules` do `cwd` do comando, spec que não é nome ou flag desconhecida; o caminho seguro (`bun add -d`, depois `bun x --no-install`) no AGENTS.md; decisão e custos aceitos no plano |
 | TanStack Start/Router | `react-start` 1.170.1, `react-router` 1.171.0, `router-plugin` 1.170.1 ([#128](https://github.com/brunoccalmeida/supabase-app-hardening/issues/128)); server functions usam `.validator()`, porque o `.inputValidator()` foi removido. Avisos do build ninguém lê ainda: [#156](https://github.com/brunoccalmeida/supabase-app-hardening/issues/156) |
-| Fila de PRs após o merge | Dependabot [#158](https://github.com/brunoccalmeida/supabase-app-hardening/pull/158) (`tailwind-merge`), [#160](https://github.com/brunoccalmeida/supabase-app-hardening/pull/160) (`@radix-ui/react-radio-group`) e [#162](https://github.com/brunoccalmeida/supabase-app-hardening/pull/162) (`@radix-ui/react-tabs`), verdes; um de cada vez, porque todos mexem no `bun.lock`. Os dois do Radix atualizam componentes que o app não importa ([#166](https://github.com/brunoccalmeida/supabase-app-hardening/issues/166)) |
+| Fila de PRs | Cinco do Dependabot, [#169](https://github.com/brunoccalmeida/supabase-app-hardening/pull/169) a [#173](https://github.com/brunoccalmeida/supabase-app-hardening/pull/173); um de cada vez, porque todos mexem no `bun.lock`. Três são do Radix (`dropdown-menu`, `accordion`, `menubar`): nenhum arquivo do app importa esses componentes, e a [#166](https://github.com/brunoccalmeida/supabase-app-hardening/issues/166) deve removê-los, então vale fazê-la antes desses três |
+| Contribuição no `supabase/mcp` | [#174](https://github.com/brunoccalmeida/supabase-app-hardening/issues/174) (P1), **à espera de um mantenedor**: a issue `supabase/mcp#748` (`list_tables` devolve `rows: 0` para tabela particionada com dados) foi aberta em 2026-12-17. Nenhum código antes do aceite na própria issue; o prazo de uma semana acaba em 2026-12-24, e sem aceite a #174 fecha com o que foi aprendido. Reprodução, stub e correção proposta nos comentários da #174. Clone em `C:\Projects\supabase-mcp` e script em `C:\Projects\supabase-mcp-rows-repro`, só na máquina do dono |
 | `eslint-plugin-react-hooks` | 7.1.1 ([#165](https://github.com/brunoccalmeida/supabase-app-hardening/issues/165)): o `recommended` liga as regras do React Compiler (`set-state-in-effect`, `purity`...); os três arquivos do gerador que elas reprovavam (`carousel`, `sidebar`, `use-mobile`) não eram usados e saíram, junto com o `embla-carousel-react` |
 
 ## Próxima missão
 
-1. A [#139](https://github.com/brunoccalmeida/supabase-app-hardening/issues/139) (chave
-   secreta no bundle) está feita. Não sobra P1 livre (a #53 e a #87 seguem `blocked`; a #145,
+1. Primeiro, ver se a `supabase/mcp#748` teve resposta
+   (`gh issue view 748 -R supabase/mcp --comments`): com aceite, a
+   [#174](https://github.com/brunoccalmeida/supabase-app-hardening/issues/174) (P1) volta a ser a missão; sem
+   aceite até 2026-12-24, segue a fila abaixo; passada essa data sem aceite, a missão é fechar a
+   #174 com o que foi aprendido.
+2. A [#139](https://github.com/brunoccalmeida/supabase-app-hardening/issues/139) (chave
+   secreta no bundle) está feita. Não sobra outra P1 livre (a #53 e a #87 seguem `blocked`; a #145,
    P2, também, porque depende da mesma janela no hospedado); entre as P2 livres, a de menor
    número é a [#154](https://github.com/brunoccalmeida/supabase-app-hardening/issues/154)
    (correção do F-10, que remove os três filtros do `af-plan.yaml`), depois a
@@ -60,12 +66,12 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
    (34 componentes de `src/components/ui/` sem uso e suas dependências). Quem mudar uma fronteira, um achado ou um status atualiza o
    `docs/THREAT_MODEL.md` (seção 4 dele). Quem corrigir um achado põe o teste dele em
    `scripts/test-lock/locked-paths.ts` e pede ao dono para reinstalar a trava.
-2. A migration da O-7 (`20261130190000_…`), a da junção de fichas (`20261208120000_…`, #75) e o
+3. A migration da O-7 (`20261130190000_…`), a da junção de fichas (`20261208120000_…`, #75) e o
    CAPTCHA do Auth (widget Turnstile próprio da origem pública) vão para o hospedado junto com o que
    a [#87](https://github.com/brunoccalmeida/supabase-app-hardening/issues/87) aplicar; na mesma janela, a
    [#145](https://github.com/brunoccalmeida/supabase-app-hardening/issues/145) lê os default
    privileges de funções em `public` no hospedado.
-3. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
+4. Leituras no remoto seguem as duas regras do plano: "observado depois da restauração" e
    evidência do banco vinda das migrations da tag no stack local.
 
 ## Armadilhas e lembretes
