@@ -1049,8 +1049,10 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     above, `nosniff`, and `Referrer-Policy: strict-origin-when-cross-origin`, the value the
     [OWASP HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html)
     recommends. Static assets get `nosniff` and a CSP that allows nothing from
-    [`public/_headers`](../public/_headers). The three alert filters are gone, so the scan now
-    fails if one of these headers goes missing.
+    [`public/_headers`](../public/_headers). The three alert filters are gone, so the scan
+    now fails if a page loses its CSP or framing protection, or an asset its `nosniff`; before the
+    scan, the same job checks `nosniff` and `frame-ancestors` on both pages and one asset. The
+    referrer policy is checked by the browser test only.
   - **Scripts and styles:** both directives use a nonce generated for each response, with neither
     `'unsafe-inline'` nor `'unsafe-eval'`. One library, sonner (the toast messages), cannot take a
     nonce, so its stylesheet is allowed by hash; an upgrade that changes it fails the test.
@@ -1060,6 +1062,8 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
     nothing on the public pages, at sign-in or on five signed-in pages. CI runs it on the
     development server; it also passed once, by hand, against the production build served by
     `wrangler dev --local`.
+  - **Error page:** its style carries the nonce and its inline click handler became a link;
+    [`server.test.ts`](../src/server.test.ts) checks each path that returns it.
   - **Side effect:** the builder's editor shows the app in a frame, so its preview is expected
     (not tested) to stop showing a version with this fix. Judgment: accepted, because allowing the
     builder's origins would let a third party frame the app in production.

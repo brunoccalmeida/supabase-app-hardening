@@ -12,10 +12,10 @@ export function createCspNonce(): string {
 }
 
 function contentSecurityPolicy(nonce: string): string {
-  // The address the browser calls, read as src/integrations/supabase/client.ts reads it. Without
-  // one that client already fails with a message that names the variable.
-  const supabaseUrl = import.meta.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"];
-  const supabaseOrigin = supabaseUrl ? ` ${new URL(supabaseUrl).origin}` : "";
+  // The address the browser calls, read as src/integrations/supabase/client.ts reads it. When it is
+  // missing or malformed, that client already fails with a message that says so.
+  const supabaseUrl = import.meta.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"] || "";
+  const supabaseOrigin = URL.canParse(supabaseUrl) ? ` ${new URL(supabaseUrl).origin}` : "";
   return Object.entries({
     "default-src": "'self'",
     // Turnstile: developers.cloudflare.com/turnstile/reference/content-security-policy/

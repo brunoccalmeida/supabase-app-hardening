@@ -375,8 +375,9 @@ jobs:
       # passes the job's env to the Worker, where nodejs_compat fills process.env
       # (developers.cloudflare.com/workers/configuration/environment-variables/).
       # Listens on localhost only; the ZAP container shares the host network. The
-      # scan's two start pages must answer 2xx (curl --fail) before it runs; their
-      # headers and one asset's go to the log, the evidence for F-10.
+      # scan's two start pages must answer 2xx (curl --fail) before it runs. Both
+      # pages and one asset must refuse framing and carry nosniff (F-10): ZAP
+      # raised nothing for the missing policy of an asset.
       - name: Serve the build
         env:
           CLOUDFLARE_INCLUDE_PROCESS_ENV: "true"
@@ -390,7 +391,11 @@ jobs:
           asset=$(find .output/public/assets -name "*.js" -printf "%f\n" | head -n 1)
           for path in /auth /book/studio-a "/assets/$asset"; do
             echo "== $path"
-            curl -fsS -D - -o /dev/null "http://localhost:8787$path"
+            headers=$(curl -fsS -D - -o /dev/null "http://localhost:8787$path")
+            echo "$headers"
+            for expected in "^content-security-policy:.*frame-ancestors 'none'" "^x-content-type-options: nosniff"; do
+              grep -qi "$expected" <<< "$headers" || { echo "::error::$path has no header matching $expected"; exit 1; }
+            done
           done
           echo "SCAN_LOG_START=$(wc -l < wrangler.log)" >> "$GITHUB_ENV"
 

@@ -1,7 +1,7 @@
 // F-10 (docs/AUDIT_REPORT.md): the security headers the Worker sends, judged by what the browser
 // does with them as well as by their text. Static assets get theirs from public/_headers, which
-// the dev server does not apply: the passive ZAP scan of the production build covers those (CI
-// job dast).
+// the dev server does not apply: CI checks those on the production build (job dast, "Serve the
+// build").
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test, type Page } from "@playwright/test";
@@ -118,10 +118,25 @@ test("the policy blocks nothing the app uses", async ({ page }) => {
   await expect(dialog.getByRole("combobox", { name: "Client" })).toHaveText(
     studioA.clients[0]!.name,
   );
-  for (const path of ["/clients", "/team", "/services", "/settings"]) {
+  // Each page is judged once its data is on screen
+  for (const [path, loaded] of [
+    ["/clients", page.getByText(studioA.clients[0]!.name)],
+    ["/team", page.getByText(studioA.trainer.displayName)],
+    ["/services", page.getByText(studioA.services[0]!.name)],
+    ["/settings", page.getByLabel("Booking link")],
+  ] as const) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(loaded.first(), path).toBeVisible();
   }
 
-  expect(violations).toEqual([]);
+  // Positive control: the recorder sees a deliberate violation, the only one of the journey
+  await page.evaluate(() => {
+    const script = document.createElement("script");
+    script.textContent = "window.injectedScriptRan = true";
+    document.body.append(script);
+  });
+  await expect.poll(() => violations.length).toBeGreaterThan(0);
+  expect(violations).toEqual([
+    expect.stringMatching(/^\/settings: script-src-elem blocked inline /),
+  ]);
 });
