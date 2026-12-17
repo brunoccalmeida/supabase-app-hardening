@@ -24,7 +24,7 @@ yet applied, and needs the client's own sending domain).
 | --- | --- |
 | High | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) calendar flood by an anonymous visitor (mitigated); [F-5](#f-5-any-signed-up-user-can-lock-any-e-mail-address-into-their-studio) invites lock an e-mail into the inviter's studio (fixed); [F-4](#f-4-the-database-accepts-connections-from-any-ip-address) database open to any IP, a missing layer of defence that only matters if the database password leaks (fixed, applied to the hosted project) |
 | Medium | [F-3](#f-3-ssl-is-not-enforced-on-database-connections) SSL not enforced on direct connections (fixed, applied to the hosted project); [F-6](#f-6-a-public-booking-is-filed-under-an-existing-client-by-e-mail-alone) public booking filed under an existing client (fixed); [F-9](#f-9-the-password-policy-accepts-six-character-passwords) six-character passwords (fixed, applied to the hosted project; no leaked-password check on the Free plan) |
-| Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references (fixed); [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API (fixed); [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency (fixed); [F-10](#f-10-the-app-sends-no-security-response-headers) no security response headers (open) |
+| Low | [F-1](#f-1-an-appointment-can-point-at-another-studios-service-or-client) cross-studio references (fixed); [F-2](#f-2-security-definer-helpers-are-callable-through-the-data-api) privileged helpers callable through the API (fixed); [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) double booking under concurrency (fixed); [F-10](#f-10-the-app-sends-no-security-response-headers) no security response headers (fixed) |
 
 **Recommended order of fixes** (reviewer's judgment: cheapest risk reduction first, and nothing that
 widens a finding before its fix):
@@ -192,7 +192,7 @@ Read in the hosted dashboard after the restore (Authentication pages), against t
 | [F-7](#f-7-concurrent-public-bookings-can-double-book-a-trainer) | Concurrent public bookings can double-book a trainer | Low (fixed) |
 | [F-8](#f-8-one-anonymous-visitor-can-fill-a-studios-whole-online-calendar) | One anonymous visitor can fill a studio's whole online calendar | High (mitigated) |
 | [F-9](#f-9-the-password-policy-accepts-six-character-passwords) | The password policy accepts six-character passwords | Medium (fixed) |
-| [F-10](#f-10-the-app-sends-no-security-response-headers) | The app sends no security response headers | Low (open) |
+| [F-10](#f-10-the-app-sends-no-security-response-headers) | The app sends no security response headers | Low (fixed) |
 
 ### F-1: An appointment can point at another studio's service or client
 
@@ -1022,8 +1022,8 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   ZAP's [alert list](https://www.zaproxy.org/docs/alerts/) has no core passive rule for a missing
   `Referrer-Policy`. The job's "Serve the build" step prints the response headers before the scan (run
   48681067980): `/auth` and `/book/studio-a` sent only `Content-Type`, and an asset only
-  `Content-Type`, `Content-Length`, `ETag` and cache headers. The CI job `dast` keeps these three alerts at Info while the finding is open and fails on
-  any other alert of Low risk or above ([`.github/zap/af-plan.yaml`](../.github/zap/af-plan.yaml)).
+  `Content-Type`, `Content-Length`, `ETag` and cache headers. The CI job `dast` kept these three alerts at Info until the fix and fails on any
+  other alert of Low risk or above ([`.github/zap/af-plan.yaml`](../.github/zap/af-plan.yaml)).
 - **Severity: Low.** Likelihood 5.63, medium (5, 2, 4, 9, 9, 2, 6, 8); impact 2.00, low (1, 3, 1, 3).
   Impact drives the level: a missing header exposes no data by itself (confidentiality 1), and
   the attack it allows needs a signed-in victim and several steered clicks (ease of exploit 2),
@@ -1042,12 +1042,33 @@ local stack are read in its Mailpit (`http://127.0.0.1:54324`).
   booking page is not meant to be embedded in another site (Judgment: nothing in the app or the
   builder's brief says it is), so `frame-ancestors 'none'` breaks no feature. Remove the three
   alert filters in the fixing PR, so the scan then requires the headers.
-- **Status: open** ([#154](https://github.com/brunoccalmeida/supabase-app-hardening/issues/154)). Still open: all of the above.
-  - **Not verified, the hosting edge:** whether the builder's hosting adds any of these headers in
-    front of the Worker was not tested. It is a third party's platform, outside this review.
-  - **Not covered:** the pages behind sign-in. The scan is unauthenticated and crawls `/auth` and
-    the public booking page only; signed-in pages are rendered by the same server entry, so they
-    are expected (not observed) to lack the same headers.
+- **Status: fixed** ([#154](https://github.com/brunoccalmeida/supabase-app-hardening/issues/154)).
+  - **The change:** [`src/server.ts`](../src/server.ts) sets the headers on every response the
+    Worker generates, error pages included
+    ([`src/lib/security-headers.ts`](../src/lib/security-headers.ts)): the CSP of the direction
+    above, `nosniff`, and `Referrer-Policy: strict-origin-when-cross-origin`, the value the
+    [OWASP HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html)
+    recommends. Static assets get `nosniff` and a CSP that allows nothing from
+    [`public/_headers`](../public/_headers). The three alert filters are gone, so the scan now
+    fails if one of these headers goes missing.
+  - **Scripts and styles:** both directives use a nonce generated for each response, with neither
+    `'unsafe-inline'` nor `'unsafe-eval'`. One library, sonner (the toast messages), cannot take a
+    nonce, so its stylesheet is allowed by hash; an upgrade that changes it fails the test.
+  - **Test:** [`f10-security-headers.spec.ts`](../tests/e2e/f10-security-headers.spec.ts), in a
+    browser: the headers on a public page, the booking page and a 404; a page on another origin
+    cannot frame the app; an inline script without the nonce does not run; and the policy blocks
+    nothing on the public pages, at sign-in or on five signed-in pages. CI runs it on the
+    development server; it also passed once, by hand, against the production build served by
+    `wrangler dev --local`.
+  - **Side effect:** the builder's editor shows the app in a frame, so its preview is expected
+    (not tested) to stop showing a version with this fix. Judgment: accepted, because allowing the
+    builder's origins would let a third party frame the app in production.
+  - **Still open, the hosting edge:** nothing was tested on the builder's hosting: whether it adds
+    headers of its own, passes these on, or applies the `_headers` file, which is a Cloudflare
+    format. It is a third party's platform, outside this review.
+  - **Still open, the scan's reach:** the scan is unauthenticated and crawls `/auth` and the public
+    booking page only. In CI, the signed-in pages are checked by the browser test on the
+    development server, not on the production build.
 
 ## Observations
 
@@ -1294,7 +1315,7 @@ Not findings: no risk was shown, but each goes beyond what is needed.
   any other resource without SRI still fails the job. Judgment: an observation, not a finding,
   because 3.6.1 sits at level 3, above the level-2 requirements F-10 is measured against, and no
   risk was shown; serving the fonts from the app's own
-  origin would remove the third party, and would suit F-10's CSP too.
+  origin would remove the third party, and two origins from F-10's CSP.
 
 ## Checks that held
 
@@ -1553,8 +1574,8 @@ claims:
   PostgREST docs, that the Data API has no operation running `TRUNCATE` (O-1), rests on Supabase's
   own page and on the v12.2.3 docs. Everything else about the Data API comes from the tests above.
 - Server functions were exercised on the development server (`bun run dev`). The production build
-  runs only in CI's passive ZAP scan ([F-10](#f-10-the-app-sends-no-security-response-headers)),
-  served by `wrangler dev --local` on the runner, not on the builder's hosting. The scan is
+  runs in CI only in the passive ZAP scan
+  ([F-10](#f-10-the-app-sends-no-security-response-headers)), served by `wrangler dev --local` on the runner, not on the builder's hosting. The scan is
   unauthenticated, crawls `/auth` and the public booking page, and sends no attack: it is not a
   penetration test, and no active scan was run.
 - Whether another user of the builder's hosting can obtain a host name that matches the wildcard
