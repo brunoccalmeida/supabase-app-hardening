@@ -193,7 +193,7 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
   `docker ps` antes; pare o outro com `supabase stop --project-id <id>` (guarda os dados).
 - **Stack deixado de pé volta sozinho:** os containers do CLI 3.4.0 têm restart policy
   `unless-stopped` (o `edge_runtime`, `no`); ao terminar, `bun run db:stop` (remove os containers,
-  guarda os volumes). Para ver dados sem o Studio: `docker exec` com `psql` (linha abaixo) ou o
+  guarda os volumes). Para ver dados sem o Studio: `docker exec` com `psql` ("Leitura do catálogo local", abaixo) ou o
   Studio ligado só na sessão, sem commitar ([#155](https://github.com/brunoccalmeida/supabase-app-hardening/issues/155)).
 - **Pipe esconde o código de saída:** `cmd | tail` devolve o do `tail`; na M5b-11 um `db:start`
   falho seguiu como sucesso. Comando que decide o próximo passo vai sem pipe (saída num arquivo).

@@ -326,5 +326,5 @@ Runtime and Analytics are turned off in [`supabase/config.jsonc`](supabase/confi
   only anonymous volumes, but **`docker volume prune --all` deletes the local database**: the
   stack's volumes are named
   ([volume prune](https://docs.docker.com/reference/cli/docker/volume/prune/)). Volumes left
-  by services that are now off can go by name:
+  by services that are now off, on a machine that ran the stack before they were, can go by name:
   `docker volume rm supabase_storage_supabase-app-hardening supabase_edge_runtime_supabase-app-hardening`.
