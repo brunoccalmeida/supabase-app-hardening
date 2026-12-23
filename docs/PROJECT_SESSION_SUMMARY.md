@@ -5,7 +5,7 @@
 Estado entre chats. Guarda só o estado atual e a próxima missão; decisões duradouras ficam
 no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada missão, no PR.
 
-## Estado em 2026-12-22
+## Estado em 2026-12-23
 
 | Item | Estado |
 | --- | --- |
@@ -43,19 +43,16 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Trava dos testes de aceitação | [#120](https://github.com/brunoccalmeida/supabase-app-hardening/issues/120), opção B: os 23 arquivos de `scripts/test-lock/locked-paths.ts` (pgTAP, testes de isolamento, o teste E2E do F-10 e o marcador de falha conhecida) travados por managed settings em `C:\Program Files\ClaudeCode\` (deny de `Edit` e hook em `Bash`/`PowerShell`), instalados pelo dono em 2026-12-08 e reinstalados a cada teste que entra na lista (o do F-10, na #154); o `SessionStart` avisa quando a instalação difere do repositório; o job `test-lock` da CI, no `needs` do `ci-passed`, lista no resumo do job os arquivos travados mudados, sem reprovar. O hook barra todo comando de shell cujo texto cite o nome de um arquivo travado, até numa mensagem de commit. Como destravar, no AGENTS.md; lacunas, no README ("Acceptance-test lock"); decisão no plano |
 | Hook de download de pacotes | [#151](https://github.com/brunoccalmeida/supabase-app-hardening/issues/151): hook `PreToolUse` em `Bash`/`PowerShell` no `.claude/settings.json` (`scripts/package-download/`) barra `bunx`, `bun x`, `npx`, `npm exec` e `npm x` de pacote com versão ou tag, fora do `node_modules` do `cwd` do comando, spec que não é nome ou flag desconhecida; o caminho seguro (`bun add -d`, depois `bun x --no-install`) no AGENTS.md; decisão e custos aceitos no plano |
 | TanStack Start/Router | `react-start` 1.170.1, `react-router` 1.171.0, `router-plugin` 1.170.1 ([#128](https://github.com/brunoccalmeida/supabase-app-hardening/issues/128)); server functions usam `.validator()`, porque o `.inputValidator()` foi removido. Avisos do build ninguém lê ainda: [#156](https://github.com/brunoccalmeida/supabase-app-hardening/issues/156) |
-| Fila de PRs | 6 do Dependabot (#181 a #186). O #184 (`sonner` 2.0.8) reprova no teste E2E do F-10: deve precisar do hash novo na CSP ("Armadilhas"). O #182 (`@vitejs/plugin-react` 5 para 6) é versão major |
-| Contribuição no `supabase/mcp` | [#174](https://github.com/brunoccalmeida/supabase-app-hardening/issues/174) (P1), **à espera da revisão dos mantenedores**: aceite na `supabase/mcp#748` em 2026-12-21 e PR `supabase/mcp#781` aberto em 2026-12-22 (`list_tables` soma as partições pelo `pg_inherits`). A CI deles só roda quando um mantenedor a libera. Não apagar o fork `brunoccalmeida/mcp` com o PR aberto. Clone em `C:\Projects\supabase-mcp`, texto do PR e reprodução em `C:\Projects\supabase-mcp-rows-repro`, só na máquina do dono |
+| Fila de PRs | 1 do Dependabot: o #182 (`@vitejs/plugin-react` 5 para 6), versão major, com a CI verde. Os #181, #183, #184, #185 e #186 entraram em 2026-12-23 |
+| Contribuição no `supabase/mcp` | [#174](https://github.com/brunoccalmeida/supabase-app-hardening/issues/174) (P1), **correção aceita e publicada**: o PR `supabase/mcp#781` (`list_tables` soma as partições pelo `pg_inherits`) foi aprovado sem pedido de mudança e mergeado em 2026-12-23 (`49d6cee`), e saiu no mesmo dia na versão 0.23.0 do `@supabase/mcp-server-supabase`. Não testados: o e2e deles (exige chave da API da Anthropic) e o servidor hospedado. A #174 segue aberta só pelo critério de o dono explicar cada linha sem o agente. Clone em `C:\Projects\supabase-mcp`, texto do PR e reprodução em `C:\Projects\supabase-mcp-rows-repro`, só na máquina do dono |
 | Lacunas dos testes | Os testes conferem o resultado e quase não conferem o que o código exige ou causa além dele (versão mínima, travas, volume, falha do que chama). Levantamento do código existente na [#188](https://github.com/brunoccalmeida/supabase-app-hardening/issues/188) (P2), com duas suspeitas ainda não reproduzidas; a regra para código novo está proposta na [automation-template#206](https://github.com/brunoccalmeida/automation-template/issues/206) |
 | `eslint-plugin-react-hooks` | 7.1.1 ([#165](https://github.com/brunoccalmeida/supabase-app-hardening/issues/165)): o `recommended` liga as regras do React Compiler (`set-state-in-effect`, `purity`...); os três arquivos do gerador que elas reprovavam (`carousel`, `sidebar`, `use-mobile`) não eram usados e saíram, junto com o `embla-carousel-react` |
 
 ## Próxima missão
 
-1. Primeiro, ver se o PR `supabase/mcp#781` teve resposta: estado, comentários e revisões
-   (`gh pr view 781 -R supabase/mcp --comments`) e comentários em linhas do diff
-   (`gh api repos/supabase/mcp/pulls/781/comments`). Com pergunta ou pedido de mudança, a
-   [#174](https://github.com/brunoccalmeida/supabase-app-hardening/issues/174) (P1) é a missão; com merge, falta só
-   conferir os critérios dela e fechá-la; fechado sem merge, a missão é fechar a #174 com o que foi
-   aprendido; sem resposta, segue a fila abaixo.
+1. Primeiro, fechar a [#174](https://github.com/brunoccalmeida/supabase-app-hardening/issues/174) (P1): falta só o dono
+   confirmar que explica cada linha da correção sem o agente. No fechamento, registrar o merge do
+   `supabase/mcp#781`, a versão 0.23.0 e o que não foi testado. Depois, segue a fila abaixo.
 2. A [#139](https://github.com/brunoccalmeida/supabase-app-hardening/issues/139) (chave
    secreta no bundle) está feita. Não sobra outra P1 livre (a #53 e a #87 seguem `blocked`; a #145,
    P2, também, porque depende da mesma janela no hospedado); entre as P2 livres, a de menor
