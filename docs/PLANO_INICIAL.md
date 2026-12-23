@@ -1387,6 +1387,16 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **`frame-ancestors 'none'`, sem exceção para o editor do gerador:** a prévia dele mostra o app
     num frame e deve parar de funcionar (não testado). Liberar a origem dele deixaria um terceiro
     emoldurar o app em produção.
+- **2026-12-22 ([#190]):** **a data de compatibilidade do Worker fica fixa no `wrangler.jsonc` da
+  raiz, e o `dast` reprova o build que saia com outra.**
+  - **Por quê:** sem data, o Nitro pede a de hoje; o mesmo commit gera um Worker diferente a cada
+    dia, e o `workerd` do `bun.lock` não sobe quando a data passa da mais nova que ele aceita.
+  - **Por que não o `compatibilityDate` do Nitro:** ele lê a data em UTC e a formata no fuso local,
+    mais de uma vez (`formatDate`, `nitro/dist/_libs/compatx.mjs`, 3.0.260603-beta). Num build em
+    `America/Sao_Paulo`, `2026-12-19` virou `2026-12-15`; na CI, em UTC, o erro não aparece. A data
+    do `wrangler.jsonc` o Nitro copia sem converter, e o arquivo é o lugar que a Cloudflare documenta.
+  - **Valor:** `2026-12-19`, a data com que o `dast` passou inteiro pela última vez antes da falha.
+  - **Quando mudar:** sem prazo; o critério e as fontes estão no comentário do `wrangler.jsonc`.
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
@@ -1441,3 +1451,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#151]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/151
 [#122]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/122
 [#154]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/154
+[#190]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/190

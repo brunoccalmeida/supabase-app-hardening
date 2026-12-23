@@ -370,6 +370,10 @@ jobs:
       - name: Check the client assets for secret keys
         run: bun scripts/bundle-secrets/check.ts .output/public
 
+      # The same commit must build the same Worker on any day (#190)
+      - name: Check the build's compatibility date
+        run: bun scripts/compatibility-date/check.ts .output/server/wrangler.json
+
       # Run from the repository root, where the build's .wrangler/deploy/config.json
       # redirects wrangler to .output/server/wrangler.json. CLOUDFLARE_INCLUDE_PROCESS_ENV
       # passes the job's env to the Worker, where nodejs_compat fills process.env

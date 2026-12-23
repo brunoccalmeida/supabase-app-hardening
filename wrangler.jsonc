@@ -1,0 +1,17 @@
+{
+  // Nitro merges this file into the build's .output/server/wrangler.json.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+
+  // The Workers runtime behavior the app is built for. Without it, Nitro asks for the current date,
+  // and the installed workerd refuses to start once that date is newer than it supports (#190).
+  // Set here and not in Nitro's own `compatibilityDate`, which it parses as UTC and formats in local
+  // time: west of UTC the build gets an earlier date.
+  //
+  // When to move it: there is no deadline, because Cloudflare supports old dates forever, but it
+  // advises an occasional update, since some features need a current date and its docs may describe
+  // only current behavior. Read what changed in the compatibility flags page and test the Worker;
+  // a date newer than the installed workerd supports fails the dast job.
+  // https://developers.cloudflare.com/workers/configuration/compatibility-dates/
+  // https://developers.cloudflare.com/workers/configuration/compatibility-flags/
+  "compatibility_date": "2026-12-19",
+}
