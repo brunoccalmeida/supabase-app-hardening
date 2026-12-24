@@ -1423,7 +1423,7 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   Turnstile simulado** (`signInWithStubbedTurnstile`, `page.route`); o formulário e o Auth são os
   reais, e o Auth segue exigindo o token.
   - **Fontes:** o Playwright manda não testar servidores de terceiros e responder por eles com a
-    Network API ("Avoid testing third-party dependencies", `best-practices-js.md`, tag `v1.65.1`).
+    Network API ("Avoid testing third-party dependencies", `best-practices-js.md`, tag `v1.66.0`).
     O tutorial da Cloudflare para E2E indica as chaves de teste, já em uso
     (<https://developers.cloudflare.com/turnstile/tutorials/excluding-turnstile-from-e2e-tests/>);
     com elas o widget ainda vem da Cloudflare, e foi ele que não respondeu no PR #169.
