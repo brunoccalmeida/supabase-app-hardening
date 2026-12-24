@@ -362,7 +362,7 @@ jobs:
       - name: Seed the database
         run: bun run smoke
 
-      # --silent: without it bun writes the command it runs to stderr too
+      # --silent: without it bun writes the command it runs to stderr too (seen with 1.4.5)
       - name: Build the app
         run: bun run --silent build 2> build-stderr.log || { cat build-stderr.log; exit 1; }
 

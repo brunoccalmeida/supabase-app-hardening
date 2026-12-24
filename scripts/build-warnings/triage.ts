@@ -6,6 +6,7 @@ const ACCEPTED = [
   {
     // @lovable.dev/vite-tanstack-config 2.28.0 always adds this plugin (2.32.2, the latest on
     // 2026-12-24, too) and has no option to leave it out. Vite resolves the paths either way.
+    // https://unpkg.com/@lovable.dev/vite-tanstack-config@2.32.2/dist/index.js (vite-tsconfig-paths)
     name: "vite-tsconfig-paths",
     line: /^The plugin "vite-tsconfig-paths" is detected\. Vite now supports tsconfig paths resolution natively via the resolve\.tsconfigPaths option\. You can remove the plugin and set resolve\.tsconfigPaths: true in your Vite config instead\.$/,
   },
@@ -14,6 +15,7 @@ const ACCEPTED = [
     // which is what codeSplitting does anyway. Nitro 3.0.26122300 no longer passes it to Rolldown:
     // remove this entry with that upgrade. consola prints backticks and `[warn]` in CI, colors and
     // `WARN` on a developer machine.
+    // https://unpkg.com/nitro@3.0.26122300/dist/_build/rolldown.mjs (delete outputConfig.…)
     name: "inlineDynamicImports",
     line: /^(\[warn\]|WARN) +`?inlineDynamicImports`? option is ignored because the `?codeSplitting`? option is specified\.$/,
   },
