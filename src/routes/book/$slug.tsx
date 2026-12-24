@@ -13,7 +13,7 @@ import { DAYS } from "@/lib/studio-hours";
 import { cn } from "@/lib/utils";
 
 // Cloudflare Turnstile widget (F-8, docs/AUDIT_REPORT.md); createBooking validates its token.
-const TURNSTILE_SITE_KEY: string | undefined = import.meta.env["VITE_TURNSTILE_SITE_KEY"];
+const TURNSTILE_SITE_KEY: string | undefined = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
 // The page is server-rendered: an explicit locale makes the server and the browser format dates
 // alike (#103). English, like the rest of the page's text (<html lang="en">).
