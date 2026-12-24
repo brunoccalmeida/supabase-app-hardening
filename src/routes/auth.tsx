@@ -10,7 +10,7 @@ import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from "@/lib/password-policy";
 
 // Auth requires a Cloudflare Turnstile token on sign-up and sign-in (F-9 follow-up, #72;
 // auth.captcha in supabase/config.jsonc), the same widget as online booking (F-8).
-const TURNSTILE_SITE_KEY: string | undefined = import.meta.env["VITE_TURNSTILE_SITE_KEY"];
+const TURNSTILE_SITE_KEY: string | undefined = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
 export const Route = createFileRoute("/auth")({
   head: () => ({

@@ -1410,6 +1410,13 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **`pluginTimings` desligado no `vite.config.ts`:** o aviso depende da velocidade da máquina e
     deixaria o portão instável.
   - **Limite:** aviso que uma ferramenta escreva no stdout não é visto.
+- **2026-12-24 ([#164]):** **o código lê cada variável `VITE_` com ponto (`import.meta.env.VITE_X`),
+  e o `dast` faz o build com uma isca que ninguém lê e reprova se ela chegar ao navegador.**
+  - **Por quê:** com colchetes, o Vite 8.4.0 troca o `import.meta.env` inteiro pelo objeto com todas
+    as `VITE_` do ambiente do build; com ponto, só pelo valor lido (visto nos dois builds do PR).
+  - **Por que não uma lista de nomes na CI:** o `src/vite-env.d.ts`, em modo estrito, já faz o `tsc`
+    recusar nome não declarado. Os tipos aceitam colchetes num nome declarado; isso só a isca pega.
+  - **Limite:** segredo posto numa das três variáveis que o app lê ainda vai para o navegador.
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
@@ -1466,3 +1473,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#154]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/154
 [#190]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/190
 [#156]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/156
+[#164]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/164

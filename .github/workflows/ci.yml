@@ -314,6 +314,8 @@ jobs:
     env:
       TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
       VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      # No code reads it; the client assets must not hold its value (#164)
+      VITE_UNREAD_CANARY: unread-vite-variable-canary
       # developers.cloudflare.com/workers/wrangler/system-environment-variables/
       WRANGLER_SEND_METRICS: "false"
 
@@ -371,9 +373,20 @@ jobs:
         run: bun scripts/build-warnings/check.ts build-stderr.log
 
       # Threat model row 3.3 (#139): the client assets must hold no secret or service_role key.
-      # It sees only the variables set in this job; one set only for the deploy is not here (#164)
+      # It sees only the variables set in this job, not one set only for the deploy
       - name: Check the client assets for secret keys
         run: bun scripts/bundle-secrets/check.ts .output/public
+
+      # Reading import.meta.env as a whole, or with brackets, ships every VITE_ variable of the
+      # build environment (#164). The site key, which the app reads, proves the search works.
+      - name: Check the client assets for VITE_ variables no code reads
+        run: |
+          set -u # an empty search text would match every file
+          grep -rqF -- "$VITE_TURNSTILE_SITE_KEY" .output/public || { echo "::error::The client assets do not hold VITE_TURNSTILE_SITE_KEY, so this check proves nothing"; exit 1; }
+          if grep -rlF -- "$VITE_UNREAD_CANARY" .output/public; then
+            echo "::error::The files above hold VITE_UNREAD_CANARY, which no code reads; read each variable as import.meta.env.VITE_NAME"
+            exit 1
+          fi
 
       # The same commit must build the same Worker on any day (#190)
       - name: Check the build's compatibility date

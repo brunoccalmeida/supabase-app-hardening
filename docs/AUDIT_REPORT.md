@@ -1354,7 +1354,12 @@ Server side, on the local app and a production build:
 - **The secret key stays on the server.** The client bundle holds no secret key, no `service_role`
   string, no JWT, and none of the server function handlers (their error strings, such as "Only the
   studio owner can invite trainers.", appear only in the server output). Its only `VITE_` values are
-  the project URL, the project ref and the publishable key. The secret key is read only in
+  the project URL, the project ref and the publishable key. Those were the values the build
+  environment held, not the ones the code reads: the app read `import.meta.env` with brackets, which
+  ships every `VITE_` variable set at build time, so a secret given such a name would have shipped
+  too. Since [#164](https://github.com/brunoccalmeida/supabase-app-hardening/issues/164) the client
+  ships only the variables it reads, and a CI check builds with a variable no code reads and fails
+  if its value is in the client assets. The secret key is read only in
   `client.server.ts`, which only `booking.server.ts` and `team.functions.ts` load, inside handlers.
 - **The auth middleware checks the token's signature.** `requireSupabaseAuth` passes the bearer to
   `auth.getClaims`, which verifies it against the project's published keys when the signing key is
