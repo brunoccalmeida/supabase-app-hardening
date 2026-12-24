@@ -362,8 +362,13 @@ jobs:
       - name: Seed the database
         run: bun run smoke
 
+      # --silent: without it bun writes the command it runs to stderr too
       - name: Build the app
-        run: bun run build
+        run: bun run --silent build 2> build-stderr.log || { cat build-stderr.log; exit 1; }
+
+      # A deprecation nobody read became a broken upgrade (#128, #156)
+      - name: Reject build warnings nobody triaged
+        run: bun scripts/build-warnings/check.ts build-stderr.log
 
       # Threat model row 3.3 (#139): the client assets must hold no secret or service_role key.
       # It sees only the variables set in this job; one set only for the deploy is not here (#164)
