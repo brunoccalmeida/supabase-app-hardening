@@ -15,4 +15,11 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    build: {
+      // This warning depends on how fast the machine is (on by default, printed when plugins take
+      // long), and CI rejects any warning not listed in scripts/build-warnings/triage.ts (#156).
+      rolldownOptions: { checks: { pluginTimings: false } },
+    },
+  },
 });
