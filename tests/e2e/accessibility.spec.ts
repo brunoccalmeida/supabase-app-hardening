@@ -5,7 +5,13 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { studioA } from "../../scripts/seed/data";
 import { seedPassword } from "./db";
-import { calendarWeek, fixTodayInSeededWeek, SEEDED_WEEK, signIn } from "./session";
+import {
+  calendarWeek,
+  fixTodayInSeededWeek,
+  NO_TURNSTILE_TOKEN,
+  SEEDED_WEEK,
+  signInWithStubbedTurnstile,
+} from "./session";
 
 const WCAG_A_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -19,7 +25,7 @@ test("the sign-in and public booking pages", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   // The Turnstile widget loads after the heading; the button is enabled only once it has handed
   // out a token, so the scan sees the finished page.
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Sign in" }), NO_TURNSTILE_TOKEN).toBeEnabled();
   expect(await violations(page), "/auth").toEqual([]);
 
   await page.goto(`/book/${studioA.slug}`);
@@ -28,7 +34,7 @@ test("the sign-in and public booking pages", async ({ page }) => {
 });
 
 test("the owner's pages", async ({ page }) => {
-  await signIn(page, studioA.owner.email, seedPassword);
+  await signInWithStubbedTurnstile(page, studioA.owner.email, seedPassword);
   // Each page is scanned once its data has arrived: the seeded calendar week, with "today" fixed
   // inside it so the page does not change with the date, and the seeded rows of the client list
   // and the team.

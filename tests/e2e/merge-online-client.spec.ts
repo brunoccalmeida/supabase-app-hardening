@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { studioA } from "../../scripts/seed/data";
 import { observer, seedPassword } from "./db";
-import { signIn } from "./session";
+import { signInWithStubbedTurnstile } from "./session";
 
 const onlineClientId = "a0000000-0000-4000-8000-000000000c77";
 const appointmentId = "a0000000-0000-4000-8000-0000000a0a77";
@@ -40,7 +40,7 @@ test.beforeEach(async () => {
 test.afterEach(removeFixtures);
 
 test("the owner merges an online record into an existing client", async ({ page }) => {
-  await signIn(page, studioA.owner.email, seedPassword);
+  await signInWithStubbedTurnstile(page, studioA.owner.email, seedPassword);
   await page.goto("/clients");
 
   await page.getByRole("button", { name: new RegExp(onlineName()) }).click();

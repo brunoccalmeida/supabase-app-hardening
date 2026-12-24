@@ -2,7 +2,7 @@
 // does not require e-mail confirmation (supabase/config.jsonc), so sign-up returns a session.
 import { expect, test } from "@playwright/test";
 import { deleteUsersByEmail, E2E_DOMAIN, observer, seedPassword } from "./db";
-import { signIn, waitForHydratedForm } from "./session";
+import { NO_TURNSTILE_TOKEN, signIn, waitForHydratedForm } from "./session";
 
 // From the environment, as every test credential (AGENTS.md, "Segurança"); the seed password
 // already meets the 15-character minimum (F-9).
@@ -28,7 +28,10 @@ test.describe("sign-up and sign-in", () => {
     await page.getByRole("button", { name: "New here? Create an account" }).click();
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByRole("button", { name: "Sign up" }).click();
+    const submit = page.getByRole("button", { name: "Sign up" });
+    // Below the test's own 30 s, as in signIn.
+    await expect(submit, NO_TURNSTILE_TOKEN).toBeEnabled({ timeout: 15_000 });
+    await submit.click();
 
     await expect(page).toHaveURL(/\/setup$/);
     await page.getByLabel("Studio name").fill(studioName);

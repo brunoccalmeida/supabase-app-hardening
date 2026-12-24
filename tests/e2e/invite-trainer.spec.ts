@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { studioA } from "../../scripts/seed/data";
 import { deleteUsersByEmail, E2E_DOMAIN, observer, seedPassword } from "./db";
 import { deleteMessagesTo, onlyVerifyLinkTo } from "./mailpit";
-import { signIn } from "./session";
+import { signInWithStubbedTurnstile } from "./session";
 
 // From the environment, as every test credential (AGENTS.md, "Segurança").
 const INVITEE_PASSWORD = `${seedPassword}-invitee`;
@@ -29,7 +29,7 @@ test.describe("invite a trainer", () => {
   });
 
   test("the invited trainer joins the studio only after accepting", async ({ page, browser }) => {
-    await signIn(page, studioA.owner.email, seedPassword);
+    await signInWithStubbedTurnstile(page, studioA.owner.email, seedPassword);
     await page.goto("/team");
     await page.getByRole("button", { name: "Invite trainer" }).click();
     const dialog = page.getByRole("dialog", { name: "Invite a trainer" });
