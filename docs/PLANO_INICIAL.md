@@ -1397,6 +1397,19 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
     do `wrangler.jsonc` o Nitro copia sem converter, e o arquivo é o lugar que a Cloudflare documenta.
   - **Valor:** `2026-12-19`, a data com que o `dast` passou inteiro pela última vez antes da falha.
   - **Quando mudar:** sem prazo; o critério e as fontes estão no comentário do `wrangler.jsonc`.
+- **2026-12-24 ([#156]):** **o `dast` reprova o build que escreva no stderr uma linha fora da lista
+  de `scripts/build-warnings/triage.ts`.**
+  - **Por que o stderr inteiro, e não a palavra "warn":** os avisos não têm formato comum; o do
+    `vite-tsconfig-paths` não traz a palavra, e uma busca por ela no log da CI não o achou.
+  - **Por que não uma opção do Vite:** o `customLogger` e o `onLog` só veem o que passa pelo Vite. O
+    aviso do `inlineDynamicImports` sai do logger interno do Rolldown 1.2.1, e o pacote da Lovable
+    chama `console.warn` direto; os dois vão para o stderr.
+  - **Exceção que não casa mais também reprova:** a lista não guarda exceção vencida, e um stderr que
+    deixe de ser capturado não passa em silêncio. Custo aceito: a atualização que corrigir um dos
+    avisos (a do Nitro, provavelmente) reprova até alguém tirar a entrada.
+  - **`pluginTimings` desligado no `vite.config.ts`:** o aviso depende da velocidade da máquina e
+    deixaria o portão instável.
+  - **Limite:** aviso que uma ferramenta escreva no stdout não é visto.
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
@@ -1452,3 +1465,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#122]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/122
 [#154]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/154
 [#190]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/190
+[#156]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/156
