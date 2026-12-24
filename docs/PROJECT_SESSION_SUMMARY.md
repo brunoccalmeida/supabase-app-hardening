@@ -46,13 +46,14 @@ no "Registro de decisões" do [plano](PLANO_INICIAL.md); o histórico de cada mi
 | Fila de PRs | Vazia |
 | Contribuição no `supabase/mcp` | [#174](https://github.com/brunoccalmeida/supabase-app-hardening/issues/174), fechada: o PR `supabase/mcp#781` foi mergeado em 2026-12-23 e saiu na versão 0.23.0 do `@supabase/mcp-server-supabase`. Não testados: o e2e deles e o servidor hospedado |
 | Lacunas dos testes | Os testes conferem o resultado e quase não conferem o que o código exige ou causa além dele (versão mínima, travas, volume, falha do que chama). Levantamento do código existente na [#188](https://github.com/brunoccalmeida/supabase-app-hardening/issues/188) (P2), com duas suspeitas ainda não reproduzidas; a regra para código novo está proposta na [automation-template#206](https://github.com/brunoccalmeida/automation-template/issues/206) |
-| `eslint-plugin-react-hooks` | 7.1.1 ([#165](https://github.com/brunoccalmeida/supabase-app-hardening/issues/165)): o `recommended` liga as regras do React Compiler (`set-state-in-effect`, `purity`...); os três arquivos do gerador que elas reprovavam (`carousel`, `sidebar`, `use-mobile`) não eram usados e saíram, junto com o `embla-carousel-react` |
+| `eslint-plugin-react-hooks` | 7.1.1 ([#165](https://github.com/brunoccalmeida/supabase-app-hardening/issues/165)): o `recommended` liga as regras do React Compiler (`set-state-in-effect`, `purity`...) |
+| Componentes de UI | `src/components/ui/` só tem os 9 que o app importa; os que o gerador trouxe sem uso saíram com as dependências ([#165](https://github.com/brunoccalmeida/supabase-app-hardening/issues/165), [#166](https://github.com/brunoccalmeida/supabase-app-hardening/issues/166)) |
 
 ## Próxima missão
 
 1. Não há P1 livre (a #53 e a #87 seguem `blocked`; a #145, P2, também, porque depende da mesma
-   janela no hospedado). Entre as P2 livres, a de menor número é a [#166](https://github.com/brunoccalmeida/supabase-app-hardening/issues/166) (34 componentes de `src/components/ui/` sem uso
-   e suas dependências), depois a [#176](https://github.com/brunoccalmeida/supabase-app-hardening/issues/176) (login do E2E depende da Cloudflare), a [#177](https://github.com/brunoccalmeida/supabase-app-hardening/issues/177)
+   janela no hospedado). Entre as P2 livres, a de menor número é a [#176](https://github.com/brunoccalmeida/supabase-app-hardening/issues/176)
+   (login do E2E depende da Cloudflare), depois a [#177](https://github.com/brunoccalmeida/supabase-app-hardening/issues/177)
    (servidor de dev exposto na rede local), a [#179](https://github.com/brunoccalmeida/supabase-app-hardening/issues/179) (portas do stack local em todas as
    interfaces), a [#187](https://github.com/brunoccalmeida/supabase-app-hardening/issues/187) (template v2.2.0), a [#188](https://github.com/brunoccalmeida/supabase-app-hardening/issues/188) (levantamento do que o código
    exige e causa) e a [#192](https://github.com/brunoccalmeida/supabase-app-hardening/issues/192) (reduzir este resumo). Quem mudar uma fronteira, um achado ou um status atualiza o
