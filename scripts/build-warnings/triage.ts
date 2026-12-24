@@ -15,7 +15,8 @@ const ACCEPTED = [
     // which is what codeSplitting does anyway. Nitro 3.0.26122300 no longer passes it to Rolldown:
     // remove this entry with that upgrade. consola prints backticks and `[warn]` in CI, colors and
     // `WARN` on a developer machine.
-    // https://unpkg.com/nitro@3.0.26122300/dist/_build/rolldown.mjs (delete outputConfig.…)
+    // The installed nitro/vite deletes the option only when it is true; the new one always does:
+    // https://unpkg.com/nitro@3.0.26122300/dist/_chunks/nitro6.mjs (delete outputConfig.…)
     name: "inlineDynamicImports",
     line: /^(\[warn\]|WARN) +`?inlineDynamicImports`? option is ignored because the `?codeSplitting`? option is specified\.$/,
   },
