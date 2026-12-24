@@ -16,6 +16,14 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    plugins: [
+      {
+        name: "probe-156",
+        buildStart() {
+          this.warn("createServerFn().inputValidator() is deprecated.");
+        },
+      },
+    ],
     build: {
       // This warning depends on how fast the machine is (on by default, printed when plugins take
       // long), and CI rejects any warning not listed in scripts/build-warnings/triage.ts (#156).
