@@ -7,7 +7,7 @@ import { studioA } from "../../scripts/seed/data";
 import { newVisitorIp } from "../support/visitor-ip";
 import { E2E_BASE_URL } from "./base-url";
 import { E2E_DOMAIN, observer, seedPassword } from "./db";
-import { calendarWeek, signIn } from "./session";
+import { calendarWeek, NO_TURNSTILE_TOKEN, signInWithStubbedTurnstile } from "./session";
 
 const WCAG_A_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const intro = studioA.services.find((s) => s.name === "Intro session");
@@ -104,7 +104,7 @@ test("a visitor books online and the owner sees the online client badge", async 
   // Enabled only once the widget has handed out a token (always-pass test key), so the scan
   // sees the form with the widget.
   const confirm = page.getByRole("button", { name: /^Confirm / });
-  await expect(confirm).toBeEnabled();
+  await expect(confirm, NO_TURNSTILE_TOKEN).toBeEnabled();
   const results = await new AxeBuilder({ page }).withTags(WCAG_A_AA).analyze();
   expect(
     results.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })),
@@ -144,7 +144,7 @@ test("a visitor books online and the owner sees the online client badge", async 
 
   // The owner opens the booking from the calendar; the client field carries the badge.
   await page.unrouteAll();
-  await signIn(page, studioA.owner.email, seedPassword);
+  await signInWithStubbedTurnstile(page, studioA.owner.email, seedPassword);
   await page.goto(calendarWeek(date));
   await page.getByRole("button", { name: new RegExp(me.name) }).click();
   const edit = page.getByRole("dialog", { name: "Edit appointment" });

@@ -1419,6 +1419,22 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
   - **Por que não uma lista de nomes na CI:** o `src/vite-env.d.ts`, em modo estrito, já faz o `tsc`
     recusar nome não declarado. Os tipos aceitam colchetes num nome declarado; isso só a isca pega.
   - **Limite:** segredo posto numa das três variáveis que o app lê ainda vai para o navegador.
+- **2026-12-24 ([#176]):** **as jornadas E2E que não tratam do anti-robô entram com o widget do
+  Turnstile simulado** (`signInWithStubbedTurnstile`, `page.route`); o formulário e o Auth são os
+  reais, e o Auth segue exigindo o token.
+  - **Fontes:** o Playwright manda não testar servidores de terceiros e responder por eles com a
+    Network API ("Avoid testing third-party dependencies", `best-practices-js.md`, tag `v1.65.1`).
+    O tutorial da Cloudflare para E2E indica as chaves de teste, já em uso
+    (<https://developers.cloudflare.com/turnstile/tutorials/excluding-turnstile-from-e2e-tests/>);
+    com elas o widget ainda vem da Cloudflare, e foi ele que não respondeu no PR #169.
+  - **Seguem no widget real:** cadastro/login, agendamento público, o axe das páginas públicas e o
+    teste do F-10, que confere que a CSP deixa o widget rodar. Sem token, a falha cita o Turnstile.
+  - **Custo aceito:** o Auth ainda consulta o Siteverify da Cloudflare, no servidor; uma queda dele
+    reprova todo login. Nos logs do `rls-gates` desde a [#72], uma falha foi do widget e nenhuma
+    do Siteverify.
+  - **Recusado:** criar a sessão pela API de administrador (a rota `/verify` do Auth 2.198.0 não
+    passa pelo `verifyCaptcha`, `internal/api/api.go`). Dispensaria a Cloudflare, mas prende o
+    teste ao formato em que o supabase-js guarda a sessão, contra uma falha ainda não vista.
 
 
 [#4]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/4
@@ -1476,3 +1492,4 @@ com data de 2026-12-09, e cada uma tem issue própria: M2 [#21] (sub-issues M2a 
 [#190]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/190
 [#156]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/156
 [#164]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/164
+[#176]: https://github.com/brunoccalmeida/supabase-app-hardening/issues/176

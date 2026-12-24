@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { studioA } from "../../scripts/seed/data";
 import { observer, seedPassword } from "./db";
-import { calendarWeek, fixTodayInSeededWeek, signIn } from "./session";
+import { calendarWeek, fixTodayInSeededWeek, signInWithStubbedTurnstile } from "./session";
 
 // A week with no seeded appointments, so the new one is the only card in the calendar. The
 // browser's "today" is fixed in the seeded week, outside this one, so phones open it on Monday,
@@ -38,7 +38,7 @@ test.describe("create and cancel an appointment", () => {
   });
 
   test("the owner books an appointment and cancels it", async ({ page }) => {
-    await signIn(page, studioA.owner.email, seedPassword);
+    await signInWithStubbedTurnstile(page, studioA.owner.email, seedPassword);
     await fixTodayInSeededWeek(page);
     await page.goto(calendarWeek(EMPTY_WEEK));
 
@@ -107,7 +107,7 @@ test.describe("save over a taken time", () => {
   // The appointments_no_trainer_overlap constraint refuses the row (F-7); the owner reads why,
   // not PostgreSQL's text with the constraint name (#48).
   test("the owner reads why an overlapping appointment is refused", async ({ page }) => {
-    await signIn(page, studioA.owner.email, seedPassword);
+    await signInWithStubbedTurnstile(page, studioA.owner.email, seedPassword);
     await fixTodayInSeededWeek(page);
     await page.goto(calendarWeek(EMPTY_WEEK));
 
@@ -147,7 +147,7 @@ test.describe("save over a taken time", () => {
     });
     if (error) throw new Error(`could not insert the cancelled appointment: ${error.message}`);
 
-    await signIn(page, studioA.owner.email, seedPassword);
+    await signInWithStubbedTurnstile(page, studioA.owner.email, seedPassword);
     await fixTodayInSeededWeek(page);
     await page.goto(calendarWeek(EMPTY_WEEK));
 

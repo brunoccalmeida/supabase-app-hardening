@@ -7,7 +7,12 @@
 import { expect, test } from "@playwright/test";
 import { studioA, studioB } from "../../scripts/seed/data";
 import { seedPassword } from "./db";
-import { calendarWeek, fixTodayInSeededWeek, SEEDED_WEEK, signIn } from "./session";
+import {
+  calendarWeek,
+  fixTodayInSeededWeek,
+  SEEDED_WEEK,
+  signInWithStubbedTurnstile,
+} from "./session";
 
 test("a signed-out visitor who opens a staff page is sent to sign in", async ({ page }) => {
   for (const path of ["/calendar", "/clients", "/team"]) {
@@ -17,7 +22,7 @@ test("a signed-out visitor who opens a staff page is sent to sign in", async ({ 
 });
 
 test("a trainer who opens an owner page is sent to the calendar", async ({ page }) => {
-  await signIn(page, studioA.trainer.email, seedPassword);
+  await signInWithStubbedTurnstile(page, studioA.trainer.email, seedPassword);
   for (const path of ["/team", "/services", "/settings"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/calendar/);
@@ -25,7 +30,7 @@ test("a trainer who opens an owner page is sent to the calendar", async ({ page 
 });
 
 test("the owner's calendar and client list show only their own studio", async ({ page }) => {
-  await signIn(page, studioA.owner.email, seedPassword);
+  await signInWithStubbedTurnstile(page, studioA.owner.email, seedPassword);
   const ownClient = studioA.clients[0]!.name;
   const otherClients = studioB.clients.map((c) => c.name);
 
